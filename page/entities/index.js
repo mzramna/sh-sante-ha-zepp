@@ -1,11 +1,11 @@
 import { getText } from "@zos/i18n";
 import { onGesture, offGesture, onDigitalCrown, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
-import { crownDirection } from "../../utils/crown.js";
+import { crownAccumulate } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import * as hmUI from "@zos/ui";
 import { METHOD } from "../../shared/protocol.js";
-import { TOP, COLOR, W, CX, MARGIN } from "../../utils/theme.js";
-import { clear, title, message, loading, entityCard, actionButton, createTracked, toast } from "../../utils/ui.js";
+import { TOP, COLOR, W, CX } from "../../utils/theme.js";
+import { clear, title, message, loading, entityCard, actionButton, createTracked } from "../../utils/ui.js";
 import { filterGroup } from "../../utils/groups.js";
 import { runTap } from "../../utils/nav.js";
 import { requestOrDirect } from "../../utils/direct-http.js";
@@ -24,6 +24,7 @@ Page(
       alive: false,
       gestureHandler: null,
       crownHandler: null,
+      crownAcc: 0, // degrees turned since the last page change
     },
     onInit(params) {
       this.state.query = JSON.parse(params || "{}");
@@ -33,7 +34,20 @@ Page(
       this.state.alive = true;
       loading(this.state.widgets);
       this.setupControls();
+      this.bindInputs();
       this.load();
+    },
+    // Back from a page pushed over this one: that page holds the listeners now, so take them back.
+    onResume() {
+      this.bindInputs();
+    },
+    // The platform keeps one gesture and one crown listener, so release ours before registering.
+    bindInputs() {
+      const s = this.state;
+      offGesture();
+      onGesture(s.gestureHandler);
+      offDigitalCrown();
+      onDigitalCrown(s.crownHandler);
     },
     setupControls() {
       const s = this.state;
@@ -79,11 +93,12 @@ Page(
         }
         return false;
       };
-      onGesture(s.gestureHandler);
 
       s.crownHandler = (keyOrEvent, maybeDegree) => {
         if (!s.alive) return;
-        const direction = crownDirection(keyOrEvent, maybeDegree);
+        const turn = crownAccumulate(s.crownAcc, keyOrEvent, maybeDegree);
+        s.crownAcc = turn.acc;
+        const direction = turn.dir;
         if (!direction) return;
         const total = s.entities.length;
         const totalPages = Math.max(1, Math.ceil(total / WATCH_PAGE_SIZE));
@@ -95,8 +110,6 @@ Page(
           this.render();
         }
       };
-      offDigitalCrown();
-      onDigitalCrown(s.crownHandler);
     },
     load() {
       const q = this.state.query;
@@ -150,18 +163,6 @@ Page(
       let y = TOP + 12;
       for (const entity of visible) {
         y = entityCard(list, { y, entity, onClick: (en) => this.tap(en) });
-        if (this.state.query.area_id) {
-          const isHidden = entity.visible === false;
-          actionButton(list, {
-            x: W - MARGIN - 64,
-            y: y - 96 - 12 + 24,
-            w: 52,
-            h: 48,
-            text: isHidden ? "✕" : "👁",
-            color: isHidden ? COLOR.off : COLOR.cardPressed,
-            onClick: () => this.toggleVisibility(entity),
-          });
-        }
       }
 
       if (totalPages > 1) {
@@ -210,21 +211,6 @@ Page(
           },
         });
       }
-    },
-    toggleVisibility(entity) {
-      const nextVisible = entity.visible === false;
-      this.request({
-        method: METHOD.SET_ENTITY_VISIBILITY,
-        params: { entity_id: entity.entity_id, visible: nextVisible },
-      })
-        .then(() => {
-          entity.visible = nextVisible;
-          toast(getText("done"));
-          this.render();
-        })
-        .catch((e) => {
-          toast(String(e));
-        });
     },
     tap(entity) {
       runTap(this, entity, (fresh) => {

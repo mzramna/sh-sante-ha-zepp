@@ -92,7 +92,7 @@ test("directHaRequest tries LAN URL first and falls back to external URL on netw
   ]);
 });
 
-test("tryDirectMethod handles CALL_SERVICE, GET_ENTITIES, and GET_ENERGY over watch Wi-Fi", async () => {
+test("tryDirectMethod handles CALL_SERVICE and GET_ENTITIES over watch Wi-Fi", async () => {
   const calls = [];
   globalThis.fetch = async (opts) => {
     calls.push(opts);
@@ -123,9 +123,6 @@ test("tryDirectMethod handles CALL_SERVICE, GET_ENTITIES, and GET_ENERGY over wa
   assert.equal(entities.length, 1);
   assert.equal(entities[0].entity_id, "light.a");
 
-  const energy = await tryDirectMethod(METHOD.GET_ENERGY, {}, cfg);
-  assert.equal(energy.length, 1);
-  assert.equal(energy[0].entity_id, "sensor.power");
 });
 
 test("directSyncSensors supports zepp2hass webhook and REST sensor modes directly over Wi-Fi", async () => {

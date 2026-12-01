@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, openOnce as open, texts, findText, click, flush } from "./helpers/watch.js";
-import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "./mocks/zos/interaction.js";
+import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT, onGesture, offGesture, onDigitalCrown, offDigitalCrown, registrations } from "./mocks/zos/interaction.js";
 
 const SENSORS = [
   { entity_id: "sensor.main_power", name: "Main Power", state: "1200", unit: "W", attributes: { device_class: "power" } },
@@ -86,13 +86,13 @@ test("energy page crown scroll paginates items when more than page size", async 
   assert.ok(!texts().includes("Power 5"));
 
   // Crown scroll forward
-  emitDigitalCrown(-1);
+  emitDigitalCrown(-31);
   await flush();
   assert.ok(texts().includes("2/2"), "moved to page 2");
   assert.ok(texts().includes("Power 5"), "shows item from page 2");
 
   // Crown scroll backward
-  emitDigitalCrown(1);
+  emitDigitalCrown(31);
   await flush();
   assert.ok(texts().includes("1/2"), "moved back to page 1");
 
@@ -103,5 +103,40 @@ test("energy page shows empty state message when a tab has no entities", async (
   setup([]);
   const page = await open("page/energy/index.js");
   assert.ok(texts().includes("No entities"), "empty state text shown");
+  page.onDestroy();
+});
+
+test("energy page: small crown turns do not change the page until they add up past 30 degrees", async () => {
+  const manyElectricity = Array.from({ length: 7 }, (_, i) => ({
+    entity_id: `sensor.power_${i}`, name: `Power ${i}`, state: `${100 + i}`, unit: "W", attributes: { device_class: "power" },
+  }));
+  setup(manyElectricity);
+  const page = await open("page/energy/index.js");
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("1/2"), "one small turn stays on page 1");
+  emitDigitalCrown(-10);
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("1/2"), "exactly 30 degrees still stays");
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("2/2"), "the small turns add up to one page change");
+  page.onDestroy();
+});
+
+test("energy page: onResume takes the swipe back after a page pushed over it", async () => {
+  setup();
+  const page = await open("page/energy/index.js");
+  offGesture();
+  onGesture(() => false);
+  offDigitalCrown();
+  onDigitalCrown(() => {});
+  const before = { ...registrations };
+  page.onResume();
+  assert.deepEqual(registrations, before);
+  assert.equal(emitGesture(GESTURE_LEFT), true);
+  await flush();
+  assert.ok(texts().includes("Water Meter"), "swipe left reaches the water tab again");
   page.onDestroy();
 });

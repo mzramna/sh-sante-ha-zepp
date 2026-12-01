@@ -117,3 +117,13 @@ test("LIGHT_SET HTTP failure gets exactly one error reply (the outer catch, no d
   assert.equal(replies.length, 1);
   assert.match(replies[0].data.error, /Connection error/);
 });
+
+test("requests trim a pasted address with stray spaces around it", async () => {
+  installSettings({ localHAIP: `  ${BASE}/ `, HAToken: "token" });
+  const entity = { entity_id: "light.lamp", state: "on", attributes: { friendly_name: "Lamp" } };
+  const { replies, calls } = await call({ method: "GET_ENTITY", entity_id: "light.lamp" }, [
+    [(o) => o.url === `${BASE}/api/states/light.lamp`, json(entity)],
+  ]);
+  assert.equal(calls[0].url, `${BASE}/api/states/light.lamp`);
+  assert.ok(replies[0].data.result, "the entity is answered");
+});

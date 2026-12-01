@@ -279,7 +279,9 @@ Page({
     const titleHeight = 32;
     const valueHeight = 48;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.type === "light" || item.type === "media_player";
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     const sliderWidth = 76
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
@@ -311,9 +313,9 @@ Page({
     if ((item.type === "light") | (item.type === "media_player")) {
       const details_button = this.createWidget(hmUI.widget.BUTTON, {
         x: DEVICE_WIDTH / 4,
-        y: this.state.y + titleHeight,
+        y: this.state.y + titleHeight + valueHeight,
         w: DEVICE_WIDTH / 2,
-        h: valueHeight,
+        h: detailsHeight,
         text: t("details"),
         normal_color: 0x18bcf2,
         press_color: 0x61cef2,
@@ -403,7 +405,7 @@ Page({
         y: this.state.y,
         w: DEVICE_WIDTH,
         h: 28,
-        text: `★ ${t("favorites")}`,
+        text: t("favorites"),
         text_size: 19,
         color: 0xffd700,
         align_h: hmUI.align.CENTER_H,

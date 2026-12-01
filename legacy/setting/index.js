@@ -1,6 +1,6 @@
 import { gettext } from 'i18n'
 import { API_LEVEL, VERSION } from "../config/build";
-import { maskToken, tokenFromInput, parseList, isFavorite, filterEntities, paginate } from "./logic";
+import { maskToken, tokenFromInput, urlFromInput, parseList, isFavorite, filterEntities, paginate } from "./logic";
 
 const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"]];
 
@@ -223,14 +223,16 @@ AppSettingsPage({
       Text({ style: labelStyle }, gettext('IPLocal')),
       Text({ style: hintStyle }, "e.g. http://homeassistant.local:8123/"),
       TextInput({
-        settingsKey: "localHAIP",
+        value: props.settingsStorage.getItem("localHAIP") || "",
+        onChange: (raw) => props.settingsStorage.setItem("localHAIP", urlFromInput(raw)),
         subStyle: textInputStyle,
       }),
 
       Text({ style: labelStyle }, gettext('IPExternal')),
       Text({ style: hintStyle }, "e.g. https://aguacatec.es/"),
       TextInput({
-        settingsKey: "externalHAIP",
+        value: props.settingsStorage.getItem("externalHAIP") || "",
+        onChange: (raw) => props.settingsStorage.setItem("externalHAIP", urlFromInput(raw)),
         subStyle: textInputStyle,
       }),
 
@@ -240,7 +242,7 @@ AppSettingsPage({
         value: maskToken(props.settingsStorage.getItem("HAToken")),
         subStyle: { ...textInputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
         onChange: (raw) => {
-          const v = tokenFromInput(raw, props.settingsStorage.getItem("HAToken"));
+          const v = tokenFromInput(raw);
           if (v !== null) props.settingsStorage.setItem("HAToken", v);
         },
       }),
@@ -514,20 +516,6 @@ AppSettingsPage({
             },
           }),
         ]),
-        Button({
-          label: gettext('Search'),
-          style: {
-            ...pillBtnStyle(theme.primaryBtn),
-            height: "40px",
-            lineHeight: "40px",
-            padding: "0 16px",
-          },
-          async onClick() {
-            props.settingsStorage.removeItem("entityList");
-            props.settingsStorage.setItem("entityPage", "1");
-            props.settingsStorage.setItem("listFetchRandom", String(Math.random()));
-          },
-        }),
       ]),
 
       View({ style: { display: "flex", flexDirection: "row", marginBottom: "10px" } },

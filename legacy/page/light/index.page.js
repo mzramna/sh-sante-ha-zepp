@@ -186,7 +186,7 @@ Page({
         if (!p || !s.alive) return;
         const reload = () => this.reload();
         messageBuilder
-            .request({ method: "LIGHT_SET", entity_id: s.item.key, service: s.item.type, value: JSON.stringify(modePayload(p.mode, p.value)) })
+            .request({ method: "LIGHT_SET", entity_id: s.item.key, service: s.item.type, value: JSON.stringify(modePayload(p.mode, p.value, s.item.attributes)) })
             .then(reload, reload);
     },
     // One listener each (1.0 rule): unregister before registering, and again in onDestroy.

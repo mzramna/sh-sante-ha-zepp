@@ -13,11 +13,17 @@ export function maskToken(token) {
   return t.length > 4 ? MASK + t.slice(-4) : MASK;
 }
 
-// The token to save for a typed value, or null to keep the stored one (empty, or the masked value shown back).
-export function tokenFromInput(raw, storedToken) {
-  const v = String(raw || "").trim();
-  if (!v || v === maskToken(storedToken)) return null;
+// The token to save for a typed value, or null to keep the stored one: empty, or any value that still holds the
+// mask (the masked value shown back, pasted with the new token). Spaces and line breaks from a paste are dropped.
+export function tokenFromInput(raw) {
+  const v = String(raw || "").replace(/\s+/g, "");
+  if (!v || v.includes("•")) return null;
   return v;
+}
+
+// A typed Home Assistant address, without the spaces a paste brings.
+export function urlFromInput(raw) {
+  return String(raw || "").trim();
 }
 
 // A stored JSON array; missing, corrupt or non-array content is an empty list.

@@ -2,6 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { energyCategory, categorizeEnergy } from "../legacy/lib/energy.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Home Assistant state shape.
 const ha = (entity_id, unit, attributes = {}) => ({ entity_id, state: "1", attributes: { unit_of_measurement: unit, ...attributes } });
@@ -55,4 +58,15 @@ test("categorizeEnergy buckets sensors and skips other domains", () => {
   assert.deepEqual(result.gas.map((e) => e.key), ["sensor.gas_meter"]);
   assert.deepEqual(result.other.map((e) => e.key), ["sensor.counter"]);
   assert.deepEqual(categorizeEnergy(undefined), { electricity: [], water: [], gas: [], other: [] });
+});
+
+// The legacy tree is compiled by the 1.0 toolchain, which does not take optional chaining.
+test("legacy sources have no optional chaining", () => {
+  const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    return e.isDirectory() ? files(p) : p.endsWith(".js") ? [p] : [];
+  });
+  const root = fileURLToPath(new URL("../legacy/", import.meta.url));
+  const offenders = files(root).filter((f) => /[\w)\]]\?\.(?!\d)/.test(readFileSync(f, "utf8")));
+  assert.deepEqual(offenders.map((f) => relative(root, f)), []);
 });

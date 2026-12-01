@@ -62,7 +62,7 @@ const button = (tree, label) => {
 const texts = (tree) => ofType(tree, "Text").map((n) => n.children);
 const entityRows = (tree) => ofType(tree, "Toggle").map((n) => n.props.label).filter((l) => l.includes(" ("));
 const tokenInput = (tree) => {
-  const found = ofType(tree, "TextInput").filter((n) => "value" in n.props);
+  const found = ofType(tree, "TextInput").filter((n) => n.props.subStyle && n.props.subStyle.overflow === "hidden");
   assert.equal(found.length, 1);
   return found[0];
 };
@@ -202,12 +202,22 @@ test("pagination shows only when there is more than one page", async () => {
   assert.equal(buttons(tree, "Next ▶")[0].props.style.opacity, "0.5");
 });
 
-test("Search clears the cached list and asks for a fresh one", async () => {
-  const tree = await open({ settingsActiveTab: "entities", entityList: list(ENTITIES), entityPage: "2" });
-  await button(tree, "Search").props.onClick();
-  assert.equal(store.has("entityList"), false);
-  assert.equal(store.get("entityPage"), "1");
-  assert.match(store.get("listFetchRandom"), /^0\.\d+$|^\d/);
+test("the filter has no Search button, and typing in it keeps the saved entity choices", async () => {
+  const saved = list(ENTITIES);
+  let tree = await open({ settingsActiveTab: "entities", entityList: saved, entityPage: "2" });
+  assert.equal(buttons(tree, "Search").length, 0);
+  store.set("filter", "light");
+  tree = build();
+  assert.equal(store.get("entityList"), saved);
+});
+
+test("the address fields save the trimmed address", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const [local, external] = ofType(tree, "TextInput").filter((n) => n.props.value !== undefined && n.props.subStyle.overflow !== "hidden");
+  local.props.onChange("  http://homeassistant.local:8123/ ");
+  external.props.onChange(" https://ha.example/ ");
+  assert.equal(store.get("localHAIP"), "http://homeassistant.local:8123/");
+  assert.equal(store.get("externalHAIP"), "https://ha.example/");
 });
 
 test("the footer shows the build API level and version", async () => {

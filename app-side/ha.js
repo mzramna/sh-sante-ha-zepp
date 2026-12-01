@@ -2,7 +2,6 @@
 // failover live in http.js; this file maps HA data to the watch contract.
 import { SETTING, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { DOMAINS } from "../utils/theme.js";
-import { filterEnergy } from "../utils/groups.js";
 import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
 import { haRequest, HttpError } from "./http.js";
 import { FEATURES } from "../config/build.js";
@@ -162,33 +161,6 @@ export function getConfig() {
     saaNotifyService: get(SETTING.SAA_NOTIFY_SERVICE) || "",
     saaStatusEntity: get(SETTING.SAA_STATUS_ENTITY) || "",
   };
-}
-
-export async function getEnergy() {
-  const states = await haRequest("/api/states");
-  const sensorStates = states.filter((s) => s.entity_id && s.entity_id.startsWith("sensor."));
-  const entities = sensorStates.map(toEntity);
-  return filterEnergy(entities);
-}
-
-/** @param {{entity_id?: string, visible?: boolean}} [params] */
-export function setEntityVisibility({ entity_id, visible } = {}) {
-  if (!entity_id) throw new Error("Missing entity_id");
-  const list = readList(get(SETTING.ENTITY_LIST));
-  const isVisible = Boolean(visible);
-  let found = false;
-  const updated = list.map((item) => {
-    if (item && item.key === entity_id) {
-      found = true;
-      return { ...item, value: isVisible };
-    }
-    return item;
-  });
-  if (!found) {
-    updated.push({ key: entity_id, title: entity_id, value: isVisible, area_id: "", area_name: "" });
-  }
-  set(SETTING.ENTITY_LIST, JSON.stringify(updated));
-  return { ok: true, entity_id, visible: isVisible };
 }
 
 function areaMappingTemplate() {

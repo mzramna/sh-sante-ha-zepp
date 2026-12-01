@@ -24,7 +24,7 @@ async function fetchRequest(url, path, fetchParams = {}) {
   const token = settings.settingsStorage.getItem("HAToken");
   const res = await fetch({
     // Keep a base path such as https://host/ha behind a reverse proxy.
-    url: url.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
+    url: url.trim().replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
     method: "GET",
     ...fetchParams,
     headers: {

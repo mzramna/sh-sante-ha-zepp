@@ -7,7 +7,6 @@ import { localStorage } from "@zos/storage";
 import { FEATURES } from "../config/build.js";
 import { METHOD, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { ENTITY_ID, NAME } from "../shared/validate.js";
-import { filterEnergy } from "./groups.js";
 import { SENSOR_DEFS, getPath } from "../shared/zepp2hass.js";
 
 const KEY_HA_CONFIG = "ha_direct_config";
@@ -219,12 +218,6 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
     return wanted.filter((id) => byId.has(id)).map((id) => toEntity(byId.get(id)));
   }
 
-  if (method === METHOD.GET_ENERGY) {
-    const states = await directHaRequest("/api/states", {}, cfg);
-    const sensorStates = (Array.isArray(states) ? states : []).filter((s) => s.entity_id && s.entity_id.startsWith("sensor."));
-    return filterEnergy(sensorStates.map(toEntity));
-  }
-
   throw new Error(`Method ${method} requires phone bridge`);
 }
 
@@ -236,7 +229,7 @@ export async function requestOrDirect(requester, req, opts) {
   const { method, params = {} } = req || {};
   // Feature off: always the phone, and never cache credentials on the watch.
   if (!FEATURES.directWifi) return opts !== undefined ? requester.request(req, opts) : requester.request(req);
-  if (method !== METHOD.GET_CONFIG && method !== METHOD.SET_ENTITY_VISIBILITY && method !== METHOD.CAMERA_SNAPSHOT) {
+  if (method !== METHOD.GET_CONFIG && method !== METHOD.CAMERA_SNAPSHOT) {
     const cfg = loadDirectConfig();
     if (canDirectHa(cfg) || (method === METHOD.SYNC_SENSORS && typeof globalThis.fetch === "function" && cfg.zepp2hassUrl)) {
       try {

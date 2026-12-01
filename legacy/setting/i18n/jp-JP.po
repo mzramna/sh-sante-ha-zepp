@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "検索"
-
 msgid "Access"
 msgstr "Home Assistantへのアクセス"
 

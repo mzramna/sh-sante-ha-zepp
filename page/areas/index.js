@@ -1,7 +1,7 @@
 import { push } from "@zos/router";
 import { getText } from "@zos/i18n";
 import { onGesture, offGesture, onDigitalCrown, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
-import { crownDirection } from "../../utils/crown.js";
+import { crownAccumulate } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import * as hmUI from "@zos/ui";
 import { METHOD } from "../../shared/protocol.js";
@@ -19,11 +19,13 @@ Page(
       alive: false,
       gestureHandler: null,
       crownHandler: null,
+      crownAcc: 0, // degrees turned since the last page change
     },
     build() {
       this.state.alive = true;
       loading(this.state.widgets);
       this.setupControls();
+      this.bindInputs();
       this.request({ method: METHOD.GET_AREAS, params: {} })
         .then((areas) => {
           if (!this.state.alive) return;
@@ -36,6 +38,18 @@ Page(
           clear(this.state.widgets);
           message(this.state.widgets, (e && e.message) || String(e), COLOR.danger);
         });
+    },
+    // Back from a page pushed over this one: that page holds the listeners now, so take them back.
+    onResume() {
+      this.bindInputs();
+    },
+    // The platform keeps one gesture and one crown listener, so release ours before registering.
+    bindInputs() {
+      const s = this.state;
+      offGesture();
+      onGesture(s.gestureHandler);
+      offDigitalCrown();
+      onDigitalCrown(s.crownHandler);
     },
     setupControls() {
       const s = this.state;
@@ -55,11 +69,12 @@ Page(
         }
         return false;
       };
-      onGesture(s.gestureHandler);
 
       s.crownHandler = (keyOrEvent, maybeDegree) => {
         if (!s.alive) return;
-        const direction = crownDirection(keyOrEvent, maybeDegree);
+        const turn = crownAccumulate(s.crownAcc, keyOrEvent, maybeDegree);
+        s.crownAcc = turn.acc;
+        const direction = turn.dir;
         if (!direction) return;
         const total = s.areas.length;
         const totalPages = Math.max(1, Math.ceil(total / AREAS_PAGE_SIZE));
@@ -71,8 +86,6 @@ Page(
           this.render(s.areas);
         }
       };
-      offDigitalCrown();
-      onDigitalCrown(s.crownHandler);
     },
     render(areas) {
       clear(this.state.widgets);

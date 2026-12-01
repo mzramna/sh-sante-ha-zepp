@@ -7,3 +7,16 @@ export function crownDirection(keyOrEvent, maybeDegree) {
   if (degree < 0) return 1;
   return degree > 0 ? -1 : 0;
 }
+
+// Degrees of turn that move a list one page: small turns add up instead of paging on every event.
+export const CROWN_STEP_DEG = 30;
+
+// Adds one crown event to the running turn `acc`. Returns the new turn and the page step (+1, -1 or 0).
+// The turn restarts when the direction reverses and after a step.
+export function crownAccumulate(acc, keyOrEvent, maybeDegree) {
+  const degree = typeof maybeDegree === "number" ? maybeDegree : Number(keyOrEvent && keyOrEvent.degree) || 0;
+  if (!degree) return { acc, dir: 0 };
+  const next = acc && Math.sign(acc) !== Math.sign(degree) ? degree : acc + degree;
+  if (Math.abs(next) <= CROWN_STEP_DEG) return { acc: next, dir: 0 };
+  return { acc: 0, dir: crownDirection(null, next) };
+}

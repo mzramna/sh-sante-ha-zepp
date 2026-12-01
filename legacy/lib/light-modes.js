@@ -90,8 +90,9 @@ export function modeColor(mode, value) {
 }
 
 // Body of the LIGHT_SET value (the app-side spreads it into light.turn_on).
-export function modePayload(mode, value) {
+export function modePayload(mode, value, attrs) {
   if (mode === "brightness") return { brightness_pct: value };
   if (mode === "color_temp") return { color_temp_kelvin: value };
-  return { hs_color: [value, 100] };
+  const sat = attrs && attrs.hs_color && attrs.hs_color[1] != null ? attrs.hs_color[1] : 100;
+  return { hs_color: [value, sat] };
 }

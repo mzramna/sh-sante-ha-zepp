@@ -245,53 +245,6 @@ test("refreshEntityList attaches area_id and area_name from areas template", asy
   });
 });
 
-test("getEnergy fetches states and filters for energy sensors", async () => {
-  stubFetch(() =>
-    json(200, [
-      { entity_id: "sensor.house_power", state: "1250", attributes: { unit_of_measurement: "W", device_class: "power" } },
-      { entity_id: "sensor.water_meter", state: "340", attributes: { unit_of_measurement: "L", device_class: "water" } },
-      { entity_id: "sensor.gas_consumption", state: "12.4", attributes: { unit_of_measurement: "m³", device_class: "gas" } },
-      { entity_id: "sensor.outside_temp", state: "22", attributes: { unit_of_measurement: "°C" } },
-      { entity_id: "light.bulb", state: "on", attributes: {} },
-    ])
-  );
-
-  const energySensors = await ha.getEnergy();
-  assert.equal(energySensors.length, 3);
-  assert.deepEqual(
-    energySensors.map((e) => e.entity_id),
-    ["sensor.house_power", "sensor.water_meter", "sensor.gas_consumption"]
-  );
-  assert.equal(energySensors[0].unit, "W");
-  assert.equal(energySensors[1].unit, "L");
-  assert.equal(energySensors[2].unit, "m³");
-});
-
-test("setEntityVisibility updates or creates entity item in ENTITY_LIST", () => {
-  setStore({
-    [SETTING.ENTITY_LIST]: JSON.stringify([
-      { key: "light.a", title: "Light A", value: true },
-      { key: "switch.b", title: "Switch B", value: false },
-    ]),
-  });
-
-  const res1 = ha.setEntityVisibility({ entity_id: "switch.b", visible: true });
-  assert.equal(res1.ok, true);
-  assert.equal(res1.visible, true);
-  let list = JSON.parse(store[SETTING.ENTITY_LIST]);
-  assert.equal(list.find((e) => e.key === "switch.b").value, true);
-
-  // Non-existent entity is appended
-  const res2 = ha.setEntityVisibility({ entity_id: "sensor.c", visible: false });
-  assert.equal(res2.ok, true);
-  list = JSON.parse(store[SETTING.ENTITY_LIST]);
-  assert.equal(list.length, 3);
-  assert.equal(list[2].key, "sensor.c");
-  assert.equal(list[2].value, false);
-
-  assert.throws(() => ha.setEntityVisibility({}), /Missing entity_id/);
-});
-
 test("joinUrl keeps a base path behind a reverse proxy", async () => {
   assert.equal(joinUrl("https://h/ha/", "/api/states"), "https://h/ha/api/states");
   assert.equal(joinUrl("https://h", "api/states"), "https://h/api/states");

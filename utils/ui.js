@@ -123,9 +123,9 @@ export function roundStep(current, step, direction, min = 0, max = 100) {
  * Ring showing value in [min, max] with - / + buttons under it. Returns { set(v, color) }.
  * Used for brightness, temperature, position, speed and volume.
  * @param {any[]} list
- * @param {{ y: number, value: number, min?: number, max?: number, step?: number, unit?: string, color?: number, onChange?: (v: number) => void, onCenterClick?: () => void, onOutsideClick?: () => void }} opts
+ * @param {{ y: number, value: number, min?: number, max?: number, step?: number, unit?: string, color?: number, onChange?: (v: number) => void, onCenterClick?: () => void }} opts
  */
-export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit = "%", color = COLOR.accent, onChange = undefined, onCenterClick = undefined, onOutsideClick = undefined }) {
+export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit = "%", color = COLOR.accent, onChange = undefined, onCenterClick = undefined }) {
   const size = 240;
   const x = CX - size / 2;
   let currentColor = color;
@@ -168,21 +168,6 @@ export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit 
   actionButton(list, { x: CX - 150, y: y + size + 8, w: 120, text: "−", onClick: () => change(-1) });
   actionButton(list, { x: CX + 30, y: y + size + 8, w: 120, text: "+", onClick: () => change(1) });
 
-  if (onOutsideClick) {
-    const outside = createTracked(list, hmUI.widget.FILL_RECT, {
-      x: 0, y: 0, w: W, h: 480, color: 0x000000,
-    });
-    outside.addEventListener(hmUI.event.CLICK_UP, () => {
-      onOutsideClick();
-    });
-  }
-
-  if (onCenterClick) {
-    label.addEventListener(hmUI.event.CLICK_UP, () => {
-      onCenterClick();
-    });
-  }
-
   // Digital Crown support
   const crownHandler = (keyOrEvent, maybeDegree) => {
     const direction = crownDirection(keyOrEvent, maybeDegree);
@@ -223,24 +208,30 @@ export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit 
     const range = max - min || 1;
     const deltaVal = (deltaDist / px(150)) * range;
     const before = current;
-    set(startVal + deltaVal);
+    set(roundStep(startVal + deltaVal, step, 0, min, max));
     if (current !== before) onChange && onChange(current);
   };
 
-  const onTouchUp = (e) => {
+  const endTouch = () => {
+    startY = null;
+    startX = null;
+  };
+
+  // Only the centre counts as a tap: a still release there is onCenterClick, one on the arc is not.
+  const onLabelUp = (e) => {
     if (onCenterClick && startY !== null && e && e.x !== undefined && e.y !== undefined) {
       const dist = Math.hypot(e.x - startX, e.y - startY);
       if (dist < 10) onCenterClick();
     }
-    startY = null;
-    startX = null;
+    endTouch();
   };
 
   for (const w of [bg, label]) {
     w.addEventListener(hmUI.event.CLICK_DOWN, onTouchDown);
     w.addEventListener(hmUI.event.MOVE, onTouchMove);
-    w.addEventListener(hmUI.event.CLICK_UP, onTouchUp);
   }
+  bg.addEventListener(hmUI.event.CLICK_UP, endTouch);
+  label.addEventListener(hmUI.event.CLICK_UP, onLabelUp);
 
   return {
     set,

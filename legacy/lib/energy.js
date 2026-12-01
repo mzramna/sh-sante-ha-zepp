@@ -49,8 +49,8 @@ export function categorizeEnergy(entities = []) {
   for (const en of entities) {
     const id = (en && (en.entity_id || en.key) || "").toLowerCase();
     if (!id || id.split(".")[0] !== "sensor") continue;
-    const dc = (en.attributes?.device_class || "").toLowerCase();
-    const unit = (en.unit || en.attributes?.unit_of_measurement || "").toLowerCase();
+    const dc = ((en.attributes || {}).device_class || "").toLowerCase();
+    const unit = (en.unit || (en.attributes || {}).unit_of_measurement || "").toLowerCase();
 
     if (dc === "gas" || id.includes("gas")) {
       result.gas.push(en);

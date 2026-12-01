@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as logic from "../legacy/setting/logic.js";
 
-const { maskToken, tokenFromInput, parseList, isFavorite, filterEntities, paginate, PAGE_SIZE } = logic;
+const { maskToken, tokenFromInput, urlFromInput, parseList, isFavorite, filterEntities, paginate, PAGE_SIZE } = logic;
 const MASK = "••••••••";
 const TOKEN = "SECRET-TOKEN-9x7Q";
 
@@ -28,6 +28,20 @@ test("tokenFromInput: empty, blank or the shown mask keeps the stored token", ()
   assert.equal(tokenFromInput("", TOKEN), null);
   assert.equal(tokenFromInput("   ", TOKEN), null);
   assert.equal(tokenFromInput(maskToken(TOKEN), TOKEN), null);
+});
+
+test("tokenFromInput: a pasted token loses every space and line break", () => {
+  assert.equal(tokenFromInput(" eyJ.abc \n def\t"), "eyJ.abcdef");
+});
+
+test("tokenFromInput: a value still holding the mask is ignored, never stored", () => {
+  assert.equal(tokenFromInput("••••••••9x7QeyJnew.token"), null);
+  assert.equal(tokenFromInput("eyJnew ••••••••9x7Q"), null);
+});
+
+test("urlFromInput: a pasted address is trimmed", () => {
+  assert.equal(urlFromInput(" https://ha.local:8123/ \n"), "https://ha.local:8123/");
+  assert.equal(urlFromInput(undefined), "");
 });
 
 test("tokenFromInput: a new value is trimmed and saved", () => {
