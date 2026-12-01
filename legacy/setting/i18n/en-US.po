@@ -69,3 +69,6 @@ msgstr "All"
 
 msgid "NoMatch"
 msgstr "No entity matches the filter."
+
+msgid "OnlyFavorites"
+msgstr "Only favorites"

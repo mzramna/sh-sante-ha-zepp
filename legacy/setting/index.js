@@ -1,9 +1,7 @@
 import { gettext } from 'i18n'
+import { API_LEVEL, VERSION } from "../config/build";
+import { maskToken, tokenFromInput, parseList, isFavorite, filterEntities, paginate } from "./logic";
 
-// Mostra só o final do token: o campo não estoura a largura e a chave não fica exposta na tela.
-const maskToken = (t) => (t ? `••••••••${String(t).slice(-4)}` : "");
-const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation."];
-const SENSORS = ["sensor.", "binary_sensor."];
 const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"]];
 
 AppSettingsPage({
@@ -13,17 +11,7 @@ AppSettingsPage({
   },
   setState(props) {
     this.state.props = props;
-    if (props.settingsStorage.getItem("entityList")) {
-      try {
-        this.state.entityList = JSON.parse(
-          props.settingsStorage.getItem("entityList")
-        );
-      } catch (e) {
-        this.state.entityList = [];
-      }
-    } else {
-      this.state.entityList = [];
-    }
+    this.state.entityList = parseList(props.settingsStorage.getItem("entityList"));
   },
   setItem() {
     const newStr = JSON.stringify(this.state.entityList);
@@ -252,9 +240,8 @@ AppSettingsPage({
         value: maskToken(props.settingsStorage.getItem("HAToken")),
         subStyle: { ...textInputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
         onChange: (raw) => {
-          const v = String(raw || "").trim();
-          if (!v || v === maskToken(props.settingsStorage.getItem("HAToken"))) return;
-          props.settingsStorage.setItem("HAToken", v);
+          const v = tokenFromInput(raw, props.settingsStorage.getItem("HAToken"));
+          if (v !== null) props.settingsStorage.setItem("HAToken", v);
         },
       }),
 
@@ -385,44 +372,19 @@ AppSettingsPage({
     ]);
 
     // 4. Paginated Entities Section
-    const filter = (props.settingsStorage.getItem("filter") || "").toLowerCase().trim();
     const typeFilter = props.settingsStorage.getItem("entityTypeFilter") || "all";
-    const filteredEntities = this.state.entityList.filter((item) => {
-      if (!item || !item.key) return false;
-      const validDomain = (
-        item.key.startsWith('light.') ||
-        item.key.startsWith('switch.') ||
-        item.key.startsWith('input_boolean.') ||
-        item.key.startsWith('binary_sensor.') ||
-        item.key.startsWith('sensor.') ||
-        item.key.startsWith('media_player.') ||
-        item.key.startsWith('script.') ||
-        item.key.startsWith('automation.')
-      );
-      if (!validDomain) return false;
-      if (typeFilter === "interactive" && !INTERACTIVE.some((d) => item.key.startsWith(d))) return false;
-      if (typeFilter === "sensors" && !SENSORS.some((d) => item.key.startsWith(d))) return false;
-      if (filter) {
-        const matchesKey = item.key.toLowerCase().includes(filter);
-        const matchesTitle = item.title && item.title.toLowerCase().includes(filter);
-        return matchesKey || matchesTitle;
-      }
-      return true;
+    const filterFav = props.settingsStorage.getItem("filterFav") === "true";
+    const filteredEntities = filterEntities(this.state.entityList, {
+      type: typeFilter,
+      search: props.settingsStorage.getItem("filter") || "",
+      onlyFavorites: filterFav,
+      favorites,
     });
-
-    const PAGE_SIZE = 20;
-    const totalPages = Math.ceil(filteredEntities.length / PAGE_SIZE) || 1;
-    let pageRaw = props.settingsStorage.getItem("entityPage");
-    let currentPage = parseInt(pageRaw, 10);
-    if (isNaN(currentPage) || currentPage < 1) currentPage = 1;
-    if (currentPage > totalPages) currentPage = totalPages;
-
-    const startIdx = (currentPage - 1) * PAGE_SIZE;
-    const pageEntities = filteredEntities.slice(startIdx, startIdx + PAGE_SIZE);
+    const { items: pageEntities, page: currentPage, totalPages } = paginate(filteredEntities, props.settingsStorage.getItem("entityPage"));
 
     let entityRows = [];
     pageEntities.forEach((item) => {
-      const isFav = favorites.includes(item.key) || !!item.favorite;
+      const isFav = isFavorite(item, favorites);
       entityRows.push(
         View({
           style: {
@@ -479,8 +441,8 @@ AppSettingsPage({
       );
     });
 
-    const paginationControls = totalPages > 1
-      ? View({
+    const paginationRow = totalPages > 1
+      ? [View({
           style: {
             display: "flex",
             flexDirection: "row",
@@ -526,8 +488,8 @@ AppSettingsPage({
               }
             },
           }),
-        ])
-      : null;
+        ])]
+      : [];
 
     const entitiesCard = View({ style: cardStyle }, [
       Text({ style: sectionTitleStyle }, gettext('Entities')),
@@ -577,10 +539,18 @@ AppSettingsPage({
             props.settingsStorage.setItem("entityPage", "1");
           },
         }))),
+      Toggle({
+        label: gettext('OnlyFavorites'),
+        value: filterFav,
+        onChange: (val) => {
+          props.settingsStorage.setItem("filterFav", String(val));
+          props.settingsStorage.setItem("entityPage", "1");
+        },
+      }),
       ...(filteredEntities.length === 0 ? [Text({ style: hintStyle }, gettext('NoMatch'))] : []),
-      ...(paginationControls ? [paginationControls] : []),
+      ...paginationRow,
       ...entityRows,
-      ...(paginationControls ? [paginationControls] : []),
+      ...paginationRow,
     ]);
 
     return Section({
@@ -598,6 +568,7 @@ AppSettingsPage({
           onClick: () => props.settingsStorage.setItem("settingsActiveTab", id),
         }))),
       { access: accessCard, favorites: favoritesCard, entities: entitiesCard }[activeTab],
+      Text({ style: { ...hintStyle, textAlign: "center", marginTop: "4px" } }, `API ${API_LEVEL} · v${VERSION}`),
     ]);
   },
 });

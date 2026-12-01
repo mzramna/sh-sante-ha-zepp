@@ -1,0 +1,239 @@
+// Phone settings page of the legacy tree (legacy/setting/index.js), driven through fake components.
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { load } from "./helpers/watch.js";
+import { API_LEVEL, VERSION } from "../legacy/config/build.js";
+
+const TOKEN = "SECRET-TOKEN-9x7Q";
+const MASK = "••••••••";
+const ENTITIES = [
+  { key: "light.a", title: "A", value: true },
+  { key: "switch.b", title: "B", value: false },
+  { key: "sensor.s", title: "S", value: false },
+  { key: "binary_sensor.d", title: "D", value: false },
+  { key: "climate.x", title: "X", value: false }, // unsupported domain, never listed
+];
+
+let store;
+let props;
+let page;
+
+// Components return plain objects: { type, props, children }.
+function installComponents() {
+  for (const type of ["View", "Text", "Button", "Toggle", "Section", "TextInput", "Select"]) {
+    globalThis[type] = (props = {}, children) => ({ type, props, children });
+  }
+}
+
+function nodes(tree) {
+  const out = [];
+  const walk = (n) => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (n.type) out.push(n);
+    walk(n.children);
+  };
+  walk(tree);
+  return out;
+}
+
+// Every child of every array must be a component or text: null, undefined and booleans break the Zepp render.
+function checkChildren(list, where) {
+  list.forEach((child, i) => {
+    const at = `${where}[${i}]`;
+    assert.ok(child !== null && child !== undefined && typeof child !== "boolean", `bad child at ${at}: ${child}`);
+    if (Array.isArray(child)) checkChildren(child, at);
+    else if (typeof child === "object") checkNode(child, at);
+  });
+}
+function checkNode(node, where) {
+  if (node.children === undefined) return;
+  checkChildren(Array.isArray(node.children) ? node.children : [node.children], `${where}/${node.type}`);
+}
+
+const ofType = (tree, type) => nodes(tree).filter((n) => n.type === type);
+const buttons = (tree, label) => ofType(tree, "Button").filter((n) => n.props.label === label);
+const button = (tree, label) => {
+  const found = buttons(tree, label);
+  assert.equal(found.length, 1, `Button "${label}" count`);
+  return found[0];
+};
+const texts = (tree) => ofType(tree, "Text").map((n) => n.children);
+const entityRows = (tree) => ofType(tree, "Toggle").map((n) => n.props.label).filter((l) => l.includes(" ("));
+const tokenInput = (tree) => {
+  const found = ofType(tree, "TextInput").filter((n) => "value" in n.props);
+  assert.equal(found.length, 1);
+  return found[0];
+};
+const build = () => page.build(props);
+
+async function open(initial = {}) {
+  store = new Map(Object.entries(initial));
+  props = {
+    settingsStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  page = await load("legacy/setting/index.js", "settingsPage");
+  return build();
+}
+
+const list = (entities) => JSON.stringify(entities);
+
+beforeEach(() => installComponents());
+
+test("no tab renders null, undefined or booleans between children", async () => {
+  const many = Array.from({ length: 45 }, (_, i) => ({ key: `light.l${i}`, title: `L${i}`, value: false }));
+  const favs = JSON.stringify(["light.a", "switch.b"]);
+  const cases = [
+    { settingsActiveTab: "access", HAToken: TOKEN },
+    { settingsActiveTab: "favorites", favorites: favs, entityList: list(ENTITIES) },
+    { settingsActiveTab: "favorites" },
+    { settingsActiveTab: "entities", entityList: list(ENTITIES) },
+    { settingsActiveTab: "entities", entityList: list(many), entityPage: "2" },
+    { settingsActiveTab: "entities", entityList: list(ENTITIES), filter: "zzz" },
+    { settingsActiveTab: "entities" },
+  ];
+  for (const initial of cases) {
+    const tree = await open(initial);
+    checkChildren([tree], "page");
+  }
+});
+
+test("the favorites tab moves up and down only where there is a neighbour", async () => {
+  const tree = await open({
+    settingsActiveTab: "favorites",
+    favorites: JSON.stringify(["light.a", "switch.b"]),
+    entityList: list(ENTITIES),
+  });
+  assert.equal(buttons(tree, "↑").length, 1);
+  assert.equal(buttons(tree, "↓").length, 1);
+  assert.equal(buttons(tree, "Remove").length, 2);
+});
+
+test("switching tabs saves settingsActiveTab", async () => {
+  let tree = await open({ entityList: list(ENTITIES) });
+  button(tree, "Entities").props.onClick();
+  assert.equal(store.get("settingsActiveTab"), "entities");
+
+  tree = build();
+  assert.ok(texts(tree).includes("SearchEntities"));
+  button(tree, "Favorites").props.onClick();
+  assert.equal(store.get("settingsActiveTab"), "favorites");
+});
+
+test("the token field shows only the mask, never the token, in any node", async () => {
+  const tree = await open({ settingsActiveTab: "access", HAToken: TOKEN });
+  assert.equal(tokenInput(tree).props.value, MASK + "9x7Q");
+  assert.equal(JSON.stringify(tree).includes(TOKEN), false);
+  assert.equal(JSON.stringify(tree).includes("SECRET"), false);
+  assert.ok(tokenInput(tree).props.subStyle.overflow === "hidden");
+});
+
+test("the token input ignores empty values and the mask shown back", async () => {
+  let tree = await open({ settingsActiveTab: "access", HAToken: TOKEN });
+  tokenInput(tree).props.onChange(MASK + "9x7Q");
+  tokenInput(tree).props.onChange("   ");
+  assert.equal(store.get("HAToken"), TOKEN);
+
+  tokenInput(tree).props.onChange("  new-token ");
+  assert.equal(store.get("HAToken"), "new-token");
+  tree = build();
+  assert.equal(tokenInput(tree).props.value, MASK + "oken");
+});
+
+test("the type filter saves entityTypeFilter and goes back to page 1", async () => {
+  let tree = await open({ settingsActiveTab: "entities", entityList: list(ENTITIES), entityPage: "3" });
+  buttons(tree, "Sensors")[0].props.onClick();
+  assert.equal(store.get("entityTypeFilter"), "sensors");
+  assert.equal(store.get("entityPage"), "1");
+
+  tree = build();
+  assert.deepEqual(entityRows(tree), ["S (sensor.s)", "D (binary_sensor.d)"]);
+  buttons(tree, "Interactive")[0].props.onClick();
+  tree = build();
+  assert.deepEqual(entityRows(tree), ["A (light.a)", "B (switch.b)"]);
+});
+
+test("the text filter narrows the list by id or title", async () => {
+  let tree = await open({ settingsActiveTab: "entities", entityList: list(ENTITIES), filter: "switch" });
+  assert.deepEqual(entityRows(tree), ["B (switch.b)"]);
+
+  store.set("filter", "zzz");
+  tree = build();
+  assert.deepEqual(entityRows(tree), []);
+  assert.ok(texts(tree).includes("NoMatch"));
+});
+
+test("favorites only: the toggle saves filterFav and lists favorites", async () => {
+  let tree = await open({
+    settingsActiveTab: "entities",
+    entityList: list(ENTITIES),
+    favorites: JSON.stringify(["sensor.s"]),
+  });
+  assert.equal(entityRows(tree).length, 4);
+  const only = ofType(tree, "Toggle").find((n) => n.props.label === "OnlyFavorites");
+  only.props.onChange(true);
+  assert.equal(store.get("filterFav"), "true");
+
+  tree = build();
+  assert.deepEqual(entityRows(tree), ["S (sensor.s)"]);
+});
+
+test("pagination shows only when there is more than one page", async () => {
+  const twenty = Array.from({ length: 20 }, (_, i) => ({ key: `light.l${i}`, title: `L${i}` }));
+  let tree = await open({ settingsActiveTab: "entities", entityList: list(twenty) });
+  assert.equal(buttons(tree, "◀ Prev").length, 0);
+  assert.equal(texts(tree).filter((t) => String(t).startsWith("Page ")).length, 0);
+
+  const twentyOne = [...twenty, { key: "light.extra", title: "Extra" }];
+  tree = await open({ settingsActiveTab: "entities", entityList: list(twentyOne) });
+  assert.equal(texts(tree).filter((t) => t === "Page 1 / 2 (21)").length, 2, "top and bottom");
+  assert.equal(entityRows(tree).length, 20);
+
+  buttons(tree, "Next ▶")[0].props.onClick(); // the top bar; the bottom bar is the same control
+  assert.equal(store.get("entityPage"), "2");
+  tree = build();
+  assert.deepEqual(entityRows(tree), ["Extra (light.extra)"]);
+  assert.equal(buttons(tree, "◀ Prev")[0].props.style.opacity, "1");
+  assert.equal(buttons(tree, "Next ▶")[0].props.style.opacity, "0.5");
+});
+
+test("Search clears the cached list and asks for a fresh one", async () => {
+  const tree = await open({ settingsActiveTab: "entities", entityList: list(ENTITIES), entityPage: "2" });
+  await button(tree, "Search").props.onClick();
+  assert.equal(store.has("entityList"), false);
+  assert.equal(store.get("entityPage"), "1");
+  assert.match(store.get("listFetchRandom"), /^0\.\d+$|^\d/);
+});
+
+test("the footer shows the build API level and version", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  assert.ok(texts(tree).includes(`API ${API_LEVEL} · v${VERSION}`));
+});
+
+// Every key the page passes to gettext has a translation in en-US, pt-BR and es-ES (no msgstr left equal to its msgid).
+test("gettext keys of the page exist in the en-US, pt-BR and es-ES catalogues", () => {
+  const dir = new URL("../legacy/setting/", import.meta.url);
+  const src = readFileSync(new URL("index.js", dir), "utf8");
+  const keys = new Set([...src.matchAll(/gettext\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]));
+  // The tab and type-filter tables pass their labels to gettext(label): ["access", "Access"] pairs.
+  for (const m of src.matchAll(/\["\w+", "(\w+)"\]/g)) keys.add(m[1]);
+  assert.ok(keys.size >= 20, `only ${keys.size} keys found`);
+
+  for (const lang of ["en-US", "pt-BR", "es-ES"]) {
+    const po = readFileSync(new URL(`i18n/${lang}.po`, dir), "utf8");
+    const pairs = new Map([...po.matchAll(/^msgid "([^"]*)"\nmsgstr "([^"]*)"/gm)].map((m) => [m[1], m[2]]));
+    const missing = [...keys].filter((k) => !pairs.has(k));
+    assert.deepEqual(missing, [], `${lang}: no msgid for`);
+    const empty = [...keys].filter((k) => !pairs.get(k));
+    assert.deepEqual(empty, [], `${lang}: empty msgstr for`);
+    if (lang !== "en-US") {
+      const same = [...keys].filter((k) => pairs.get(k) === k);
+      assert.deepEqual(same, [], `${lang}: msgstr equal to msgid for`);
+    }
+  }
+});

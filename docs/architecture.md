@@ -45,6 +45,7 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 - **Modo Potência/Brilho (`brightness`)**: Anel deslizante de 0% a 100%.
 - **Modo Tonalidade (`color_temp`)**: Ajuste de temperatura de cor (Kelvin) com conversão automática de mireds.
 - **Modo Coloração (`color`)**: Ajuste contínuo de matiz HSV de 0° a 360° com atualização visual dinâmica da cor no anel.
+- **Coroa digital**: ajusta o valor do modo atual (um passo por evento, envio com debounce). **Horário aumenta, anti-horário diminui.** A API entrega `degree` positivo no sentido anti-horário, então `utils/crown.js` inverte o sinal em um único lugar. A Zepp só permite **um** listener de coroa e **um** de gesto por vez (um segundo registro falha): por isso `valueRing` chama `offDigitalCrown()` antes de registrar e `entityPage` libera a coroa no `onDestroy`.
 - **Navegação Inteligente**:
   - Deslize lateral (`GESTURE_LEFT` / `GESTURE_RIGHT`) alterna entre os modos disponíveis.
   - Toque fora do botão liga/desliga ou dos controles do anel avança ciclicamente para a próxima tela de modo.
@@ -52,7 +53,11 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 
 ---
 
-## 4. Diretiva de Conectividade Híbrida (Wi-Fi Direto com Fallback BLE)
+## 4. Conectividade Híbrida (Wi-Fi Direto com Fallback BLE) — EXPERIMENTAL
+
+> **Status:** desligado por padrão (`directWifi: false` em `build.config.js`; ligue com `--feature directWifi=true`). A documentação oficial da Zepp **não tem nenhuma API de HTTP/Wi-Fi no relógio**: `fetch` só existe no *side service* (celular). O código abaixo só funciona se o firmware expuser um `fetch` global, o que não está confirmado. Com a flag desligada, **toda** requisição vai pelo celular e **o token do HA nunca é enviado ao relógio** (`GET_CONFIG` só inclui URLs e token com a flag ligada, e eles ficam em texto no `localStorage` do relógio).
+>
+> **Legado (API 1.0):** não é possível portar: a API 1.0 não tem HTTP no relógio.
 
 Localizado em `utils/direct-http.js`:
 - Ao despachar um comando ou sincronização, o relógio verifica se possui credenciais válidas e conectividade HTTP direta com a URL configurada do Home Assistant.

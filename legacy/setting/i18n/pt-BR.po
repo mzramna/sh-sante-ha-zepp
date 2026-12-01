@@ -69,3 +69,6 @@ msgstr "Todas"
 
 msgid "NoMatch"
 msgstr "Nenhuma entidade corresponde ao filtro."
+
+msgid "OnlyFavorites"
+msgstr "Somente favoritos"
