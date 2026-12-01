@@ -29,12 +29,13 @@ O projeto é mantido sob uma estratégia multi-versão orquestrada por `build.co
   - Código na raiz (`page/`, `app-side/`, `setting/`, `utils/`).
   - Baseado no framework `@zeppos/zml` e módulos nativos `@zos/*` (`@zos/ui`, `@zos/interaction`, `@zos/router`, etc.).
   - Gera os binários `dist/ha-zepp-api3.6.zab` e `dist/ha-zepp-api4.0.zab`.
-  - Suporta coroa digital (`onDigitalCrown`), gestos avançados de toque e deslize (`onGesture`), dashboard de energia e Wi-Fi direto nativo via `fetch`.
+  - Suporta coroa digital (`onDigitalCrown`), gestos de deslize (`onGesture`) e dashboard de energia. Wi-Fi direto é experimental e desligado (ver seção 4).
 
 * **Legacy Tree (`API 1.0` / Zepp OS 1.x)**:
   - Código isolado na pasta `legacy/` (`configVersion: "v2"`).
   - Utiliza globais de baixo nível (`hmUI`, `hmApp`, `hmBle`, `messageBuilder`).
   - Gera `dist/ha-zepp-api1.0.zab` cobrindo dispositivos clássicos (Band 7, GTR 3, T-Rex 2).
+  - Paridade com o moderno: luz por modos (deslize, toque fora e coroa via `hmApp.registerSpinEvent`), página de energia e configurações com token mascarado e filtros. **Diferenças declaradas:** configurações com 3 abas (sem Áreas e Energia), sem Wi-Fi direto (a API 1.0 não tem HTTP no relógio), sem câmera, Sleep as Android, mobile_app, zepp2hass e sync em segundo plano.
 
 ---
 
@@ -45,6 +46,7 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 - **Modo Potência/Brilho (`brightness`)**: Anel deslizante de 0% a 100%.
 - **Modo Tonalidade (`color_temp`)**: Ajuste de temperatura de cor (Kelvin) com conversão automática de mireds.
 - **Modo Coloração (`color`)**: Ajuste contínuo de matiz HSV de 0° a 360° com atualização visual dinâmica da cor no anel.
+- **Coroa digital**: ajusta o valor do modo atual (um passo por evento, envio com debounce). **Horário aumenta, anti-horário diminui.** A API entrega `degree` positivo no sentido anti-horário, então `utils/crown.js` inverte o sinal em um único lugar. A Zepp só permite **um** listener de coroa e **um** de gesto por vez (um segundo registro falha): por isso `valueRing` chama `offDigitalCrown()` antes de registrar e `entityPage` libera a coroa no `onDestroy`.
 - **Navegação Inteligente**:
   - Deslize lateral (`GESTURE_LEFT` / `GESTURE_RIGHT`) alterna entre os modos disponíveis.
   - Toque fora do botão liga/desliga ou dos controles do anel avança ciclicamente para a próxima tela de modo.
@@ -52,7 +54,11 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 
 ---
 
-## 4. Diretiva de Conectividade Híbrida (Wi-Fi Direto com Fallback BLE)
+## 4. Conectividade Híbrida (Wi-Fi Direto com Fallback BLE) — EXPERIMENTAL
+
+> **Status:** desligado por padrão (`directWifi: false` em `build.config.js`; ligue com `--feature directWifi=true`). A documentação oficial da Zepp **não tem nenhuma API de HTTP/Wi-Fi no relógio**: `fetch` só existe no *side service* (celular). O código abaixo só funciona se o firmware expuser um `fetch` global, o que não está confirmado. Com a flag desligada, **toda** requisição vai pelo celular e **o token do HA nunca é enviado ao relógio** (`GET_CONFIG` só inclui URLs e token com a flag ligada, e eles ficam em texto no `localStorage` do relógio).
+>
+> **Legado (API 1.0):** não é possível portar: a API 1.0 não tem HTTP no relógio.
 
 Localizado em `utils/direct-http.js`:
 - Ao despachar um comando ou sincronização, o relógio verifica se possui credenciais válidas e conectividade HTTP direta com a URL configurada do Home Assistant.

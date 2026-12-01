@@ -346,17 +346,23 @@ test("roundStep jumps to round multiples of step according to direction and clam
   assert.equal(roundStep(15, 30, -1, 0, 360), 0);
 });
 
+test("roundStep with direction 0 snaps to the nearest multiple, halves up", () => {
+  assert.equal(roundStep(56, 10, 0, 0, 100), 60);
+  assert.equal(roundStep(54, 10, 0, 0, 100), 50);
+  assert.equal(roundStep(21.37, 0.5, 0, 16, 30), 21.5);
+});
+
 test("valueRing turning digital crown adjusts value", () => {
   reset();
   const list = [];
   const changes = [];
   const ring = valueRing(list, { y: 0, value: 50, step: 10, onChange: (v) => changes.push(v) });
 
-  emitDigitalCrown(1); // +degree
+  emitDigitalCrown(-1); // +degree
   assert.equal(ring.get(), 60);
   assert.deepEqual(changes, [60]);
 
-  emitDigitalCrown(-1); // -degree
+  emitDigitalCrown(1); // -degree
   assert.equal(ring.get(), 50);
   assert.deepEqual(changes, [60, 50]);
 });
@@ -378,26 +384,41 @@ test("valueRing touch drag moves value smoothly", () => {
   bg.listeners.CLICK_UP[0]({ x: 100, y: 150 });
 });
 
-test("valueRing center click calls onCenterClick", () => {
+test("valueRing drag snaps to the step, like the buttons and the crown", () => {
   reset();
   const list = [];
-  let centerClicked = false;
-  valueRing(list, { y: 0, value: 50, onCenterClick: () => (centerClicked = true) });
-  const label = list[2];
-  label.listeners.CLICK_UP.forEach((cb) => cb({}));
-  assert.equal(centerClicked, true);
+  const changes = [];
+  const ring = valueRing(list, { y: 0, value: 52, min: 0, max: 100, step: 10, onChange: (v) => changes.push(v) });
+  const bg = list[0];
+  bg.listeners.CLICK_DOWN[0]({ x: 100, y: 200 });
+  bg.listeners.MOVE[0]({ x: 100, y: 194 }); // 6 px up = 4 units: 56 snaps to 60
+  assert.equal(ring.get(), 60);
+  assert.deepEqual(changes, [60]);
 });
 
-test("valueRing outside click calls onOutsideClick", () => {
+// A still tap: press and release at the same point (utils/ui.js reads the release point to tell a tap from a drag).
+const tap = (w, x, y) => {
+  (w.listeners.CLICK_DOWN || []).forEach((cb) => cb({ x, y }));
+  (w.listeners.CLICK_UP || []).forEach((cb) => cb({ x, y }));
+};
+
+test("valueRing: a still tap on the centre calls onCenterClick once, a tap on the arc does not", () => {
   reset();
   const list = [];
-  let outsideClicked = false;
-  valueRing(list, { y: 0, value: 50, onOutsideClick: () => (outsideClicked = true) });
-  // The outside widget is created when onOutsideClick is provided
-  const outside = list.find((w) => w.type === "FILL_RECT" && w.props.w === 480);
-  assert.ok(outside);
-  outside.listeners.CLICK_UP.forEach((cb) => cb({}));
-  assert.equal(outsideClicked, true);
+  let centerClicks = 0;
+  valueRing(list, { y: 0, value: 50, onCenterClick: () => centerClicks++ });
+  const [bg, , label] = list;
+  tap(label, 240, 100);
+  assert.equal(centerClicks, 1, "one tap, one call");
+  tap(bg, 240, 100);
+  assert.equal(centerClicks, 1, "the arc background does not toggle");
+});
+
+test("valueRing draws no full-screen overlay: the page owns the tap outside the ring", () => {
+  reset();
+  const list = [];
+  valueRing(list, { y: 0, value: 50 });
+  assert.equal(list.some((w) => w.type === "FILL_RECT" && w.props.w === 480), false);
 });
 
 test("valueRing dynamic color update with set(v, color)", () => {
@@ -411,3 +432,12 @@ test("valueRing dynamic color update with set(v, color)", () => {
   assert.equal(ring.get(), 80);
 });
 
+
+test("actionButton text size defaults to the body size and can be reduced", () => {
+  reset();
+  const list = [];
+  actionButton(list, { x: 0, y: 0, text: "A", onClick() {} });
+  actionButton(list, { x: 0, y: 0, text: "B", size: 22, onClick() {} });
+  assert.equal(list[0].props.text_size, 28);
+  assert.equal(list[1].props.text_size, 22);
+});

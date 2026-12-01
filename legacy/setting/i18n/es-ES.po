@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "Buscar"
-
 msgid "Access"
 msgstr "Acceso a Home Assistant"
 
@@ -59,13 +56,16 @@ msgid "DarkMode"
 msgstr "Modo oscuro"
 
 msgid "Interactive"
-msgstr "Interactive"
+msgstr "Interactivas"
 
 msgid "Sensors"
-msgstr "Sensors"
+msgstr "Sensores"
 
 msgid "All"
-msgstr "All"
+msgstr "Todas"
 
 msgid "NoMatch"
-msgstr "NoMatch"
+msgstr "Ninguna entidad coincide con el filtro."
+
+msgid "OnlyFavorites"
+msgstr "Solo favoritos"

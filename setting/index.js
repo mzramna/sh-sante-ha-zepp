@@ -2,6 +2,7 @@
 // Structured into 5 dedicated tabs: access, favorites, entities, areas, energy.
 import { gettext } from "i18n";
 import { SETTING } from "../shared/protocol.js";
+import { buildLabel } from "../utils/build-info.js";
 import { parseJson, readList } from "../shared/validate.js";
 import {
   SETTINGS_TABS,
@@ -19,6 +20,8 @@ import {
   setEnabled,
   setFavorite,
   moveToTop,
+  maskSecret,
+  tokenFromInput,
   moveFavorite,
   groupByArea,
   groupByEnergy,
@@ -33,7 +36,6 @@ const THEME_KEY = "uiTheme"; // UI theme selection ("dark" | "light")
 const ERRORS_KEY = "settingsErrors";
 const MODE_LABELS = { none: "Off", zepp2hass: "zepp2hass", mobile_app: "Mobile app", rest: "REST API" };
 const RED = "#d32f2f";
-export const maskSecret = (t) => (t ? `••••••••${String(t).slice(-4)}` : "");
 
 const THEMES = {
   dark: {
@@ -206,8 +208,8 @@ AppSettingsPage({
             value: maskSecret(get(SETTING.TOKEN)),
             subStyle: { ...inputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
             onChange: (raw) => {
-              const v = String(raw || "").trim();
-              if (v && v !== maskSecret(get(SETTING.TOKEN))) store.setItem(SETTING.TOKEN, v);
+              const next = tokenFromInput(raw, get(SETTING.TOKEN));
+              if (next) store.setItem(SETTING.TOKEN, next);
             },
           }),
           Button({
@@ -542,6 +544,8 @@ AppSettingsPage({
     return View({ style: { padding: "12px 16px", backgroundColor: palette.bg, minHeight: "100vh" } }, [
       tabButtons,
       ...tabContent,
+      // Which package is installed (API level and version), to tell the 1.0, 3.6 and 4.0 builds apart.
+      Text({ style: hintStyle }, buildLabel()),
     ]);
   },
 });

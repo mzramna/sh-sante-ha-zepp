@@ -1,4 +1,5 @@
 import { MessageBuilder } from "../shared/message";
+import { energyCategory } from "../lib/energy";
 
 const messageBuilder = new MessageBuilder();
 
@@ -23,7 +24,7 @@ async function fetchRequest(url, path, fetchParams = {}) {
   const token = settings.settingsStorage.getItem("HAToken");
   const res = await fetch({
     // Keep a base path such as https://host/ha behind a reverse proxy.
-    url: url.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
+    url: url.trim().replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
     method: "GET",
     ...fetchParams,
     headers: {
@@ -97,6 +98,29 @@ async function getEnabledEntities() {
   return enabledEntities;
 }
 
+// Energy, water and gas sensors for the energy page; same classification as the modern build.
+async function getEnergySensors() {
+  const { body } = await request("/api/states");
+  const entities = typeof body === "string" ? JSON.parse(body) : body;
+  return entities
+    .map((entity) => {
+      const attrs = entity.attributes || {};
+      const unit = typeof attrs.unit_of_measurement === "string" ? attrs.unit_of_measurement : "";
+      return {
+        key: entity.entity_id,
+        title: typeof attrs.friendly_name === "string" ? attrs.friendly_name : entity.entity_id,
+        state: entity.state + unit,
+        type: "sensor",
+        attributes: {
+          device_class: attrs.device_class,
+          unit_of_measurement: attrs.unit_of_measurement,
+          state_class: attrs.state_class,
+        },
+      };
+    })
+    .filter((item) => energyCategory(item) !== null);
+}
+
 async function getEntityState(entity_id) {
   const { body } = await request(`/api/states/${entity_id}`);
   const entity = typeof body === "string" ? JSON.parse(body) : body;
@@ -138,6 +162,11 @@ async function getEntityState(entity_id) {
 
     actualEntity.attributes.supported_features =
       entity.attributes.supported_features;
+
+    // Mode selection (legacy/lib/light-modes.js) needs these; undefined ones are left out.
+    for (const key of ["supported_color_modes", "color_mode", "color_temp", "color_temp_kelvin", "min_color_temp_kelvin", "max_color_temp_kelvin", "min_mireds", "max_mireds", "hs_color"]) {
+      if (entity.attributes[key] !== undefined) actualEntity.attributes[key] = entity.attributes[key];
+    }
   }
 
   if (actualEntity.type === "media_player") {
@@ -268,6 +297,14 @@ AppSideService({
         try {
           const entityState = await getEntityState(payload.entity_id);
           ctx.response({ data: { result: entityState } });
+        } catch (e) {
+          ctx.response({ data: { error: e.message } });
+        }
+      }
+      if (payload.method === "GET_ENERGY") {
+        try {
+          const result = await getEnergySensors();
+          ctx.response({ data: { result } });
         } catch (e) {
           ctx.response({ data: { error: e.message } });
         }

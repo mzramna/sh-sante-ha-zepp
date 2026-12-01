@@ -3,12 +3,19 @@ import { state } from "../state.js";
 export const showToast = ({ content }) => state.toasts.push(content);
 export const GESTURE_UP = 1, GESTURE_DOWN = 2, GESTURE_LEFT = 3, GESTURE_RIGHT = 4;
 
+// Zepp OS allows ONE listener each for the crown and for gestures: "if multiple registrations,
+// the last registered event fails" (docs.zepp.com, onDigitalCrown/onGesture). The mocks keep a single
+// slot and drop a registration made while one is active, and count the drops so tests can assert
+// that pages unregister before registering again.
 let crownHandlers = [];
 let gestureHandlers = [];
+export const registrations = { ignoredCrown: 0, ignoredGesture: 0 };
 
 export const onDigitalCrown = (optOrCb) => {
   const cb = typeof optOrCb === "function" ? optOrCb : optOrCb?.callback;
-  if (cb) crownHandlers.push(cb);
+  if (!cb) return;
+  if (crownHandlers.length) registrations.ignoredCrown++;
+  else crownHandlers = [cb];
 };
 
 export const offDigitalCrown = (optOrCb) => {
@@ -40,8 +47,13 @@ export const emitDigitalCrown = (arg1, arg2) => {
 
 export const onGesture = (optOrCb) => {
   const cb = typeof optOrCb === "function" ? optOrCb : optOrCb?.callback;
-  if (cb) gestureHandlers.push(cb);
+  if (!cb) return;
+  if (gestureHandlers.length) registrations.ignoredGesture++;
+  else gestureHandlers = [cb];
 };
+
+// True while a listener is registered (tests assert pages release them in onDestroy).
+export const activeListeners = () => ({ crown: crownHandlers.length, gesture: gestureHandlers.length });
 
 export const offGesture = (optOrCb) => {
   const cb = typeof optOrCb === "function" ? optOrCb : optOrCb?.callback;
@@ -63,6 +75,8 @@ export const emitGesture = (event) => {
 export const resetInteraction = () => {
   crownHandlers = [];
   gestureHandlers = [];
+  registrations.ignoredCrown = 0;
+  registrations.ignoredGesture = 0;
 };
 
 export const createModal = (opts) => ({ opts, show() {} });

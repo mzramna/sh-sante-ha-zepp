@@ -34,10 +34,11 @@ node scripts/build.js --api all  # todos (legacy + modern)
 - **Configurações (Zepp settings API)**: `AppSettingsPage({ build(props) })`, componentes `View/Section/Text/TextInput/Toggle/Button/Select`. A página reconstrói a cada `settingsStorage.setItem`; use isso para abas/filtros/paginação (guardar estado em chaves como `settingsActiveTab`, `filter`, `entityTypeFilter`, `filterFav`, `entityPage`). **Nunca** coloque `cond && X` em arrays de filhos — use `...(cond ? [X] : [])`.
 - `TextInput` de segredo: `value` mascarado; no `onChange` ignore valor vazio ou igual à máscara.
 - **Luzes**: modos derivados de `supported_color_modes` (`onoff`/`brightness`/`color_temp`/`hs|rgb|xy`); navegação por deslize lateral, toque fora dos controles e coroa.
-- **Coroa**: modern `onDigitalCrown/offDigitalCrown` (`@zos/interaction`); legacy `hmApp.registerSpinEvent`. Trave eventos em rajada (uma ação por giro) e libere em `onDestroy`.
+- **Coroa**: modern `onDigitalCrown/offDigitalCrown` (`@zos/interaction`); legacy `hmApp.registerSpinEvent`. A Zepp só aceita **um** listener de coroa e **um** de gesto por vez: chame `off*`/`unregister*` antes de registrar e libere em `onDestroy`. Grau positivo = anti-horário; use `utils/crown.js` (`crownDirection`: horário = aumenta/avança). Os mocks de teste modelam o listener único.
 - **Gestos**: não intercepte o deslize para a direita quando não há para onde voltar internamente — deixe o sistema fazer "voltar".
-- **Wi-Fi direto**: tente `utils/direct-http.js` primeiro quando houver URL+token e rede; em erro, caia para o side service (BLE).
-- Testes: toda função nova com teste; manter cobertura de linhas/funções ~100%.
+- **Wi-Fi direto**: experimental e **desligado por padrão** (`FEATURES.directWifi`): as docs não têm HTTP no relógio. Ligado, tenta `utils/direct-http.js` primeiro; em erro, cai para o side service (BLE). Desligado, nada vai ao relógio, nem o token. Não existe no legado.
+- Testes: toda função nova com teste; manter cobertura de linhas/funções ~100%. **Testes não podem escrever na raiz do repositório** (`config/build.js` e `app.json` são gerados por `prepareRoot`): use `--root`/`root` com um diretório temporário. O legado tem base própria em `test/helpers/legacy.js` (`installHm`, `openLegacy`).
+- Texto de interface no relógio: **sem emoji** (a fonte não tem os glifos); use texto traduzido.
 
 ## Emulador
 O emulador estendido (`/home/mzramna/Documentos/zeppos-mcp-emulator`, repo `mzramna/ZeppPlayer`) roda as suítes E2E deste app (`npm test` lá) e expõe ferramentas MCP (`emulator_load_app`, `emulator_get_screen`, `emulator_click`, ...).

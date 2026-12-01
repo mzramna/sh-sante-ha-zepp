@@ -307,6 +307,18 @@ msgstr "Auto sync off"
 msgid "sync_title"
 msgstr "Sync"
 
+msgid "tab_electricity"
+msgstr "Elec."
+
+msgid "tab_gas"
+msgstr "Gas"
+
+msgid "tab_other"
+msgstr "Other"
+
+msgid "tab_water"
+msgstr "Water"
+
 msgid "tap_again_to_confirm"
 msgstr "Tap again to confirm"
 

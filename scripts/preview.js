@@ -54,7 +54,7 @@ function normalizePreviewArgs(args) {
 function runPreview(cliArgs = process.argv.slice(2), opts = {}) {
   const root = opts.root || ROOT;
   const level = opts.level || process.env.ZEPP_API || config.default;
-  prepareRoot(level, opts);
+  prepareRoot(level, { ...opts, root });
 
   const zeusBin = opts.zeusBin || resolveZeusBin();
   const args = ["preview", ...normalizePreviewArgs(cliArgs)];
