@@ -1,0 +1,119 @@
+// Legacy phone side (legacy/app-side/index.js): light attributes, GET_ENERGY, LIGHT_SET.
+// The real MessageBuilder is loaded; its request handler is captured instead of going over BLE.
+import { test, before, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { load, flush } from "./helpers/watch.js";
+import { installSettings, installFetch } from "./helpers/phone.js";
+
+const BASE = "https://ha.local";
+let onRequest;
+
+before(async () => {
+  // The legacy shared logger only takes Logger from DeviceRuntimeCore, a device global.
+  const noop = () => {};
+  globalThis.DeviceRuntimeCore = { HmLogger: { getLogger: () => ({ log: noop, debug: noop, info: noop, warn: noop, error: noop, connect: noop }) } };
+  const { MessageBuilder } = await import("../legacy/shared/message.js");
+  MessageBuilder.prototype.listen = noop;
+  MessageBuilder.prototype.on = function (type, cb) {
+    if (type === "request") onRequest = cb;
+  };
+  MessageBuilder.prototype.buf2Json = (payload) => payload;
+
+  installSettings({ localHAIP: BASE, HAToken: "token" });
+  const def = await load("legacy/app-side/index.js", "side");
+  def.onInit();
+});
+
+beforeEach(() => {
+  installSettings({ localHAIP: BASE, HAToken: "token" });
+});
+
+// Sends one request payload to the side and returns the replies it got (one per ctx.response call).
+async function call(payload, routes = []) {
+  const calls = installFetch(routes);
+  const replies = [];
+  onRequest({ request: { payload }, response: (r) => replies.push(r) });
+  await flush();
+  return { replies, calls };
+}
+
+const json = (body) => ({ status: 200, body: JSON.stringify(body) });
+
+test("GET_ENTITY keeps the old light attributes and adds the colour-mode ones", async () => {
+  const entity = {
+    entity_id: "light.lamp",
+    state: "on",
+    attributes: {
+      friendly_name: "Lamp",
+      brightness: 128,
+      rgb_color: [255, 0, 0],
+      supported_features: 44,
+      supported_color_modes: ["color_temp", "hs"],
+      color_mode: "hs",
+      color_temp_kelvin: 4000,
+      min_color_temp_kelvin: 2000,
+      max_color_temp_kelvin: 6500,
+      hs_color: [0, 100],
+    },
+  };
+  const { replies } = await call({ method: "GET_ENTITY", entity_id: "light.lamp" }, [
+    [(o) => o.url === `${BASE}/api/states/light.lamp`, json(entity)],
+  ]);
+  const attrs = replies[0].data.result.attributes;
+  assert.equal(attrs.brightness, 50, "brightness is still a percent");
+  assert.deepEqual(attrs.rgb_color, [255, 0, 0]);
+  assert.equal(attrs.supported_features, 44);
+  assert.deepEqual(attrs.supported_color_modes, ["color_temp", "hs"]);
+  assert.equal(attrs.color_mode, "hs");
+  assert.equal(attrs.color_temp_kelvin, 4000);
+  assert.equal(attrs.min_color_temp_kelvin, 2000);
+  assert.equal(attrs.max_color_temp_kelvin, 6500);
+  assert.deepEqual(attrs.hs_color, [0, 100]);
+  assert.equal("color_temp" in attrs, false, "absent attributes are left out");
+});
+
+test("GET_ENERGY returns only energy, water and gas sensors in the contract shape", async () => {
+  const states = [
+    { entity_id: "sensor.house_power", state: "1200", attributes: { friendly_name: "House power", unit_of_measurement: "W", device_class: "power" } },
+    { entity_id: "sensor.water", state: "42", attributes: { friendly_name: "Water", unit_of_measurement: "L" } },
+    { entity_id: "sensor.gas_meter", state: "7", attributes: { friendly_name: "Gas", unit_of_measurement: "m³", device_class: "gas" } },
+    { entity_id: "sensor.kitchen_temp", state: "21", attributes: { friendly_name: "Kitchen", unit_of_measurement: "°C" } },
+    { entity_id: "light.lamp", state: "on", attributes: { friendly_name: "Lamp" } },
+  ];
+  const { replies } = await call({ method: "GET_ENERGY" }, [[`${BASE}/api/states`, json(states)]]);
+  assert.equal(replies.length, 1);
+  const result = replies[0].data.result;
+  assert.deepEqual(result.map((r) => r.key), ["sensor.house_power", "sensor.water", "sensor.gas_meter"]);
+  assert.deepEqual(result[0], {
+    key: "sensor.house_power",
+    title: "House power",
+    state: "1200W",
+    type: "sensor",
+    attributes: { device_class: "power", unit_of_measurement: "W", state_class: undefined },
+  });
+});
+
+test("GET_ENERGY turns an HTTP failure into an error reply", async () => {
+  const { replies } = await call({ method: "GET_ENERGY" }, [[`${BASE}/api/states`, { status: 500, body: "" }]]);
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].data.error, /Connection error/);
+});
+
+test("LIGHT_SET passes the value through to light.turn_on, once", async () => {
+  const { replies, calls } = await call(
+    { method: "LIGHT_SET", entity_id: "light.lamp", service: "light", value: JSON.stringify({ brightness_pct: 60 }) },
+    [[`${BASE}/api/services/light/turn_on`, json([])]],
+  );
+  assert.deepEqual(JSON.parse(calls[0].body), { entity_id: "light.lamp", brightness_pct: 60 });
+  assert.equal(replies.length, 1);
+  assert.deepEqual(replies[0], { data: { result: [] } });
+});
+
+test("LIGHT_SET HTTP failure gets exactly one error reply (the outer catch, no duplicate)", async () => {
+  const { replies } = await call(
+    { method: "LIGHT_SET", entity_id: "light.lamp", service: "light", value: JSON.stringify({ brightness_pct: 60 }) },
+    [[`${BASE}/api/services/light/turn_on`, { status: 500, body: "" }]],
+  );
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].data.error, /Connection error/);
+});

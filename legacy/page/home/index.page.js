@@ -1,6 +1,12 @@
 // import { getScrollListDataConfig } from '../../utils'
 import {t, extendLocale} from "../../lib/i18n";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
+import { API_LEVEL, VERSION } from "../../config/build";
+
+extendLocale({
+  energy: { "en-US": "Energy", "pt-BR": "Energia", "es-ES": "Energía" },
+  Open: { "en-US": "Open", "pt-BR": "Abrir", "es-ES": "Abrir" },
+});
 
 const {
   messageBuilder,
@@ -30,7 +36,7 @@ Page({
       messageBuilder
         .request({ method: "GET_UPDATE_SENSORS_STATE" })
         .then(({ result }) => {
-          this.toggleSensorUpdates((turnOn = result), (isOn = this.state.sensorsUpdateState));
+          this.toggleSensorUpdates(result, this.state.sensorsUpdateState);
           this.getEntityList();
         });
     } else {
@@ -181,6 +187,47 @@ Page({
           hmApp.gotoPage({ file: "page/sensors/index.page", });
       });
       this.state.y += totalHeight;
+  },
+  createEnergyButton() {
+    const titleHeight = 35;
+    const valueHeight = 48;
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: this.state.y,
+      w: DEVICE_WIDTH,
+      h: titleHeight,
+      text: t("energy"),
+      text_size: 25,
+      color: 0xFFFFFF,
+      align_h: hmUI.align.CENTER_H,
+    });
+    this.createWidget(hmUI.widget.BUTTON, {
+      x: DEVICE_WIDTH / 4,
+      y: this.state.y + titleHeight,
+      w: DEVICE_WIDTH / 2,
+      h: valueHeight,
+      text: t("Open"),
+      normal_color: 0x18bcf2,
+      press_color: 0x61cef2,
+      radius: 20,
+      click_func: () => {
+        hmApp.gotoPage({ file: "page/energy/index.page" });
+      },
+    });
+    this.state.y += titleHeight + valueHeight + 15;
+  },
+  createVersionFooter() {
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: this.state.y,
+      w: DEVICE_WIDTH,
+      h: 20,
+      text: `API ${API_LEVEL} · v${VERSION}`,
+      text_size: 12,
+      color: 0x777777,
+      align_h: hmUI.align.CENTER_H,
+    });
+    this.state.y += 24;
   },
   createEntity(item) {
     const titleHeight = 32;
@@ -370,6 +417,8 @@ Page({
     this.createButton();
     this.createButton2();
     this.createButton3();
+    this.createEnergyButton();
+    this.createVersionFooter();
     this.createElement("end");
     this.state.rendered = true;
   },
