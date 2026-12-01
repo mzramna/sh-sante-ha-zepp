@@ -4,6 +4,7 @@ import * as hmUI from "@zos/ui";
 import { px } from "@zos/utils";
 import { getText } from "@zos/i18n";
 import { showToast, onDigitalCrown, offDigitalCrown } from "@zos/interaction";
+import { crownDirection } from "./crown.js";
 import { FEATURES } from "../config/build.js";
 import { W, CX, COLOR, FONT, RADIUS, MARGIN, TOP, domainMeta } from "./theme.js";
 
@@ -95,9 +96,9 @@ export function formatState(entity) {
 }
 
 // Big round button with a text label, used for actions (toggle, open, lock...).
-export function actionButton(list, { x, y, w = 160, h = 72, text, color = COLOR.card, onClick }) {
+export function actionButton(list, { x, y, w = 160, h = 72, text, color = COLOR.card, onClick, size = FONT.body }) {
   return createTracked(list, hmUI.widget.BUTTON, {
-    x, y, w, h, radius: h / 2, text, text_size: FONT.body, color: COLOR.text,
+    x, y, w, h, radius: h / 2, text, text_size: size, color: COLOR.text,
     normal_color: color, press_color: COLOR.cardPressed, click_func: onClick,
   });
 }
@@ -184,14 +185,16 @@ export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit 
 
   // Digital Crown support
   const crownHandler = (keyOrEvent, maybeDegree) => {
-    const delta = typeof maybeDegree === "number" ? maybeDegree : ((keyOrEvent?.degree ?? Number(keyOrEvent)) || 0);
-    if (!delta) return;
-    const direction = delta > 0 ? 1 : -1;
+    const direction = crownDirection(keyOrEvent, maybeDegree);
+    if (!direction) return;
     const before = current;
     const next = roundStep(current, step, direction, min, max);
     set(next);
     if (current !== before) onChange && onChange(current);
   };
+  // Only one crown listener may be registered (a second registration fails), and valueRing runs on
+  // every redraw, so drop the previous ring's listener first. entityPage releases it in onDestroy.
+  offDigitalCrown();
   onDigitalCrown(crownHandler);
 
   // Touch drag support (CLICK_DOWN, MOVE, CLICK_UP)

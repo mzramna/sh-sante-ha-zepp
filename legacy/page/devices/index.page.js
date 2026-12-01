@@ -28,7 +28,7 @@ Page({
       messageBuilder
         .request({ method: "GET_UPDATE_SENSORS_STATE" })
         .then(({ result }) => {
-          this.toggleSensorUpdates((turnOn = result), (isOn = lastState));
+          this.toggleSensorUpdates(result, lastState);
           this.getEntityList();
         });
     } else {

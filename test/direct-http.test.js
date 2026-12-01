@@ -2,6 +2,7 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset } from "./helpers/watch.js";
 import { METHOD } from "../shared/protocol.js";
+import { FEATURES } from "../config/build.js";
 import {
   saveDirectConfig,
   loadDirectConfig,
@@ -17,14 +18,18 @@ import {
 } from "../utils/direct-http.js";
 
 const realFetch = globalThis.fetch;
+const realDirectWifi = FEATURES.directWifi;
 
+// Direct Wi-Fi is experimental and off in the build; these tests exercise the feature itself.
 beforeEach(() => {
   reset();
   delete globalThis.fetch;
+  FEATURES.directWifi = true;
 });
 
 afterEach(() => {
   globalThis.fetch = realFetch;
+  FEATURES.directWifi = realDirectWifi;
   reset();
 });
 
@@ -196,4 +201,40 @@ test("directFetch and error branches throw expected errors", async () => {
   await assert.rejects(() => directHaRequest("/api/states", {}, {}), /Direct HA credentials not available/);
   await assert.rejects(() => directSyncSensors(null, {}), /No sensor payload/);
   assert.deepEqual(await directSyncSensors({}, { sensorMode: "none" }), { disabled: true });
+});
+
+// ---- the experimental flag (FEATURES.directWifi, off by default) ----
+
+test("the build default keeps direct Wi-Fi off", () => {
+  assert.equal(realDirectWifi, false);
+});
+
+test("flag off: canDirectHa is false even with fetch and cached credentials", () => {
+  globalThis.fetch = async () => ({ status: 200, body: "[]" });
+  saveDirectConfig({ localUrl: "http://ha:8123", token: "tok" });
+  assert.equal(canDirectHa(), true);
+  FEATURES.directWifi = false;
+  assert.equal(canDirectHa(), false);
+});
+
+test("flag off: requestOrDirect always uses the phone and does not cache GET_CONFIG credentials", async () => {
+  FEATURES.directWifi = false;
+  let direct = 0;
+  globalThis.fetch = async () => {
+    direct++;
+    return { status: 200, body: "{}" };
+  };
+  saveDirectConfig({ localUrl: "http://ha:8123", token: "tok" });
+  const asked = [];
+  const requester = { request: async (req, opts) => (asked.push([req.method, opts]), { favorites: [], token: "from-phone" }) };
+
+  const entity = await requestOrDirect(requester, { method: METHOD.GET_ENTITY, params: { entity_id: "light.a" } });
+  assert.deepEqual(entity, { favorites: [], token: "from-phone" });
+  await requestOrDirect(requester, { method: METHOD.GET_CONFIG });
+  assert.equal(direct, 0, "no request leaves the watch");
+  assert.deepEqual(asked.map((a) => a[0]), [METHOD.GET_ENTITY, METHOD.GET_CONFIG]);
+  assert.equal(loadDirectConfig().token, "tok", "GET_CONFIG answer was not saved over the stored config");
+
+  await requestOrDirect(requester, { method: METHOD.GET_ENTITY, params: {} }, { timeout: 5 });
+  assert.deepEqual(asked.at(-1)[1], { timeout: 5 }, "options still reach the phone request");
 });

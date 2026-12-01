@@ -5,6 +5,7 @@ import { DOMAINS } from "../utils/theme.js";
 import { filterEnergy } from "../utils/groups.js";
 import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
 import { haRequest, HttpError } from "./http.js";
+import { FEATURES } from "../config/build.js";
 
 const get = (key) => settings.settingsStorage.getItem(key);
 const set = (key, value) => settings.settingsStorage.setItem(key, value);
@@ -145,7 +146,16 @@ export async function getAreas() {
 
 export function getConfig() {
   const favorites = parseJson(get(SETTING.FAVORITES), []);
+  // Direct watch Wi-Fi needs the HA address and token on the watch. Only sent with the experimental flag on.
+  const direct = FEATURES.directWifi
+    ? {
+        localUrl: (get(SETTING.LOCAL_URL) || "").trim(),
+        externalUrl: (get(SETTING.EXTERNAL_URL) || "").trim(),
+        token: (get(SETTING.TOKEN) || "").trim(),
+      }
+    : {};
   return {
+    ...direct,
     favorites: Array.isArray(favorites) ? favorites : [],
     sensorMode: get(SETTING.SENSOR_MODE) || "none",
     syncInterval: Number(get(SETTING.SYNC_INTERVAL)) || 5,

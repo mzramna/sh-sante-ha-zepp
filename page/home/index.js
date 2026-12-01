@@ -6,6 +6,7 @@ import { METHOD } from "../../shared/protocol.js";
 import { FEATURES } from "../../config/build.js";
 import { W, TOP, MARGIN, COLOR, FONT } from "../../utils/theme.js";
 import { createTracked, clear, title, message, loading, entityCard, actionButton } from "../../utils/ui.js";
+import { buildLabel } from "../../utils/build-info.js";
 import { runTap } from "../../utils/nav.js";
 import { requestOrDirect } from "../../utils/direct-http.js";
 
@@ -83,6 +84,11 @@ Page(
         actionButton(list, { x: MARGIN, y, w: W - MARGIN * 2, h: CATEGORY_H, text: c.text, onClick: c.onClick });
         y += CATEGORY_H + GAP;
       }
+      // Which package is installed (API level and version): tells the 1.0, 3.6 and 4.0 builds apart.
+      createTracked(list, hmUI.widget.TEXT, {
+        x: MARGIN, y, w: W - MARGIN * 2, h: 32, text: buildLabel(),
+        text_size: FONT.small, color: COLOR.textDim, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
+      });
     },
     open(url, params) {
       push({ url, params: params && JSON.stringify(params) });

@@ -1,6 +1,7 @@
 import * as hmUI from "@zos/ui";
 import { getText } from "@zos/i18n";
 import { onGesture, offGesture, onDigitalCrown, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
+import { crownDirection } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import { METHOD } from "../../shared/protocol.js";
 import { W, CX, TOP, MARGIN, COLOR, FONT } from "../../utils/theme.js";
@@ -9,11 +10,12 @@ import { requestOrDirect } from "../../utils/direct-http.js";
 
 const PAGE_SIZE = 4;
 
+// `key` is a short translated label: the watch font has no emoji, so tabs are text, not icons.
 export const TABS = [
-  { id: "electricity", icon: "⚡", label: "Elétrica" },
-  { id: "water", icon: "💧", label: "Água" },
-  { id: "gas", icon: "🔥", label: "Gás" },
-  { id: "other", icon: "📊", label: "Outros" },
+  { id: "electricity", key: "tab_electricity" },
+  { id: "water", key: "tab_water" },
+  { id: "gas", key: "tab_gas" },
+  { id: "other", key: "tab_other" },
 ];
 
 export function categorizeEnergy(entities = []) {
@@ -85,19 +87,20 @@ Page(
 
       s.crownHandler = (keyOrEvent, maybeDegree) => {
         if (!s.alive) return;
-        const delta = typeof maybeDegree === "number" ? maybeDegree : ((keyOrEvent?.degree ?? Number(keyOrEvent)) || 0);
-        if (!delta) return;
+        const direction = crownDirection(keyOrEvent, maybeDegree);
+        if (!direction) return;
         const activeTab = TABS[s.tabIndex].id;
         const items = s.categories[activeTab] || [];
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-        if (delta > 0 && s.pageIndex < totalPages - 1) {
+        if (direction > 0 && s.pageIndex < totalPages - 1) {
           s.pageIndex++;
           this.render();
-        } else if (delta < 0 && s.pageIndex > 0) {
+        } else if (direction < 0 && s.pageIndex > 0) {
           s.pageIndex--;
           this.render();
         }
       };
+      offDigitalCrown();
       onDigitalCrown(s.crownHandler);
     },
     load() {
@@ -134,7 +137,8 @@ Page(
           y: tabY,
           w: tabWidth - 8,
           h: 44,
-          text: tab.icon,
+          text: getText(tab.key),
+          size: FONT.small,
           color: isActive ? COLOR.accent : COLOR.card,
           onClick: () => {
             if (s.tabIndex !== index) {

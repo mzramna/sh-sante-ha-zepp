@@ -615,12 +615,12 @@ test("entities page: crown scroll and lateral swipe navigates pages", async () =
   assert.ok(texts().includes("1/2"));
 
   // Crown scroll down: page 2
-  emitDigitalCrown(1);
+  emitDigitalCrown(-1);
   await flush();
   assert.ok(texts().includes("2/2"));
 
   // Crown scroll up: page 1
-  emitDigitalCrown(-1);
+  emitDigitalCrown(1);
   await flush();
   assert.ok(texts().includes("1/2"));
 
@@ -672,7 +672,7 @@ test("areas page: crown scroll and lateral swipe navigates areas", async () => {
   assert.ok(texts().includes("Area 0"));
 
   // Crown scroll down
-  emitDigitalCrown(1);
+  emitDigitalCrown(-1);
   await flush();
   assert.ok(texts().includes("2/2"));
   assert.ok(texts().includes("Area 6"));

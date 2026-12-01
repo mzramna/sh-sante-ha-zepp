@@ -360,3 +360,30 @@ test("getConfig applies defaults and survives bad JSON", () => {
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
   assert.deepEqual(ha.getConfig(), { favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
 });
+
+// ---- direct Wi-Fi credentials only travel to the watch with the experimental flag on ----
+import { FEATURES } from "../config/build.js";
+
+test("getConfig never sends the HA address or token to the watch while directWifi is off", () => {
+  setStore({ [SETTING.LOCAL_URL]: "http://ha:8123", [SETTING.EXTERNAL_URL]: "https://ha.example", [SETTING.TOKEN]: "secret-token" });
+  assert.equal(FEATURES.directWifi, false);
+  const cfg = ha.getConfig();
+  assert.equal("token" in cfg, false);
+  assert.equal("localUrl" in cfg, false);
+  assert.equal("externalUrl" in cfg, false);
+  assert.equal(JSON.stringify(cfg).includes("secret-token"), false);
+});
+
+test("getConfig sends trimmed credentials for direct Wi-Fi only when directWifi is on", () => {
+  setStore({ [SETTING.LOCAL_URL]: " http://ha:8123 ", [SETTING.EXTERNAL_URL]: "", [SETTING.TOKEN]: " tok " });
+  FEATURES.directWifi = true;
+  try {
+    const cfg = ha.getConfig();
+    assert.equal(cfg.localUrl, "http://ha:8123");
+    assert.equal(cfg.externalUrl, "");
+    assert.equal(cfg.token, "tok");
+    assert.equal(cfg.sensorMode, "none", "the usual fields are still there");
+  } finally {
+    FEATURES.directWifi = false;
+  }
+});

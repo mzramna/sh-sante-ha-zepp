@@ -2,7 +2,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, texts, findText, click, flush, sleep } from "./helpers/watch.js";
 import { COLOR, CX, DOMAINS, hsvToHex } from "../utils/theme.js";
-import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "./mocks/zos/interaction.js";
+import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT, registrations, activeListeners, resetInteraction } from "./mocks/zos/interaction.js";
 
 // Each page module is imported once per file (so coverage counts it). A test opens a shallow copy
 // of the definition with a fresh state, and every page a test opens is destroyed afterwards,
@@ -596,10 +596,52 @@ test("light: crown scroll adjusts active mode value", async () => {
   const page = await lightPage(FULL_LIGHT);
   assert.ok(findText("50%"));
 
-  emitDigitalCrown(1);
+  emitDigitalCrown(-1);
   await flush();
   assert.ok(findText("60%"));
 
   page.onDestroy();
 });
 
+
+// ---- digital crown and gesture listeners (Zepp OS allows ONE registration of each) ----
+// Regression: valueRing registered the crown on every redraw. A second registration fails, so after
+// the first redraw (mode change, reload after an action) the crown kept driving the destroyed ring.
+
+test("light: the crown still adjusts the value after the mode changes (listeners are not stacked)", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  assert.ok(findText("50%"), "brightness mode first");
+
+  emitGesture(GESTURE_LEFT); // next mode: color temperature
+  await flush();
+  assert.ok(findText("3000K"), texts().join("|"));
+
+  emitDigitalCrown(-1); // clockwise = up, one 250 K step
+  await flush();
+  assert.ok(findText("3250K"), `the crown drives the visible ring: ${texts().join("|")}`);
+  assert.equal(registrations.ignoredCrown, 0, "valueRing unregistered before registering again");
+  assert.equal(activeListeners().crown, 1);
+
+  page.onDestroy();
+});
+
+test("light: leaving the page releases the crown and the gesture listener", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  assert.deepEqual(activeListeners(), { crown: 1, gesture: 1 });
+  page.onDestroy();
+  assert.deepEqual(activeListeners(), { crown: 0, gesture: 0 });
+});
+
+test("media, climate and the other ring pages free the crown on destroy too", async () => {
+  reset();
+  resetInteraction();
+  respond({ GET_ENTITY: { entity_id: "fan.f", domain: "fan", name: "Fan", state: "on", attributes: { percentage: 40 } } });
+  const page = await openPage("page/fan/index.js", { entity_id: "fan.f" });
+  assert.equal(activeListeners().crown, 1);
+  page.onDestroy();
+  assert.equal(activeListeners().crown, 0);
+});

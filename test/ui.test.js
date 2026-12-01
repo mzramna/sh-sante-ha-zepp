@@ -352,11 +352,11 @@ test("valueRing turning digital crown adjusts value", () => {
   const changes = [];
   const ring = valueRing(list, { y: 0, value: 50, step: 10, onChange: (v) => changes.push(v) });
 
-  emitDigitalCrown(1); // +degree
+  emitDigitalCrown(-1); // +degree
   assert.equal(ring.get(), 60);
   assert.deepEqual(changes, [60]);
 
-  emitDigitalCrown(-1); // -degree
+  emitDigitalCrown(1); // -degree
   assert.equal(ring.get(), 50);
   assert.deepEqual(changes, [60, 50]);
 });
@@ -411,3 +411,12 @@ test("valueRing dynamic color update with set(v, color)", () => {
   assert.equal(ring.get(), 80);
 });
 
+
+test("actionButton text size defaults to the body size and can be reduced", () => {
+  reset();
+  const list = [];
+  actionButton(list, { x: 0, y: 0, text: "A", onClick() {} });
+  actionButton(list, { x: 0, y: 0, text: "B", size: 22, onClick() {} });
+  assert.equal(list[0].props.text_size, 28);
+  assert.equal(list[1].props.text_size, 22);
+});

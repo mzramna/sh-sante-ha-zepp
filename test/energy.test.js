@@ -25,10 +25,9 @@ test("energy page loads and displays title, tabs and first tab items", async () 
   const page = await open("page/energy/index.js");
   const t = texts();
   assert.ok(t.includes("Energy"), "page title shown");
-  assert.ok(t.includes("⚡"), "electricity tab icon");
-  assert.ok(t.includes("💧"), "water tab icon");
-  assert.ok(t.includes("🔥"), "gas tab icon");
-  assert.ok(t.includes("📊"), "other tab icon");
+  // The watch font has no emoji: tabs are translated text (the mock getText returns the key).
+  for (const key of ["tab_electricity", "tab_water", "tab_gas", "tab_other"]) assert.ok(t.includes(key), `${key} tab label`);
+  assert.equal(t.some((x) => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(x)), false, "no emoji drawn");
   assert.ok(t.includes("Main Power"), "electricity sensor shown");
   assert.ok(t.includes("Daily Energy"), "second electricity sensor shown");
   page.onDestroy();
@@ -37,7 +36,7 @@ test("energy page loads and displays title, tabs and first tab items", async () 
 test("energy page tab switching via tab button tap", async () => {
   setup();
   const page = await open("page/energy/index.js");
-  const waterTab = findText("💧");
+  const waterTab = findText("tab_water");
   assert.ok(waterTab);
   await click(waterTab);
   const t = texts();
@@ -87,13 +86,13 @@ test("energy page crown scroll paginates items when more than page size", async 
   assert.ok(!texts().includes("Power 5"));
 
   // Crown scroll forward
-  emitDigitalCrown(1);
+  emitDigitalCrown(-1);
   await flush();
   assert.ok(texts().includes("2/2"), "moved to page 2");
   assert.ok(texts().includes("Power 5"), "shows item from page 2");
 
   // Crown scroll backward
-  emitDigitalCrown(-1);
+  emitDigitalCrown(1);
   await flush();
   assert.ok(texts().includes("1/2"), "moved back to page 1");
 

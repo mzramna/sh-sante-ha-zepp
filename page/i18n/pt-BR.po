@@ -307,6 +307,18 @@ msgstr "Sync automático desativado"
 msgid "sync_title"
 msgstr "Sincronização"
 
+msgid "tab_electricity"
+msgstr "Elét."
+
+msgid "tab_gas"
+msgstr "Gás"
+
+msgid "tab_other"
+msgstr "Outros"
+
+msgid "tab_water"
+msgstr "Água"
+
 msgid "tap_again_to_confirm"
 msgstr "Toque de novo"
 

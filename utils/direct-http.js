@@ -4,6 +4,7 @@
 // watch to Home Assistant (LAN URL first, then external URL) for lower latency.
 // If Wi-Fi is unavailable or fails, `requestOrDirect` falls back to `page.request(...)` (BLE).
 import { localStorage } from "@zos/storage";
+import { FEATURES } from "../config/build.js";
 import { METHOD, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { ENTITY_ID, NAME } from "../shared/validate.js";
 import { filterEnergy } from "./groups.js";
@@ -47,6 +48,7 @@ export function directBaseUrls(cfg = loadDirectConfig()) {
 }
 
 export function canDirectHa(cfg = loadDirectConfig()) {
+  if (!FEATURES.directWifi) return false; // experimental, off by default (build.config.js)
   if (typeof globalThis.fetch !== "function") return false;
   return directBaseUrls(cfg).length > 0 && Boolean(cfg.token);
 }
@@ -232,6 +234,8 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
 /** @param {any} requester @param {{method: string, params?: any}} req @param {any} [opts] */
 export async function requestOrDirect(requester, req, opts) {
   const { method, params = {} } = req || {};
+  // Feature off: always the phone, and never cache credentials on the watch.
+  if (!FEATURES.directWifi) return opts !== undefined ? requester.request(req, opts) : requester.request(req);
   if (method !== METHOD.GET_CONFIG && method !== METHOD.SET_ENTITY_VISIBILITY && method !== METHOD.CAMERA_SNAPSHOT) {
     const cfg = loadDirectConfig();
     if (canDirectHa(cfg) || (method === METHOD.SYNC_SENSORS && typeof globalThis.fetch === "function" && cfg.zepp2hassUrl)) {

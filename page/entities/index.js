@@ -1,5 +1,6 @@
 import { getText } from "@zos/i18n";
 import { onGesture, offGesture, onDigitalCrown, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
+import { crownDirection } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import * as hmUI from "@zos/ui";
 import { METHOD } from "../../shared/protocol.js";
@@ -82,18 +83,19 @@ Page(
 
       s.crownHandler = (keyOrEvent, maybeDegree) => {
         if (!s.alive) return;
-        const delta = typeof maybeDegree === "number" ? maybeDegree : ((keyOrEvent?.degree ?? Number(keyOrEvent)) || 0);
-        if (!delta) return;
+        const direction = crownDirection(keyOrEvent, maybeDegree);
+        if (!direction) return;
         const total = s.entities.length;
         const totalPages = Math.max(1, Math.ceil(total / WATCH_PAGE_SIZE));
-        if (delta > 0 && s.page < totalPages - 1) {
+        if (direction > 0 && s.page < totalPages - 1) {
           s.page++;
           this.render();
-        } else if (delta < 0 && s.page > 0) {
+        } else if (direction < 0 && s.page > 0) {
           s.page--;
           this.render();
         }
       };
+      offDigitalCrown();
       onDigitalCrown(s.crownHandler);
     },
     load() {

@@ -2,6 +2,7 @@
 // Structured into 5 dedicated tabs: access, favorites, entities, areas, energy.
 import { gettext } from "i18n";
 import { SETTING } from "../shared/protocol.js";
+import { buildLabel } from "../utils/build-info.js";
 import { parseJson, readList } from "../shared/validate.js";
 import {
   SETTINGS_TABS,
@@ -542,6 +543,8 @@ AppSettingsPage({
     return View({ style: { padding: "12px 16px", backgroundColor: palette.bg, minHeight: "100vh" } }, [
       tabButtons,
       ...tabContent,
+      // Which package is installed (API level and version), to tell the 1.0, 3.6 and 4.0 builds apart.
+      Text({ style: hintStyle }, buildLabel()),
     ]);
   },
 });
