@@ -29,12 +29,13 @@ O projeto é mantido sob uma estratégia multi-versão orquestrada por `build.co
   - Código na raiz (`page/`, `app-side/`, `setting/`, `utils/`).
   - Baseado no framework `@zeppos/zml` e módulos nativos `@zos/*` (`@zos/ui`, `@zos/interaction`, `@zos/router`, etc.).
   - Gera os binários `dist/ha-zepp-api3.6.zab` e `dist/ha-zepp-api4.0.zab`.
-  - Suporta coroa digital (`onDigitalCrown`), gestos avançados de toque e deslize (`onGesture`), dashboard de energia e Wi-Fi direto nativo via `fetch`.
+  - Suporta coroa digital (`onDigitalCrown`), gestos de deslize (`onGesture`) e dashboard de energia. Wi-Fi direto é experimental e desligado (ver seção 4).
 
 * **Legacy Tree (`API 1.0` / Zepp OS 1.x)**:
   - Código isolado na pasta `legacy/` (`configVersion: "v2"`).
   - Utiliza globais de baixo nível (`hmUI`, `hmApp`, `hmBle`, `messageBuilder`).
   - Gera `dist/ha-zepp-api1.0.zab` cobrindo dispositivos clássicos (Band 7, GTR 3, T-Rex 2).
+  - Paridade com o moderno: luz por modos (deslize, toque fora e coroa via `hmApp.registerSpinEvent`), página de energia e configurações com token mascarado e filtros. **Diferenças declaradas:** configurações com 3 abas (sem Áreas e Energia), sem Wi-Fi direto (a API 1.0 não tem HTTP no relógio), sem câmera, Sleep as Android, mobile_app, zepp2hass e sync em segundo plano.
 
 ---
 

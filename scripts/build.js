@@ -212,59 +212,10 @@ function zeusArgs(dir) {
   return ["build", "--target", Object.keys(json.targets || {}).join(",")];
 }
 
+// zeus-cli only works installed globally (`npm i -g @zeppos/zeus-cli`); execFileSync finds it on PATH.
+// ZEUS_BIN points at another binary.
 function resolveZeusBin() {
-  if (process.env.ZEUS_BIN) return process.env.ZEUS_BIN;
-
-  const pathDirs = (process.env.PATH || "").split(path.delimiter).filter(Boolean);
-  for (const dir of pathDirs) {
-    const candidate = path.join(dir, "zeus");
-    try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-        fs.accessSync(candidate, fs.constants.X_OK);
-        return candidate;
-      }
-    } catch (_) {}
-  }
-
-  try {
-    const nodeDir = path.dirname(process.execPath);
-    const candidate = path.join(nodeDir, "zeus");
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return candidate;
-    }
-  } catch (_) {}
-
-  if (process.env.NVM_BIN) {
-    const candidate = path.join(process.env.NVM_BIN, "zeus");
-    if (fs.existsSync(candidate)) return candidate;
-  }
-
-  const knownPaths = [
-    "/home/mzramna/.nvm/versions/node/v24.16.0/bin/zeus",
-    path.join(process.env.HOME || "", ".nvm/versions/node/v24.16.0/bin/zeus"),
-    "/media/mzramna/dados/AppData/.nvm/versions/node/v24.16.0/bin/zeus",
-    path.join(process.env.HOME || "", ".npm-global/bin/zeus"),
-    "/usr/local/bin/zeus",
-    "/usr/bin/zeus",
-  ];
-  for (const candidate of knownPaths) {
-    try {
-      if (candidate && fs.existsSync(candidate)) return candidate;
-    } catch (_) {}
-  }
-
-  try {
-    const nvmNodeDir = path.join(process.env.HOME || "", ".nvm/versions/node");
-    if (fs.existsSync(nvmNodeDir)) {
-      const versions = fs.readdirSync(nvmNodeDir);
-      for (const v of versions) {
-        const candidate = path.join(nvmNodeDir, v, "bin", "zeus");
-        if (fs.existsSync(candidate)) return candidate;
-      }
-    }
-  } catch (_) {}
-
-  return "zeus";
+  return process.env.ZEUS_BIN || "zeus";
 }
 
 // Writes app.json and config/build.js into the project root for `zeus preview` (args.root: another

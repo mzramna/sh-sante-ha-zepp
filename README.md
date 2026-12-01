@@ -33,7 +33,7 @@ Some models appear in both lists (for example the Balance). Install the 3.6/4.0 
 |---|---|---|
 | Light modes, swipe, tap and crown | yes | yes |
 | Energy dashboard | yes | yes |
-| Settings tabs, filters, masked token | yes | yes |
+| Settings: tabs, filters, masked token | 5 tabs (Access, Favorites, Entities, Areas, Energy) | 3 tabs (Access, Favorites, Entities); no Areas or Energy tab |
 | Cameras, Sleep as Android, mobile_app, zepp2hass, background sync | yes | no |
 | Direct watch Wi-Fi to Home Assistant (experimental, off) | flag only | **impossible** (API 1.0 has no HTTP on the watch) |
 
@@ -132,7 +132,7 @@ Project layout:
 - `utils/`: shared watch UI and theme tokens.
 - `shared/`: watch-to-phone protocol, used by both sides.
 - `setting/`: Zepp App settings page and translations.
-- `legacy/`: the original Zepp OS 1.0 app. No new features; bug fixes only (reverse-proxy base path, implicit globals, side requests that never answered on HTTP errors).
+- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the settings fixes; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
 - `scripts/`: build, i18n and icon generator scripts.
 - `test/`: automated tests and the Zepp OS/ZML mocks.
 - `docs/`: notes.

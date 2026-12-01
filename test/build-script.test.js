@@ -563,28 +563,11 @@ test("resolveZeusBin returns ZEUS_BIN environment variable when set", () => {
   });
 });
 
-test("resolveZeusBin locates zeus from PATH when available", () => {
+test("resolveZeusBin defaults to zeus on PATH, with no machine-specific locations", () => {
   withEnv("ZEUS_BIN", undefined, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zeus-bin-"));
-    const fakeZeus = path.join(dir, "zeus");
-    fs.writeFileSync(fakeZeus, "#!/bin/sh\n", { mode: 0o755 });
-    try {
-      withEnv("PATH", `${dir}:${process.env.PATH || ""}`, () => {
-        assert.equal(resolveZeusBin(), fakeZeus);
-      });
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    assert.equal(resolveZeusBin(), "zeus");
   });
-});
-
-test("resolveZeusBin falls back to known location or zeus when PATH is minimal", () => {
-  withEnv("ZEUS_BIN", undefined, () => {
-    withEnv("PATH", "/nonexistent", () => {
-      const bin = resolveZeusBin();
-      assert.ok(typeof bin === "string" && bin.length > 0);
-    });
-  });
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "build.js"), "utf8"), /\/home\/|\/media\/|\.nvm/);
 });
 
 // prepareRoot writes into the folder it is given; tests use a temp folder so the repository's own

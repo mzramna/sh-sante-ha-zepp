@@ -20,6 +20,8 @@ import {
   setEnabled,
   setFavorite,
   moveToTop,
+  maskSecret,
+  tokenFromInput,
   moveFavorite,
   groupByArea,
   groupByEnergy,
@@ -34,7 +36,6 @@ const THEME_KEY = "uiTheme"; // UI theme selection ("dark" | "light")
 const ERRORS_KEY = "settingsErrors";
 const MODE_LABELS = { none: "Off", zepp2hass: "zepp2hass", mobile_app: "Mobile app", rest: "REST API" };
 const RED = "#d32f2f";
-export const maskSecret = (t) => (t ? `••••••••${String(t).slice(-4)}` : "");
 
 const THEMES = {
   dark: {
@@ -207,8 +208,8 @@ AppSettingsPage({
             value: maskSecret(get(SETTING.TOKEN)),
             subStyle: { ...inputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
             onChange: (raw) => {
-              const v = String(raw || "").trim();
-              if (v && v !== maskSecret(get(SETTING.TOKEN))) store.setItem(SETTING.TOKEN, v);
+              const next = tokenFromInput(raw, get(SETTING.TOKEN));
+              if (next) store.setItem(SETTING.TOKEN, next);
             },
           }),
           Button({
