@@ -26,7 +26,10 @@ Estado em 2026-10-27. Trabalho interrompido por limite de cota dos agentes; este
   - `npm test`: 557/557 passando.
 
 ## Falta fazer
-- [ ] Confirmar a hipótese do legacy e portar 1–4 para `legacy/`.
-- [ ] No legacy settings ainda há filhos `idx > 0 && Button(...)` e `paginationControls` que pode ser `null` → trocar por spreads.
-- [ ] Testes para `maskSecret`/filtros do legacy; `npm run check` (tsc/JSDoc) sem erros.
-- [ ] `gh pr checks 3 --repo mzramna/sh-sante-ha-zepp` verde; avisar o usuário qual arquivo instalar em cada relógio.
+- [x] Confirmar a hipótese do legacy e portar 1–4 para `legacy/` (PR #4: luz por modos com coroa/gestos, página de energia, configurações com token mascarado e filtros).
+- [x] Filhos condicionais do legacy settings trocados por spreads (`f06f36e`); `paginationControls` nunca é `null`.
+- [x] Testes para `maskToken`/filtros do legacy; `npm run check` sem erros.
+- [x] Pendência "classificador de energia" fechada: `categorizeEnergy` usa `energyCategory` em `utils/groups.js` (moderno) e em `legacy/lib/energy.js`, então o filtro do app-side e as abas do relógio/configurações concordam.
+- [x] Pendência "paginação da aba Áreas" fechada: a aba pagina linhas (cabeçalho de área + entidade, 10 por página) com `areaPage`.
+- [ ] Rodar `gh pr checks` do PR #3/#4 e a validação no emulador (`/home/mzramna/Documentos/zeppos-mcp-emulator`, fora deste ambiente).
+- [ ] Nada rodou em relógio real.

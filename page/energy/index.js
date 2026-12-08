@@ -7,6 +7,7 @@ import { METHOD } from "../../shared/protocol.js";
 import { W, CX, MARGIN, COLOR, FONT } from "../../utils/theme.js";
 import { createTracked, clear, title, message, loading, entityCard, actionButton } from "../../utils/ui.js";
 import { requestOrDirect } from "../../utils/direct-http.js";
+import { categorizeEnergy } from "../../utils/groups.js";
 
 const PAGE_SIZE = 4;
 
@@ -17,33 +18,6 @@ export const TABS = [
   { id: "gas", key: "tab_gas" },
   { id: "other", key: "tab_other" },
 ];
-
-export function categorizeEnergy(entities = []) {
-  const result = { electricity: [], water: [], gas: [], other: [] };
-  for (const en of entities) {
-    if (!en || !en.entity_id) continue;
-    const id = en.entity_id.toLowerCase();
-    const domain = id.split(".")[0];
-    if (domain !== "sensor") continue;
-    const dc = (en.attributes?.device_class || "").toLowerCase();
-    const unit = (en.unit || en.attributes?.unit_of_measurement || "").toLowerCase();
-
-    if (dc === "gas" || id.includes("gas")) {
-      result.gas.push(en);
-    } else if (dc === "water" || id.includes("water") || id.includes("agua") || unit === "l" || unit === "gal" || (unit === "m³" && id.includes("water"))) {
-      result.water.push(en);
-    } else if (
-      dc === "energy" || dc === "power" || dc === "battery" || dc === "monetary" ||
-      ["kwh", "wh", "w", "kw", "va", "v", "a"].includes(unit) ||
-      id.includes("energy") || id.includes("power") || id.includes("kwh") || id.includes("consumo") || id.includes("electric") || id.includes("eletric")
-    ) {
-      result.electricity.push(en);
-    } else {
-      result.other.push(en);
-    }
-  }
-  return result;
-}
 
 Page(
   BasePage({

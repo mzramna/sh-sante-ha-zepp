@@ -45,9 +45,9 @@ O runtime `AppSettingsPage` é extremamente sensível a nós inválidos:
 
 ## 4. Roteiro e Backlog de Próximos Passos
 
-1. **Paridade Completa de Telas de Luz no Legacy**:
-   - Levar o controle por modos (`brightness`, `color_temp`, `color`) para o `legacy/page/light/index.page.js` usando os controles gráficos legados (`createProgressBar`, `nativeSlider`, troca de modo por gestos).
-2. **Dashboard de Energia no Legacy**:
-   - Criar página correspondente a `page/energy/index.js` em `legacy/page/energy/index.page.js`.
+1. ~~**Paridade Completa de Telas de Luz no Legacy**~~ *(feito, PR #4)*:
+   - Controle por modos (`brightness`, `color_temp`, `color`) em `legacy/page/light/index.page.js`, com troca de modo por gestos e coroa (`hmApp.registerSpinEvent`).
+2. ~~**Dashboard de Energia no Legacy**~~ *(feito, PR #4)*:
+   - `legacy/page/energy/index.page.js` usa `legacy/lib/energy.js`, o mesmo classificador do moderno (`utils/groups.js`).
 3. **Validação E2E com o Emulador**:
-   - Executar os testes automatizados com o emulador ZeppPlayer (`/home/mzramna/Documentos/zeppos-mcp-emulator`).
+   - Executar os testes automatizados com o emulador ZeppPlayer (`/home/mzramna/Documentos/zeppos-mcp-emulator`). Fora do ambiente dos agentes em nuvem.

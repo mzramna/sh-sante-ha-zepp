@@ -50,12 +50,16 @@ test("categorizeEnergy buckets sensors and skips other domains", () => {
     item("sensor.water_total", "Water", { unit_of_measurement: "L" }),
     item("sensor.gas_meter", "Gas", { device_class: "gas" }),
     item("sensor.counter", "Counter", { state_class: "total_increasing" }),
+    item("sensor.flow", "Flow", { unit_of_measurement: "m³" }),
+    item("sensor.gas_ft3", "Meter", { unit_of_measurement: "ft³" }),
+    item("sensor.kitchen_temp", "Kitchen", { unit_of_measurement: "°C" }),
     { key: "light.lamp", state: "on", attributes: {} },
   ];
   const result = categorizeEnergy(list);
   assert.deepEqual(result.electricity.map((e) => e.key), ["sensor.house_power"]);
-  assert.deepEqual(result.water.map((e) => e.key), ["sensor.water_total"]);
-  assert.deepEqual(result.gas.map((e) => e.key), ["sensor.gas_meter"]);
+  // The page uses energyCategory's rules, so the app-side filter and the tabs agree.
+  assert.deepEqual(result.water.map((e) => e.key), ["sensor.water_total", "sensor.flow"]);
+  assert.deepEqual(result.gas.map((e) => e.key), ["sensor.gas_meter", "sensor.gas_ft3"]);
   assert.deepEqual(result.other.map((e) => e.key), ["sensor.counter"]);
   assert.deepEqual(categorizeEnergy(undefined), { electricity: [], water: [], gas: [], other: [] });
 });

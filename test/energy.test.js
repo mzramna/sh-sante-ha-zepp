@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, openOnce as open, texts, findText, click, flush } from "./helpers/watch.js";
 import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT, onGesture, offGesture, onDigitalCrown, offDigitalCrown, registrations } from "./mocks/zos/interaction.js";
+import { categorizeEnergy } from "../utils/groups.js";
 
 const SENSORS = [
   { entity_id: "sensor.main_power", name: "Main Power", state: "1200", unit: "W", attributes: { device_class: "power" } },
@@ -123,6 +124,24 @@ test("energy page: small crown turns do not change the page until they add up pa
   await flush();
   assert.ok(texts().includes("2/2"), "the small turns add up to one page change");
   page.onDestroy();
+});
+
+test("energy page buckets with the shared classifier, the same rules the phone settings use", () => {
+  const list = [
+    { entity_id: "sensor.flow", state: "3", attributes: { unit_of_measurement: "m³" } },
+    { entity_id: "sensor.gas_ft3", state: "9", attributes: { unit_of_measurement: "ft³" } },
+    { entity_id: "sensor.grid_voltage", state: "230", attributes: { device_class: "voltage" } },
+    { entity_id: "sensor.battery_level", state: "80", attributes: { device_class: "battery", state_class: "measurement" } },
+    { entity_id: "sensor.outdoor_temperature", state: "22", attributes: { unit_of_measurement: "°C" } },
+  ];
+  // A cubic-metre flow without "water" in the id is water (the old page rule put it under other),
+  // and a plain temperature is not an energy sensor at all: it must not show up in "other".
+  const result = categorizeEnergy(list);
+  assert.deepEqual(result.water.map((e) => e.entity_id), ["sensor.flow"]);
+  assert.deepEqual(result.gas.map((e) => e.entity_id), ["sensor.gas_ft3"]);
+  assert.deepEqual(result.electricity.map((e) => e.entity_id), ["sensor.grid_voltage"]);
+  assert.deepEqual(result.other.map((e) => e.entity_id), ["sensor.battery_level"]);
+  assert.deepEqual(categorizeEnergy(undefined), { electricity: [], water: [], gas: [], other: [] });
 });
 
 test("energy page: onResume takes the swipe back after a page pushed over it", async () => {

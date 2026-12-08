@@ -1,5 +1,6 @@
 // Energy sensor rules for the legacy app-side (GET_ENERGY) and the energy page. Copied from
-// utils/groups.js (energyCategory) and page/energy/index.js (categorizeEnergy); pure, no imports.
+// utils/groups.js (energyCategory, categorizeEnergy); pure, no imports. The classification mirrors
+// the modern tree, so both builds put a sensor in the same tab.
 // Accepts a Home Assistant state ({ entity_id, attributes }) or a GET_ENERGY item ({ key, title, attributes }).
 
 const domainOfEntity = (entity) => {
@@ -43,28 +44,15 @@ export function energyCategory(entity) {
   return null;
 }
 
-// Buckets sensors into electricity / water / gas / other (the energy page tabs).
+// Buckets sensors into electricity / water / gas / other (the energy page tabs), with the same rules
+// as energyCategory. The app-side filters GET_ENERGY with energyCategory and this groups the result,
+// so using one rule set keeps the two from disagreeing (a sensor that passes the filter also lands
+// in a real tab; a temperature sensor does not show up under "other").
 export function categorizeEnergy(entities = []) {
   const result = { electricity: [], water: [], gas: [], other: [] };
-  for (const en of entities) {
-    const id = (en && (en.entity_id || en.key) || "").toLowerCase();
-    if (!id || id.split(".")[0] !== "sensor") continue;
-    const dc = ((en.attributes || {}).device_class || "").toLowerCase();
-    const unit = (en.unit || (en.attributes || {}).unit_of_measurement || "").toLowerCase();
-
-    if (dc === "gas" || id.includes("gas")) {
-      result.gas.push(en);
-    } else if (dc === "water" || id.includes("water") || id.includes("agua") || unit === "l" || unit === "gal" || (unit === "m³" && id.includes("water"))) {
-      result.water.push(en);
-    } else if (
-      dc === "energy" || dc === "power" || dc === "battery" || dc === "monetary" ||
-      ["kwh", "wh", "w", "kw", "va", "v", "a"].includes(unit) ||
-      id.includes("energy") || id.includes("power") || id.includes("kwh") || id.includes("consumo") || id.includes("electric") || id.includes("eletric")
-    ) {
-      result.electricity.push(en);
-    } else {
-      result.other.push(en);
-    }
+  for (const en of entities || []) {
+    const category = energyCategory(en);
+    if (category) result[category].push(en);
   }
   return result;
 }
