@@ -75,3 +75,27 @@ msgstr "Зон пока нет. Нажмите «Обновить объекты
 
 msgid "NoEnergySensors"
 msgstr "Датчиков энергии пока нет. Нажмите «Обновить объекты» на вкладке «Доступ»."
+
+msgid "DarkMode"
+msgstr "Тёмная тема"
+
+msgid "Favorite"
+msgstr "Избранное"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "NoFavorites"
+msgstr "Избранное пока не выбрано. Отметьте ★ Избранное у любого объекта ниже, чтобы добавить его в быстрый доступ!"
+
+msgid "Page"
+msgstr "Страница"
+
+msgid "Prev"
+msgstr "Назад"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "OnlyFavorites"
+msgstr "Только избранное"

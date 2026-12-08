@@ -74,3 +74,27 @@ msgstr "还没有区域。请在“访问”选项卡使用“刷新实体”。
 
 msgid "NoEnergySensors"
 msgstr "还没有能源传感器。请在“访问”选项卡使用“刷新实体”。"
+
+msgid "DarkMode"
+msgstr "深色模式"
+
+msgid "Favorite"
+msgstr "收藏"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "NoFavorites"
+msgstr "尚未选择收藏。点击下方任一实体的 ★ 收藏 即可将其添加到快速访问！"
+
+msgid "Page"
+msgstr "页"
+
+msgid "Prev"
+msgstr "上一页"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "OnlyFavorites"
+msgstr "仅收藏"

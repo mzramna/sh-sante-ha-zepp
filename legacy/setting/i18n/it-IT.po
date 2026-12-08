@@ -74,3 +74,27 @@ msgstr "Ancora nessuna area. Usa Aggiorna entità nella scheda Accesso."
 
 msgid "NoEnergySensors"
 msgstr "Ancora nessun sensore di energia. Usa Aggiorna entità nella scheda Accesso."
+
+msgid "DarkMode"
+msgstr "Modalità scura"
+
+msgid "Favorite"
+msgstr "Preferito"
+
+msgid "Next"
+msgstr "Avanti"
+
+msgid "NoFavorites"
+msgstr "Nessun preferito selezionato. Contrassegna ★ Preferito su un'entità qui sotto per aggiungerla all'accesso rapido!"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Prev"
+msgstr "Indietro"
+
+msgid "Remove"
+msgstr "Rimuovi"
+
+msgid "OnlyFavorites"
+msgstr "Solo preferiti"

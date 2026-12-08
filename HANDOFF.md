@@ -23,7 +23,7 @@ Estado em 2026-12-08. O PR #3 (moderno) é a base do PR #4 (legado e correções
 - **Não commitado antes deste handoff → agora commitado junto**:
   - `setting/index.js`: `maskSecret()` no token (só últimos 4), campo com `overflow:hidden; white-space:nowrap; text-overflow:ellipsis`; filhos `cond && X` trocados por `...(cond ? [X] : [])` (falsy em array pode quebrar o render do Zepp settings).
   - `legacy/setting/index.js`: barra de abas (Acesso/Favoritos/Entidades, chave `settingsActiveTab`), filtro por tipo (`entityTypeFilter`), `maskToken()`; i18n novos em `legacy/setting/i18n/*.po` (Interactive, Sensors, All, NoMatch).
-  - `npm test`: 557/557 passando.
+  - `npm test`: 705/705 passando (inclui paridade modern/legado e consistência dos .po do legado; cobertura agora mede `legacy/**`, exceto `legacy/shared/**`).
 
 ## Falta fazer
 - [x] Confirmar a hipótese do legacy e portar 1–4 para `legacy/` (PR #4: luz por modos com coroa/gestos, página de energia, configurações com token mascarado e filtros).

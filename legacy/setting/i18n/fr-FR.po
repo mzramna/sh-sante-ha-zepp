@@ -75,3 +75,27 @@ msgstr "Pas encore de zones. Utilisez Actualiser les entités dans l'onglet Acc�
 
 msgid "NoEnergySensors"
 msgstr "Pas encore de capteurs d'énergie. Utilisez Actualiser les entités dans l'onglet Accès."
+
+msgid "DarkMode"
+msgstr "Mode sombre"
+
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "NoFavorites"
+msgstr "Aucun favori sélectionné pour l'instant. Cochez ★ Favori sur une entité ci-dessous pour l'ajouter à l'accès rapide !"
+
+msgid "Page"
+msgstr "Page"
+
+msgid "Prev"
+msgstr "Précédent"
+
+msgid "Remove"
+msgstr "Supprimer"
+
+msgid "OnlyFavorites"
+msgstr "Favoris uniquement"

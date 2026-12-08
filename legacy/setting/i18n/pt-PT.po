@@ -96,3 +96,6 @@ msgstr "Ainda não há áreas. Use Atualizar entidades no separador Acesso."
 
 msgid "NoEnergySensors"
 msgstr "Ainda não há sensores de energia. Use Atualizar entidades no separador Acesso."
+
+msgid "OnlyFavorites"
+msgstr "Apenas favoritos"

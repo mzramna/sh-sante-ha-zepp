@@ -74,3 +74,27 @@ msgstr "Encara no hi ha àrees. Fes servir Actualitza entitats a la pestanya Acc
 
 msgid "NoEnergySensors"
 msgstr "Encara no hi ha sensors d'energia. Fes servir Actualitza entitats a la pestanya Accés."
+
+msgid "DarkMode"
+msgstr "Mode fosc"
+
+msgid "Favorite"
+msgstr "Preferit"
+
+msgid "Next"
+msgstr "Següent"
+
+msgid "NoFavorites"
+msgstr "Encara no hi ha preferits seleccionats. Marca ★ Preferit a qualsevol entitat de sota per afegir-la a l'accés ràpid!"
+
+msgid "Page"
+msgstr "Pàgina"
+
+msgid "Prev"
+msgstr "Anterior"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "OnlyFavorites"
+msgstr "Només preferits"

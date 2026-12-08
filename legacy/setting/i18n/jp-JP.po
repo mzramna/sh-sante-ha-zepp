@@ -74,3 +74,27 @@ msgstr "エリアがまだありません。「アクセス」タブの「エン
 
 msgid "NoEnergySensors"
 msgstr "エネルギーセンサーがまだありません。「アクセス」タブの「エンティティを更新」を使ってください。"
+
+msgid "DarkMode"
+msgstr "ダークモード"
+
+msgid "Favorite"
+msgstr "お気に入り"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "NoFavorites"
+msgstr "お気に入りがまだ選択されていません。下のエンティティの ★ お気に入り をタップして、クイックアクセスに追加してください！"
+
+msgid "Page"
+msgstr "ページ"
+
+msgid "Prev"
+msgstr "前へ"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "OnlyFavorites"
+msgstr "お気に入りのみ"
