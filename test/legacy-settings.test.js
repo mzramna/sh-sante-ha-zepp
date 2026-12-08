@@ -206,6 +206,20 @@ test("pagination shows only when there is more than one page", async () => {
   assert.equal(buttons(tree, "Next ▶")[0].props.style.opacity, "0.5");
 });
 
+test("the search field shows the saved text and saves what is typed, back on page 1", async () => {
+  let tree = await open({ settingsActiveTab: "entities", entityList: list(ENTITIES), entityPage: "2" });
+  const filterInput = () => ofType(tree, "TextInput").find((n) => n.props.subStyle && n.props.subStyle.marginBottom === "0px");
+  assert.equal(filterInput().props.value, "");
+
+  filterInput().props.onChange("switch");
+  assert.equal(store.get("filter"), "switch");
+  assert.equal(store.get("entityPage"), "1");
+
+  tree = build();
+  assert.equal(filterInput().props.value, "switch");
+  assert.deepEqual(entityRows(tree), ["B (switch.b)"]);
+});
+
 test("the filter has no Search button, and typing in it keeps the saved entity choices", async () => {
   const saved = list(ENTITIES);
   let tree = await open({ settingsActiveTab: "entities", entityList: saved, entityPage: "2" });

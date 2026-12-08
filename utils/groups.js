@@ -60,6 +60,10 @@ export function isSensor(entity) {
   return SENSOR_DOMAINS.includes(domainOfEntity(entity));
 }
 
+// Device classes that are never energy or resource usage. Home Assistant marks a plain room
+// thermometer with state_class "measurement" too, so without this it would land in "other".
+const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
+
 export function energyCategory(entity) {
   if (!entity) return null;
   const domain = domainOfEntity(entity);
@@ -92,6 +96,8 @@ export function energyCategory(entity) {
     if (text.includes("gas")) return "gas";
     return "water";
   }
+
+  if (NON_ENERGY_CLASSES.includes(deviceClass)) return null;
 
   // Heuristics for entity list items without full attributes
   if (/\b(power|energy|watt|kwh|voltage|current|electric)\b/i.test(text)) {

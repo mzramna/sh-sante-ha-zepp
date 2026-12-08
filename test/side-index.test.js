@@ -193,7 +193,7 @@ test("REFRESH_ENTITIES rebuilds the entity list and writes an ok status", async 
   assert.equal(status.ok, true);
   assert.equal(status.message, "1 entities");
   assert.equal(typeof status.time, "number");
-  assert.deepEqual(JSON.parse(store.get(SETTING.ENTITY_LIST)), [{ key: "light.a", title: "light.a", value: false, area_id: "", area_name: "" }]);
+  assert.deepEqual(JSON.parse(store.get(SETTING.ENTITY_LIST)), [{ key: "light.a", title: "light.a", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" }]);
 });
 
 test("REFRESH_ENTITIES writes the HA error into the status when the request fails", async () => {

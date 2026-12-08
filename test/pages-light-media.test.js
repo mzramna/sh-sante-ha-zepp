@@ -477,25 +477,25 @@ test("light: 3-mode lateral swipe cycles Brightness -> Color Temp -> Color -> Br
   reset();
   const page = await lightPage(FULL_LIGHT);
   // Mode 1: Brightness
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
   assert.ok(findText("50%"));
 
   // Lateral swipe left: advances to Mode 2: Color Temp
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"));
+  assert.ok(findText("color_temp (2/3)"));
   assert.ok(findText("3000K"));
 
   // Lateral swipe left: advances to Mode 3: Color
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Coloração (3/3)"));
+  assert.ok(findText("color (3/3)"));
   assert.ok(findText("120°"));
 
   // Lateral swipe left: wraps around to Mode 1: Brightness
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
 
   // Lateral swipe right from Brightness mode (modeIndex 0) returns false for native back
   assert.equal(emitGesture(GESTURE_RIGHT), false);
@@ -503,10 +503,10 @@ test("light: 3-mode lateral swipe cycles Brightness -> Color Temp -> Color -> Br
   // Swipe to Mode 2, then swipe right goes back to Mode 1
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"));
+  assert.ok(findText("color_temp (2/3)"));
   assert.equal(emitGesture(GESTURE_RIGHT), true);
   await flush();
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
 
   page.onDestroy();
 });
@@ -540,7 +540,7 @@ test("light: color mode sends hs_color and updates arc color dynamically from hu
   emitGesture(GESTURE_LEFT); // color_temp
   emitGesture(GESTURE_LEFT); // color
   await flush();
-  assert.ok(findText("Coloração (3/3)"));
+  assert.ok(findText("color (3/3)"));
   assert.ok(findText("120°"));
 
   // Initial arc color corresponds to hue 120 (Green)
@@ -577,9 +577,9 @@ test("light: the tap-outside overlay is drawn first, so the controls above it ke
   assert.ok(state.widgets.indexOf(button("on")) > 0, "power button is drawn above the overlay");
 
   await click(button("+"));
-  assert.ok(findText("Potência (1/3)"), "a tap on + stays in the same mode");
+  assert.ok(findText("brightness (1/3)"), "a tap on + stays in the same mode");
   await click(overlay);
-  assert.ok(findText("Tonalidade (2/3)"), "a tap on the overlay moves to the next mode");
+  assert.ok(findText("color_temp (2/3)"), "a tap on the overlay moves to the next mode");
 
   page.onDestroy();
 });
@@ -709,7 +709,7 @@ test("light: onResume registers the swipe again, without a second listener", asy
   assert.equal(activeListeners().gesture, 1);
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"), "the swipe still changes the mode");
+  assert.ok(findText("color_temp (2/3)"), "the swipe still changes the mode");
   page.onDestroy();
 });
 
@@ -727,6 +727,6 @@ test("light: after another page takes and frees the swipe slot, onResume gives i
   assert.equal(activeListeners().gesture, 1);
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"));
+  assert.ok(findText("color_temp (2/3)"));
   page.onDestroy();
 });

@@ -1,6 +1,6 @@
-# Handoff — sh-sante-ha-zepp (branch `feat/zepp-crown-light-modes-tabs-energy-wifi`, PR #3)
+# Handoff — sh-sante-ha-zepp (PR #3 empilhado, PR #4 em cima)
 
-Estado em 2026-10-27. Trabalho interrompido por limite de cota dos agentes; este arquivo diz exatamente o que falta.
+Estado em 2026-12-08. O PR #3 (moderno) é a base do PR #4 (legado e correções); o que falta está no fim.
 
 ## Pedidos do usuário (em ordem)
 1. Tela de luz com **deslize lateral** entre modos: potência/brilho → temperatura de cor → cor, mostrando só os modos que a entidade suporta (`supported_color_modes` do HA). Tocar fora do botão on/off ou dos controles = ir para o próximo modo (mesmo efeito do deslize).

@@ -151,6 +151,10 @@ export function getConfig() {
         localUrl: (get(SETTING.LOCAL_URL) || "").trim(),
         externalUrl: (get(SETTING.EXTERNAL_URL) || "").trim(),
         token: (get(SETTING.TOKEN) || "").trim(),
+        // Direct requests bypass the phone, so the watch needs the enabled ids (GET_ENTITIES
+        // without params) and the zepp2hass webhook (SYNC_SENSORS) to do the same work.
+        zepp2hassUrl: (get(SETTING.ZEPP2HASS_URL) || "").trim(),
+        enabledIds: enabledIds(),
       }
     : {};
   return {
@@ -172,6 +176,17 @@ function areaMappingTemplate() {
 }
 
 const SUPPORTED = new Set(Object.keys(DOMAINS));
+
+// Unit and sensor classes of a live state, stored on its list item so the settings Energy and
+// Areas tabs can classify it without asking Home Assistant again.
+function metaOf(state) {
+  const a = (state && state.attributes) || {};
+  return {
+    unit: typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "",
+    device_class: typeof a.device_class === "string" ? a.device_class : "",
+    state_class: typeof a.state_class === "string" ? a.state_class : "",
+  };
+}
 
 // Rebuilds the settings entity list from HA: known entities keep their order and
 // enabled flag, new supported entities are appended disabled, vanished ones dropped.
@@ -212,6 +227,7 @@ export async function refreshEntityList() {
       value: item.value === true,
       area_id: area.area_id || item.area_id || "",
       area_name: area.area_name || item.area_name || "",
+      ...metaOf(live.get(item.key)),
     });
   }
   for (const [key, s] of live) {
@@ -223,6 +239,7 @@ export async function refreshEntityList() {
         value: false,
         area_id: area.area_id || "",
         area_name: area.area_name || "",
+        ...metaOf(s),
       });
     }
   }

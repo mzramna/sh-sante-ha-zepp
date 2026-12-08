@@ -44,6 +44,15 @@ test("not energy: other domains, plain sensors and missing input", () => {
   assert.equal(energyCategory(null), null);
 });
 
+test("a measurement sensor whose device class is not energy stays out of the Other tab", () => {
+  assert.equal(
+    energyCategory(ha("sensor.kitchen_temperature", "°C", { device_class: "temperature", state_class: "measurement" })),
+    null
+  );
+  assert.equal(energyCategory(ha("sensor.humidity", "%", { device_class: "humidity", state_class: "measurement" })), null);
+  assert.equal(energyCategory(ha("sensor.battery", "%", { device_class: "battery", state_class: "measurement" })), "other");
+});
+
 test("categorizeEnergy buckets sensors and skips other domains", () => {
   const list = [
     item("sensor.house_power", "House", { device_class: "power", unit_of_measurement: "W" }),

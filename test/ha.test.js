@@ -198,9 +198,9 @@ test("refreshEntityList keeps flags and order, appends new supported entities, d
 
   assert.equal(message, "3 entities");
   assert.deepEqual(JSON.parse(store[SETTING.ENTITY_LIST]), [
-    { key: "switch.b", title: "switch.b", value: true, area_id: "", area_name: "" },
-    { key: "light.a", title: "Lamp A", value: false, area_id: "", area_name: "" },
-    { key: "lock.front", title: "lock.front", value: false, area_id: "", area_name: "" },
+    { key: "switch.b", title: "switch.b", value: true, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "light.a", title: "Lamp A", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "lock.front", title: "lock.front", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
   ]);
 });
 
@@ -235,6 +235,9 @@ test("refreshEntityList attaches area_id and area_name from areas template", asy
     value: false,
     area_id: "living",
     area_name: "Living Room",
+    unit: "",
+    device_class: "",
+    state_class: "",
   });
   assert.deepEqual(list[1], {
     key: "switch.kitchen_plug",
@@ -242,7 +245,36 @@ test("refreshEntityList attaches area_id and area_name from areas template", asy
     value: false,
     area_id: "kitchen",
     area_name: "Kitchen",
+    unit: "",
+    device_class: "",
+    state_class: "",
   });
+});
+
+test("refreshEntityList stores unit and sensor classes, so the settings Energy tab can classify it", async () => {
+  setStore({ [SETTING.LOCAL_URL]: "https://h", [SETTING.TOKEN]: "t", [SETTING.ENTITY_LIST]: "[]" });
+  stubFetch((opts) => {
+    if (opts.url.endsWith("/api/template")) return json(404, "Not Found");
+    return json(200, [
+      {
+        entity_id: "sensor.grid_energy",
+        state: "12.5",
+        attributes: { friendly_name: "Grid energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" },
+      },
+      { entity_id: "sensor.kitchen_temperature", state: "21", attributes: { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" } },
+    ]);
+  });
+
+  await ha.refreshEntityList();
+  const list = JSON.parse(store[SETTING.ENTITY_LIST]);
+
+  assert.deepEqual(
+    list.map((item) => [item.key, item.unit, item.device_class, item.state_class]),
+    [
+      ["sensor.grid_energy", "kWh", "energy", "total_increasing"],
+      ["sensor.kitchen_temperature", "°C", "temperature", "measurement"],
+    ]
+  );
 });
 
 test("joinUrl keeps a base path behind a reverse proxy", async () => {
@@ -336,6 +368,8 @@ test("getConfig sends trimmed credentials for direct Wi-Fi only when directWifi 
     assert.equal(cfg.externalUrl, "");
     assert.equal(cfg.token, "tok");
     assert.equal(cfg.sensorMode, "none", "the usual fields are still there");
+    assert.equal(cfg.zepp2hassUrl, "", "the watch needs the webhook to sync sensors directly");
+    assert.deepEqual(cfg.enabledIds, [], "GET_ENTITIES without params reads these");
   } finally {
     FEATURES.directWifi = false;
   }

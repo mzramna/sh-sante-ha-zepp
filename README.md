@@ -33,7 +33,7 @@ Some models appear in both lists (for example the Balance). Install the 3.6/4.0 
 |---|---|---|
 | Light modes, swipe, tap and crown | yes | yes |
 | Energy dashboard | yes | yes |
-| Settings: tabs, filters, masked token | 5 tabs (Access, Favorites, Entities, Areas, Energy) | 3 tabs (Access, Favorites, Entities); no Areas or Energy tab |
+| Settings: tabs, filters, masked token, Refresh entities | 5 tabs: Access, Favorites, Entities, Areas, Energy | 5 tabs, same as 3.6/4.0 |
 | Cameras, Sleep as Android, mobile_app, zepp2hass, background sync | yes | no |
 | Direct watch Wi-Fi to Home Assistant (experimental, off) | flag only | **impossible** (API 1.0 has no HTTP on the watch) |
 

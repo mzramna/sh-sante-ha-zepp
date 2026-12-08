@@ -7,12 +7,6 @@ import { entityPage } from "../../utils/entity-page.js";
 import { actionButton, createTracked, formatState, title, valueRing } from "../../utils/ui.js";
 import { lightModes } from "../../utils/features.js";
 
-const MODE_NAMES = {
-  brightness: "Potência",
-  color_temp: "Tonalidade",
-  color: "Coloração",
-};
-
 // Named so the object is not an inline literal: entityPage's JSDoc type has no onResume key.
 // Registers the swipe handler. Zepp keeps one gesture listener, so release the old one first;
 // a page pushed on top may have taken the slot while this page was below it.
@@ -85,8 +79,8 @@ const options = {
 
     if (modes.length) {
       const mode = modes[s.modeIndex];
-      const translatedMode = getText(`mode_${mode}`);
-      const modeName = translatedMode && translatedMode !== `mode_${mode}` ? translatedMode : MODE_NAMES[mode] || mode;
+      // The catalogues carry one label per mode id (i18n-src/E.json: brightness, color_temp, color).
+      const modeName = getText(mode);
       const modeLabel = modes.length > 1 ? `${modeName} (${s.modeIndex + 1}/${modes.length})` : modeName;
 
       createTracked(w, hmUI.widget.TEXT, {

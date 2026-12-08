@@ -133,9 +133,11 @@ test("energy page buckets with the shared classifier, the same rules the phone s
     { entity_id: "sensor.grid_voltage", state: "230", attributes: { device_class: "voltage" } },
     { entity_id: "sensor.battery_level", state: "80", attributes: { device_class: "battery", state_class: "measurement" } },
     { entity_id: "sensor.outdoor_temperature", state: "22", attributes: { unit_of_measurement: "°C" } },
+    // Home Assistant marks real thermometers with state_class "measurement" too.
+    { entity_id: "sensor.kitchen_temperature", state: "21", attributes: { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" } },
   ];
   // A cubic-metre flow without "water" in the id is water (the old page rule put it under other),
-  // and a plain temperature is not an energy sensor at all: it must not show up in "other".
+  // and a temperature is not an energy sensor at all: it must not show up in "other".
   const result = categorizeEnergy(list);
   assert.deepEqual(result.water.map((e) => e.entity_id), ["sensor.flow"]);
   assert.deepEqual(result.gas.map((e) => e.entity_id), ["sensor.gas_ft3"]);
