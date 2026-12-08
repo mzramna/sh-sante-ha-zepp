@@ -35,7 +35,7 @@ O projeto é mantido sob uma estratégia multi-versão orquestrada por `build.co
   - Código isolado na pasta `legacy/` (`configVersion: "v2"`).
   - Utiliza globais de baixo nível (`hmUI`, `hmApp`, `hmBle`, `messageBuilder`).
   - Gera `dist/ha-zepp-api1.0.zab` cobrindo dispositivos clássicos (Band 7, GTR 3, T-Rex 2).
-  - Paridade com o moderno: luz por modos (deslize, toque fora e coroa via `hmApp.registerSpinEvent`), página de energia e configurações com token mascarado e filtros. **Diferenças declaradas:** configurações com 3 abas (sem Áreas e Energia), sem Wi-Fi direto (a API 1.0 não tem HTTP no relógio), sem câmera, Sleep as Android, mobile_app, zepp2hass e sync em segundo plano.
+  - Paridade com o moderno: luz por modos (deslize, toque fora e coroa via `hmApp.registerSpinEvent`), página de energia e configurações com 5 abas (Acesso, Favoritos, Entidades, Áreas e Energia), token mascarado, filtros e paginação. O botão **Atualizar entidades** (aba Acesso) grava a chave `listFetchRandom`; o side service lê `/api/states` e `/api/template` (áreas), preserva a ordem e as escolhas do usuário e grava `unit`/`device_class`/`state_class`/`area_id` em cada entidade, que é o que as abas Energia e Áreas usam para agrupar. **Diferenças declaradas:** sem Wi-Fi direto (a API 1.0 não tem HTTP no relógio), sem câmera, Sleep as Android, mobile_app, zepp2hass e sync em segundo plano.
 
 ---
 

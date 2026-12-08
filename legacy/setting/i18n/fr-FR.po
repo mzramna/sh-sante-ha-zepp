@@ -45,3 +45,33 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Actualiser les entités"
+
+msgid "AreasTab"
+msgstr "Zones"
+
+msgid "EnergyTab"
+msgstr "Énergie"
+
+msgid "GroupedByArea"
+msgstr "Groupées par zone dans Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Électricité"
+
+msgid "EnergyWater"
+msgstr "Eau"
+
+msgid "EnergyGas"
+msgstr "Gaz"
+
+msgid "EnergyOther"
+msgstr "Autre"
+
+msgid "NoAreas"
+msgstr "Pas encore de zones. Utilisez Actualiser les entités dans l'onglet Accès."
+
+msgid "NoEnergySensors"
+msgstr "Pas encore de capteurs d'énergie. Utilisez Actualiser les entités dans l'onglet Accès."

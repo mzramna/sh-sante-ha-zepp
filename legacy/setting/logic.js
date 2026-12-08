@@ -1,5 +1,9 @@
 // Pure helpers of the legacy phone settings page (setting/index.js): no Zepp globals, so Node can test them.
+import { energyCategory } from "../lib/energy";
+
 export const PAGE_SIZE = 20;
+// Area rows on one page of the Areas tab (an area name and each of its entities is one row).
+export const AREA_PAGE_SIZE = 10;
 export const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation."];
 export const SENSORS = ["sensor.", "binary_sensor."];
 const DOMAINS = [...INTERACTIVE, ...SENSORS];
@@ -60,4 +64,53 @@ export function paginate(list, page, pageSize = PAGE_SIZE) {
   const current = Math.min(Math.max(Number.isNaN(n) ? 1 : n, 1), totalPages);
   const start = (current - 1) * pageSize;
   return { items: list.slice(start, start + pageSize), page: current, totalPages, total: list.length };
+}
+
+const hasSupportedDomain = (key) => DOMAINS.some((d) => key.startsWith(d));
+
+// Entities grouped by their Home Assistant area; entities without one go to a final "No Area" group.
+export function groupByArea(entities) {
+  const list = Array.isArray(entities) ? entities : [];
+  const groups = {};
+  const order = [];
+
+  for (const item of list) {
+    if (!item || typeof item.key !== "string" || !hasSupportedDomain(item.key)) continue;
+    const areaId = String(item.area_id || "unassigned").trim() || "unassigned";
+    const areaName = String(item.area_name || (areaId === "unassigned" ? "No Area" : areaId)).trim();
+    if (!groups[areaId]) {
+      groups[areaId] = { area_id: areaId, name: areaName, entities: [] };
+      order.push(areaId);
+    }
+    groups[areaId].entities.push(item);
+  }
+
+  const result = order.map((id) => groups[id]);
+  result.sort((a, b) => {
+    if (a.area_id === "unassigned") return 1;
+    if (b.area_id === "unassigned") return -1;
+    return a.name.localeCompare(b.name);
+  });
+  return result;
+}
+
+// Flattens the area groups into rows (an area name, then one row per entity) so the tab can page
+// them instead of building one huge settings page.
+export function areaRowsOf(entities) {
+  const rows = [];
+  groupByArea(entities).forEach((group) => {
+    rows.push({ kind: "area", group });
+    group.entities.forEach((item) => rows.push({ kind: "entity", item }));
+  });
+  return rows;
+}
+
+// Sensors grouped by the energy tabs, with the same classifier as the energy page and the modern tree.
+export function groupByEnergy(entities) {
+  const groups = { electricity: [], water: [], gas: [], other: [] };
+  for (const item of Array.isArray(entities) ? entities : []) {
+    const category = energyCategory(item);
+    if (category && groups[category]) groups[category].push(item);
+  }
+  return groups;
 }

@@ -132,7 +132,7 @@ Project layout:
 - `utils/`: shared watch UI and theme tokens.
 - `shared/`: watch-to-phone protocol, used by both sides.
 - `setting/`: Zepp App settings page and translations.
-- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the settings fixes; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
+- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
 - `scripts/`: build, i18n and icon generator scripts.
 - `test/`: automated tests and the Zepp OS/ZML mocks.
 - `docs/`: notes.

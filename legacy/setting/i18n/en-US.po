@@ -69,3 +69,33 @@ msgstr "No entity matches the filter."
 
 msgid "OnlyFavorites"
 msgstr "Only favorites"
+
+msgid "RefreshEntities"
+msgstr "Refresh entities"
+
+msgid "AreasTab"
+msgstr "Areas"
+
+msgid "EnergyTab"
+msgstr "Energy"
+
+msgid "GroupedByArea"
+msgstr "Grouped by area from Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Electricity"
+
+msgid "EnergyWater"
+msgstr "Water"
+
+msgid "EnergyGas"
+msgstr "Gas"
+
+msgid "EnergyOther"
+msgstr "Other"
+
+msgid "NoAreas"
+msgstr "No areas yet. Use Refresh entities on the Access tab."
+
+msgid "NoEnergySensors"
+msgstr "No energy sensors yet. Use Refresh entities on the Access tab."

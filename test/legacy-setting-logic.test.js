@@ -3,7 +3,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as logic from "../legacy/setting/logic.js";
 
-const { maskToken, tokenFromInput, urlFromInput, parseList, isFavorite, filterEntities, paginate, PAGE_SIZE } = logic;
+const {
+  maskToken,
+  tokenFromInput,
+  urlFromInput,
+  parseList,
+  isFavorite,
+  filterEntities,
+  paginate,
+  groupByArea,
+  areaRowsOf,
+  groupByEnergy,
+  PAGE_SIZE,
+  AREA_PAGE_SIZE,
+} = logic;
 const MASK = "••••••••";
 const TOKEN = "SECRET-TOKEN-9x7Q";
 
@@ -110,6 +123,49 @@ test("filterEntities: type, text and favorites combine", () => {
   const out = filterEntities(LIST, { type: "sensors", search: "temp", onlyFavorites: true, favorites: ["sensor.temp"] });
   assert.deepEqual(out.map((i) => i.key), ["sensor.temp"]);
   assert.deepEqual(filterEntities(LIST, { type: "interactive", search: "temp" }), []);
+});
+
+const AREA_LIST = [
+  { key: "light.living", title: "Living", area_id: "living", area_name: "Living Room" },
+  { key: "switch.kitchen", title: "Kitchen", area_id: "kitchen", area_name: "Kitchen" },
+  { key: "sensor.hall", title: "Hall" },
+  { key: "climate.x", title: "Unsupported", area_id: "living", area_name: "Living Room" },
+];
+
+test("groupByArea: supported entities by area, sorted, unassigned last", () => {
+  const groups = groupByArea(AREA_LIST);
+  assert.deepEqual(groups.map((g) => g.name), ["Kitchen", "Living Room", "No Area"]);
+  assert.deepEqual(groups[1].entities.map((e) => e.key), ["light.living"]);
+  assert.equal(groups[2].area_id, "unassigned");
+  assert.deepEqual(groupByArea(null), []);
+});
+
+test("areaRowsOf: one row per area name and one per entity, for pagination", () => {
+  const rows = areaRowsOf(AREA_LIST);
+  assert.deepEqual(rows.map((r) => (r.kind === "area" ? r.group.name : r.item.key)), [
+    "Kitchen",
+    "switch.kitchen",
+    "Living Room",
+    "light.living",
+    "No Area",
+    "sensor.hall",
+  ]);
+  assert.equal(AREA_PAGE_SIZE, 10);
+});
+
+test("groupByEnergy: the same classifier as the energy page and the modern settings", () => {
+  const groups = groupByEnergy([
+    { key: "sensor.power", title: "Power", unit: "W" },
+    { key: "sensor.water", title: "Water", unit: "L" },
+    { key: "sensor.gas", title: "Gas", device_class: "gas" },
+    { key: "sensor.counter", title: "Counter", state_class: "total_increasing" },
+    { key: "sensor.temp", title: "Kitchen", unit: "°C" },
+    { key: "light.lamp", title: "Lamp", unit: "W" },
+  ]);
+  assert.deepEqual(groups.electricity.map((e) => e.key), ["sensor.power"]);
+  assert.deepEqual(groups.water.map((e) => e.key), ["sensor.water"]);
+  assert.deepEqual(groups.gas.map((e) => e.key), ["sensor.gas"]);
+  assert.deepEqual(groups.other.map((e) => e.key), ["sensor.counter"]);
 });
 
 test("paginate: empty list is one empty page", () => {

@@ -31,5 +31,6 @@ Estado em 2026-10-27. Trabalho interrompido por limite de cota dos agentes; este
 - [x] Testes para `maskToken`/filtros do legacy; `npm run check` sem erros.
 - [x] Pendência "classificador de energia" fechada: `categorizeEnergy` usa `energyCategory` em `utils/groups.js` (moderno) e em `legacy/lib/energy.js`, então o filtro do app-side e as abas do relógio/configurações concordam.
 - [x] Pendência "paginação da aba Áreas" fechada: a aba pagina linhas (cabeçalho de área + entidade, 10 por página) com `areaPage`.
+- [x] Paridade das configurações do legado: abas **Áreas** e **Energia**, botão **Atualizar entidades** (chave `listFetchRandom`, side service lê `/api/states` + `/api/template`, mantém ordem/escolhas e grava unidade/device_class/state_class/área por entidade).
 - [ ] Rodar `gh pr checks` do PR #3/#4 e a validação no emulador (`/home/mzramna/Documentos/zeppos-mcp-emulator`, fora deste ambiente).
 - [ ] Nada rodou em relógio real.

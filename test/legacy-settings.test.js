@@ -96,6 +96,10 @@ test("no tab renders null, undefined or booleans between children", async () => 
     { settingsActiveTab: "entities", entityList: list(many), entityPage: "2" },
     { settingsActiveTab: "entities", entityList: list(ENTITIES), filter: "zzz" },
     { settingsActiveTab: "entities" },
+    { settingsActiveTab: "areas", entityList: list(ENTITIES) },
+    { settingsActiveTab: "areas" },
+    { settingsActiveTab: "energy", entityList: list(ENTITIES) },
+    { settingsActiveTab: "energy" },
   ];
   for (const initial of cases) {
     const tree = await open(initial);
@@ -218,6 +222,74 @@ test("the address fields save the trimmed address", async () => {
   external.props.onChange(" https://ha.example/ ");
   assert.equal(store.get("localHAIP"), "http://homeassistant.local:8123/");
   assert.equal(store.get("externalHAIP"), "https://ha.example/");
+});
+
+test("access tab: Refresh entities writes the key the phone side listens to", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const before = Date.now();
+  button(tree, "RefreshEntities").props.onClick();
+  assert.ok(Number(store.get("listFetchRandom")) >= before);
+});
+
+test("access tab: the last refresh result is shown", async () => {
+  const tree = await open({ settingsActiveTab: "access", entityListStatus: "42 entities" });
+  assert.ok(texts(tree).includes("42 entities"));
+});
+
+test("areas tab: grouped by area, paged, and the toggle keeps the entity choice", async () => {
+  const entities = Array.from({ length: 6 }, (_, i) => ({
+    key: `light.r${i}`,
+    title: `L${i}`,
+    value: true,
+    area_id: `a${i}`,
+    area_name: `A${i}`,
+  }));
+  let tree = await open({ settingsActiveTab: "areas", entityList: list(entities) });
+  assert.ok(texts(tree).includes("AreasTab"));
+  assert.ok(texts(tree).includes("A0 (1)"));
+  assert.ok(!texts(tree).includes("A5 (1)"), "the last area is on the second page");
+  assert.ok(texts(tree).includes("Page 1 / 2"));
+
+  button(tree, "Next ▶").props.onClick();
+  assert.equal(store.get("areaPage"), "2");
+  tree = build();
+  assert.ok(texts(tree).includes("A5 (1)"));
+  assert.ok(!texts(tree).includes("A0 (1)"));
+
+  ofType(tree, "Toggle").find((n) => n.props.label === "L5 (light.r5)").props.onChange(false);
+  assert.equal(JSON.parse(store.get("entityList")).find((e) => e.key === "light.r5").value, false);
+});
+
+test("areas tab: entities without an area go to a final No Area group", async () => {
+  const tree = await open({
+    settingsActiveTab: "areas",
+    entityList: list([{ key: "light.a", title: "A", area_id: "living", area_name: "Living" }, { key: "switch.b", title: "B" }]),
+  });
+  assert.deepEqual(texts(tree).filter((t) => String(t).endsWith("(1)")), ["Living (1)", "No Area (1)"]);
+});
+
+test("energy tab: sensors in the four categories, temperature left out, toggle keeps the choice", async () => {
+  const entities = [
+    { key: "sensor.power", title: "Power", value: true, unit: "W" },
+    { key: "sensor.water", title: "Water", value: false, unit: "L" },
+    { key: "sensor.gas", title: "Gas", value: true, device_class: "gas" },
+    { key: "sensor.temp", title: "Kitchen", value: true, unit: "°C" },
+  ];
+  const tree = await open({ settingsActiveTab: "energy", entityList: list(entities) });
+  assert.ok(texts(tree).includes("EnergyElectricity (1)"));
+  assert.ok(texts(tree).includes("EnergyWater (1)"));
+  assert.ok(texts(tree).includes("EnergyGas (1)"));
+  assert.equal(texts(tree).some((t) => String(t).startsWith("EnergyOther")), false, "a temperature is not energy");
+
+  ofType(tree, "Toggle").find((n) => n.props.label === "Water (sensor.water)").props.onChange(true);
+  assert.equal(JSON.parse(store.get("entityList")).find((e) => e.key === "sensor.water").value, true);
+});
+
+test("areas and energy tabs show their empty hints", async () => {
+  let tree = await open({ settingsActiveTab: "areas" });
+  assert.ok(texts(tree).includes("NoAreas"));
+  tree = await open({ settingsActiveTab: "energy" });
+  assert.ok(texts(tree).includes("NoEnergySensors"));
 });
 
 test("the footer shows the build API level and version", async () => {

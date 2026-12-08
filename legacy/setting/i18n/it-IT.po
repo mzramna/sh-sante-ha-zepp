@@ -44,3 +44,33 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Aggiorna entità"
+
+msgid "AreasTab"
+msgstr "Aree"
+
+msgid "EnergyTab"
+msgstr "Energia"
+
+msgid "GroupedByArea"
+msgstr "Raggruppate per area in Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Elettricità"
+
+msgid "EnergyWater"
+msgstr "Acqua"
+
+msgid "EnergyGas"
+msgstr "Gas"
+
+msgid "EnergyOther"
+msgstr "Altro"
+
+msgid "NoAreas"
+msgstr "Ancora nessuna area. Usa Aggiorna entità nella scheda Accesso."
+
+msgid "NoEnergySensors"
+msgstr "Ancora nessun sensore di energia. Usa Aggiorna entità nella scheda Accesso."

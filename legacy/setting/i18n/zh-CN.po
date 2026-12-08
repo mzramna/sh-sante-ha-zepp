@@ -44,3 +44,33 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "刷新实体"
+
+msgid "AreasTab"
+msgstr "区域"
+
+msgid "EnergyTab"
+msgstr "能源"
+
+msgid "GroupedByArea"
+msgstr "按 Home Assistant 区域分组"
+
+msgid "EnergyElectricity"
+msgstr "电力"
+
+msgid "EnergyWater"
+msgstr "水"
+
+msgid "EnergyGas"
+msgstr "燃气"
+
+msgid "EnergyOther"
+msgstr "其他"
+
+msgid "NoAreas"
+msgstr "还没有区域。请在“访问”选项卡使用“刷新实体”。"
+
+msgid "NoEnergySensors"
+msgstr "还没有能源传感器。请在“访问”选项卡使用“刷新实体”。"

@@ -66,3 +66,33 @@ msgstr "Todas"
 
 msgid "NoMatch"
 msgstr "Nenhuma entidade corresponde ao filtro."
+
+msgid "RefreshEntities"
+msgstr "Atualizar entidades"
+
+msgid "AreasTab"
+msgstr "Áreas"
+
+msgid "EnergyTab"
+msgstr "Energia"
+
+msgid "GroupedByArea"
+msgstr "Agrupadas por área do Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Eletricidade"
+
+msgid "EnergyWater"
+msgstr "Água"
+
+msgid "EnergyGas"
+msgstr "Gás"
+
+msgid "EnergyOther"
+msgstr "Outros"
+
+msgid "NoAreas"
+msgstr "Ainda não há áreas. Use Atualizar entidades no separador Acesso."
+
+msgid "NoEnergySensors"
+msgstr "Ainda não há sensores de energia. Use Atualizar entidades no separador Acesso."

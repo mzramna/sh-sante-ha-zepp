@@ -45,3 +45,33 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Обновить объекты"
+
+msgid "AreasTab"
+msgstr "Зоны"
+
+msgid "EnergyTab"
+msgstr "Энергия"
+
+msgid "GroupedByArea"
+msgstr "Сгруппировано по зонам Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Электричество"
+
+msgid "EnergyWater"
+msgstr "Вода"
+
+msgid "EnergyGas"
+msgstr "Газ"
+
+msgid "EnergyOther"
+msgstr "Другое"
+
+msgid "NoAreas"
+msgstr "Зон пока нет. Нажмите «Обновить объекты» на вкладке «Доступ»."
+
+msgid "NoEnergySensors"
+msgstr "Датчиков энергии пока нет. Нажмите «Обновить объекты» на вкладке «Доступ»."

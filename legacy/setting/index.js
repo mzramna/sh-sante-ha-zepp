@@ -1,8 +1,19 @@
 import { gettext } from 'i18n'
 import { API_LEVEL, VERSION } from "../config/build";
-import { maskToken, tokenFromInput, urlFromInput, parseList, isFavorite, filterEntities, paginate } from "./logic";
+import {
+  maskToken,
+  tokenFromInput,
+  urlFromInput,
+  parseList,
+  isFavorite,
+  filterEntities,
+  paginate,
+  areaRowsOf,
+  groupByEnergy,
+  AREA_PAGE_SIZE,
+} from "./logic";
 
-const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"]];
+const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"], ["areas", "AreasTab"], ["energy", "EnergyTab"]];
 
 AppSettingsPage({
   state: {
@@ -246,6 +257,16 @@ AppSettingsPage({
           if (v !== null) props.settingsStorage.setItem("HAToken", v);
         },
       }),
+
+      // The phone side listens to this key and rebuilds entityList from Home Assistant.
+      Button({
+        label: gettext('RefreshEntities'),
+        style: { ...pillBtnStyle(theme.primaryBtn), height: "36px", lineHeight: "36px", marginTop: "12px" },
+        onClick: () => props.settingsStorage.setItem("listFetchRandom", String(Date.now())),
+      }),
+      ...(props.settingsStorage.getItem("entityListStatus")
+        ? [Text({ style: hintStyle }, props.settingsStorage.getItem("entityListStatus"))]
+        : []),
 
       View({
         style: {
@@ -541,6 +562,132 @@ AppSettingsPage({
       ...paginationRow,
     ]);
 
+    // 5. Areas tab: a row per area name and one per entity, paged like the entity list.
+    const areaRows = areaRowsOf(this.state.entityList);
+    const areaPageResult = paginate(areaRows, props.settingsStorage.getItem("areaPage"), AREA_PAGE_SIZE);
+    let areaElements = [];
+    areaPageResult.items.forEach((row) => {
+      if (row.kind === "area") {
+        areaElements.push(Text({ style: sectionTitleStyle }, `${row.group.name} (${row.group.entities.length})`));
+        return;
+      }
+      areaElements.push(
+        View({
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            padding: "10px 0",
+            borderBottom: `1px solid ${theme.itemBorder}`,
+          }
+        }, [
+          Toggle({
+            label: `${row.item.title} (${row.item.key})`,
+            value: !!row.item.value,
+            onChange: (val) => this.toggleEntity(row.item.key, val),
+          }),
+        ])
+      );
+    });
+
+    const areaPaginationRow = areaPageResult.totalPages > 1
+      ? [View({
+          style: {
+            display: "flex",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "12px 0 6px 0",
+          }
+        }, [
+          Button({
+            label: `◀ ${gettext('Prev')}`,
+            style: {
+              ...pillBtnStyle(areaPageResult.page > 1 ? theme.primaryBtn : theme.neutralBtn),
+              opacity: areaPageResult.page > 1 ? "1" : "0.5",
+              height: "32px",
+              lineHeight: "32px",
+              fontSize: "13px",
+            },
+            onClick: () => {
+              if (areaPageResult.page > 1) {
+                props.settingsStorage.setItem("areaPage", String(areaPageResult.page - 1));
+              }
+            },
+          }),
+          Text({
+            style: {
+              fontSize: "13px",
+              fontWeight: "600",
+              color: theme.textSecondary,
+            }
+          }, `${gettext('Page')} ${areaPageResult.page} / ${areaPageResult.totalPages}`),
+          Button({
+            label: `${gettext('Next')} ▶`,
+            style: {
+              ...pillBtnStyle(areaPageResult.page < areaPageResult.totalPages ? theme.primaryBtn : theme.neutralBtn),
+              opacity: areaPageResult.page < areaPageResult.totalPages ? "1" : "0.5",
+              height: "32px",
+              lineHeight: "32px",
+              fontSize: "13px",
+            },
+            onClick: () => {
+              if (areaPageResult.page < areaPageResult.totalPages) {
+                props.settingsStorage.setItem("areaPage", String(areaPageResult.page + 1));
+              }
+            },
+          }),
+        ])]
+      : [];
+
+    const areasCard = View({ style: cardStyle }, [
+      Text({ style: sectionTitleStyle }, gettext('AreasTab')),
+      Text({ style: hintStyle }, gettext('GroupedByArea')),
+      ...(areaRows.length === 0
+        ? [Text({ style: hintStyle }, gettext('NoAreas'))]
+        : [...areaElements, ...areaPaginationRow]),
+    ]);
+
+    // 6. Energy tab: the same categories as the energy page, with a visibility toggle per sensor.
+    const energyGroups = groupByEnergy(this.state.entityList);
+    const energyCategories = [
+      ["electricity", "EnergyElectricity"],
+      ["water", "EnergyWater"],
+      ["gas", "EnergyGas"],
+      ["other", "EnergyOther"],
+    ];
+    const energyTotal = energyCategories.reduce((sum, cat) => sum + energyGroups[cat[0]].length, 0);
+
+    let energyElements = [];
+    energyCategories.forEach((cat) => {
+      if (!energyGroups[cat[0]].length) return;
+      energyElements.push(Text({ style: labelStyle }, `${gettext(cat[1])} (${energyGroups[cat[0]].length})`));
+      energyGroups[cat[0]].forEach((item) => {
+        energyElements.push(
+          View({
+            style: {
+              display: "flex",
+              flexDirection: "column",
+              padding: "10px 0",
+              borderBottom: `1px solid ${theme.itemBorder}`,
+            }
+          }, [
+            Toggle({
+              label: `${item.title} (${item.key})`,
+              value: !!item.value,
+              onChange: (val) => this.toggleEntity(item.key, val),
+            }),
+          ])
+        );
+      });
+    });
+
+    const energyCard = View({ style: cardStyle }, [
+      Text({ style: sectionTitleStyle }, gettext('EnergyTab')),
+      ...(energyTotal === 0
+        ? [Text({ style: hintStyle }, gettext('NoEnergySensors'))]
+        : energyElements),
+    ]);
+
     return Section({
       style: {
         backgroundColor: theme.bg,
@@ -549,13 +696,13 @@ AppSettingsPage({
       }
     }, [
       headerCard,
-      View({ style: { display: "flex", flexDirection: "row", justifyContent: "space-between", marginBottom: "16px" } },
+      View({ style: { display: "flex", flexDirection: "row", flexWrap: "wrap", marginBottom: "16px" } },
         TABS.map(([id, label]) => Button({
           label: gettext(label),
-          style: { ...pillBtnStyle(activeTab === id ? theme.primaryBtn : theme.neutralBtn), flex: 1, margin: "0 3px" },
+          style: { ...pillBtnStyle(activeTab === id ? theme.primaryBtn : theme.neutralBtn), flex: "1 1 30%", margin: "3px" },
           onClick: () => props.settingsStorage.setItem("settingsActiveTab", id),
         }))),
-      { access: accessCard, favorites: favoritesCard, entities: entitiesCard }[activeTab],
+      { access: accessCard, favorites: favoritesCard, entities: entitiesCard, areas: areasCard, energy: energyCard }[activeTab],
       Text({ style: { ...hintStyle, textAlign: "center", marginTop: "4px" } }, `API ${API_LEVEL} · v${VERSION}`),
     ]);
   },

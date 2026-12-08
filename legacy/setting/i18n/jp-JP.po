@@ -44,3 +44,33 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "エンティティを更新"
+
+msgid "AreasTab"
+msgstr "エリア"
+
+msgid "EnergyTab"
+msgstr "エネルギー"
+
+msgid "GroupedByArea"
+msgstr "Home Assistant のエリア別"
+
+msgid "EnergyElectricity"
+msgstr "電力"
+
+msgid "EnergyWater"
+msgstr "水道"
+
+msgid "EnergyGas"
+msgstr "ガス"
+
+msgid "EnergyOther"
+msgstr "その他"
+
+msgid "NoAreas"
+msgstr "エリアがまだありません。「アクセス」タブの「エンティティを更新」を使ってください。"
+
+msgid "NoEnergySensors"
+msgstr "エネルギーセンサーがまだありません。「アクセス」タブの「エンティティを更新」を使ってください。"
