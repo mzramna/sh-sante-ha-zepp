@@ -27,6 +27,7 @@ const legacyPages = legacyTargets[0].module.page.pages;
 // modern page -> the legacy pages that replace it.
 const PAGE_MAP = {
   "page/home/index": ["page/home/index.page"],
+  "page/areas/index": ["page/areas/index.page"],
   "page/entities/index": ["page/devices/index.page", "page/scripts/index.page", "page/sensors/index.page"],
   "page/energy/index": ["page/energy/index.page"],
   "page/light/index": ["page/light/index.page"],
@@ -39,7 +40,6 @@ const MODERN_ONLY = {
   "page/camera/index": "experimental: the camera feature is off (features.camera)",
   "page/sleep/index": "sleep-as-Android page, only when features.sleepAsAndroid is on",
   "page/sync/index": "sync page, no legacy counterpart",
-  "page/areas/index": "not ported to API 1.0",
   "page/climate/index": "not ported to API 1.0",
   "page/cover/index": "not ported to API 1.0",
   "page/fan/index": "not ported to API 1.0",
@@ -148,6 +148,7 @@ test("PAGE_MAP entries point to the expected legacy pages", () => {
     "page/scripts/index.page",
     "page/sensors/index.page",
   ]);
+  assert.deepEqual(PAGE_MAP["page/areas/index"], ["page/areas/index.page"]);
   assert.deepEqual(PAGE_MAP["page/energy/index"], ["page/energy/index.page"]);
   assert.deepEqual(PAGE_MAP["page/light/index"], ["page/light/index.page"]);
   assert.deepEqual(PAGE_MAP["page/light/effect"], ["page/light/effectPicker.page"]);

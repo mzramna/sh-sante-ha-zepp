@@ -188,7 +188,7 @@ Page({
       });
       this.state.y += totalHeight;
   },
-  createEnergyButton() {
+  createOpenButton(titleKey, file) {
     const titleHeight = 35;
     const valueHeight = 48;
     this.createWidget(hmUI.widget.TEXT, {
@@ -196,7 +196,7 @@ Page({
       y: this.state.y,
       w: DEVICE_WIDTH,
       h: titleHeight,
-      text: t("energy"),
+      text: t(titleKey),
       text_size: 25,
       color: 0xFFFFFF,
       align_h: hmUI.align.CENTER_H,
@@ -211,7 +211,7 @@ Page({
       press_color: 0x61cef2,
       radius: 20,
       click_func: () => {
-        hmApp.gotoPage({ file: "page/energy/index.page" });
+        hmApp.gotoPage({ file });
       },
     });
     this.state.y += titleHeight + valueHeight + 15;
@@ -419,7 +419,8 @@ Page({
     this.createButton();
     this.createButton2();
     this.createButton3();
-    this.createEnergyButton();
+    this.createOpenButton("energy", "page/energy/index.page");
+    this.createOpenButton("areas", "page/areas/index.page");
     this.createVersionFooter();
     this.createElement("end");
     this.state.rendered = true;

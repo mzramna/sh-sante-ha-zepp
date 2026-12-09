@@ -257,6 +257,42 @@ const strings = {
       "zh-CN": "更新传感器\n到 Home Assistant",
       "ru-RU": "Обновление датчиков\nв Home Assistant",
       "ja-JP": "Home Assistant へのセンサーの更新中"
+  },
+  "areas": {
+      "en-US": "Areas",
+      "es-ES": "Áreas",
+      "ca-ES": "Àrees",
+      "it-IT": "Aree",
+      "fr-FR": "Zones",
+      "pt-PT": "Áreas",
+      "pt-BR": "Áreas",
+      "zh-CN": "区域",
+      "ru-RU": "Зоны",
+      "ja-JP": "エリア"
+  },
+  "No areas": {
+      "en-US": "No areas",
+      "es-ES": "No hay áreas",
+      "ca-ES": "No hi ha àrees",
+      "it-IT": "Nessuna area",
+      "fr-FR": "Aucune zone",
+      "pt-PT": "Nenhuma área",
+      "pt-BR": "Nenhuma área",
+      "zh-CN": "没有区域",
+      "ru-RU": "Нет зон",
+      "ja-JP": "エリアがありません"
+  },
+  "No Area": {
+      "en-US": "No Area",
+      "es-ES": "Sin área",
+      "ca-ES": "Sense àrea",
+      "it-IT": "Nessuna area",
+      "fr-FR": "Sans zone",
+      "pt-PT": "Sem área",
+      "pt-BR": "Sem área",
+      "zh-CN": "无区域",
+      "ru-RU": "Без зоны",
+      "ja-JP": "エリアなし"
   }
 };
 
