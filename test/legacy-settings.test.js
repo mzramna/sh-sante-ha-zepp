@@ -238,6 +238,16 @@ test("the address fields save the trimmed address", async () => {
   assert.equal(store.get("externalHAIP"), "https://ha.example/");
 });
 
+test("Sleep as Android fields save the service without notify. and the trimmed entity", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const [svc, ent] = nodes(tree).slice(idx).filter((n) => n.type === "TextInput");
+  svc.props.onChange("  notify.mobile_app_x ");
+  ent.props.onChange(" sensor.saa ");
+  assert.equal(store.get("saaNotifyService"), "mobile_app_x");
+  assert.equal(store.get("saaStatusEntity"), "sensor.saa");
+});
+
 test("access tab: Refresh entities writes the key the phone side listens to", async () => {
   const tree = await open({ settingsActiveTab: "access" });
   const before = Date.now();
