@@ -32,6 +32,7 @@ Page({
   },
   build() {
     logger.debug("page build invoked");
+    this.state.destroyed = false;
     this.drawWait();
 
     if (hmBle.connectStatus() === true) {

@@ -261,6 +261,16 @@ test("invalid Sleep as Android service is not saved and shows the error", async 
   assert.equal(store.get("saaNotifyError"), "");
 });
 
+test("Sleep as Android validation matches the modern one (no uppercase service, digits in entity domain)", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const [svc, ent] = nodes(tree).slice(idx).filter((n) => n.type === "TextInput");
+  svc.props.onChange("Mobile_App");
+  assert.equal(store.get("saaNotifyError"), "SaaNotifyInvalid");
+  ent.props.onChange("sensor2.saa");
+  assert.equal(store.get("saaStatusEntity"), "sensor2.saa");
+});
+
 test("access tab: Refresh entities writes the key the phone side listens to", async () => {
   const tree = await open({ settingsActiveTab: "access" });
   const before = Date.now();

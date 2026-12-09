@@ -264,7 +264,7 @@ AppSettingsPage({
         value: props.settingsStorage.getItem("saaNotifyService") || "",
         onChange: (raw) => {
           const service = String(raw || "").trim().replace(/^notify\./, "");
-          const ok = /^[A-Za-z0-9_]*$/.test(service);
+          const ok = /^[a-z0-9_]*$/.test(service);
           if (ok) props.settingsStorage.setItem("saaNotifyService", service);
           props.settingsStorage.setItem("saaNotifyError", ok ? "" : gettext('SaaNotifyInvalid'));
         },
@@ -278,7 +278,7 @@ AppSettingsPage({
         value: props.settingsStorage.getItem("saaStatusEntity") || "",
         onChange: (raw) => {
           const entity = String(raw || "").trim();
-          const ok = /^([a-z_]+\.[a-z0-9_]+)?$/.test(entity);
+          const ok = /^([a-z0-9_]+\.[a-z0-9_]+)?$/.test(entity);
           if (ok) props.settingsStorage.setItem("saaStatusEntity", entity);
           props.settingsStorage.setItem("saaStatusError", ok ? "" : gettext('SaaStatusInvalid'));
         },

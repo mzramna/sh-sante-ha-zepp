@@ -10,6 +10,7 @@ const INTENTS = new Map([
   [SAA_ACTIONS.STOP, "com.urbandroid.sleep.alarmclock.STOP_SLEEP_TRACK"],
 ]);
 
+/** @param {string} action */
 // The `data` of a CALL_SERVICE to notify.<saaNotifyService>.
 export function saaCommand(action) {
   const intentAction = INTENTS.get(action);

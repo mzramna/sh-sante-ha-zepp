@@ -395,7 +395,7 @@ AppSideService({
       // with {entity_id, ...data}; entity_id is left out when empty.
       if (payload.method === "CALL_SERVICE") {
         // Only known domains, and plain service names: the path comes from the watch.
-        if (!Object.prototype.hasOwnProperty.call(SERVICE_DOMAINS, payload.domain) || !/^[A-Za-z0-9_]+$/.test(payload.service)) {
+        if (!Object.prototype.hasOwnProperty.call(SERVICE_DOMAINS, payload.domain) || !/^[a-z0-9_]+$/.test(payload.service)) {
           ctx.response({ data: { error: "Invalid service" } });
           return;
         }

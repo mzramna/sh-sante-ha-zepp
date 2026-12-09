@@ -13,6 +13,8 @@ Page({
   state: { widgets: [], alive: false, config: null, status: "", armed: false, timer: null, busy: false },
   build() {
     this.state.alive = true;
+    this.state.busy = false;
+    this.state.armed = false;
     this.drawMessage(t("Loading..."));
     this.load();
   },
