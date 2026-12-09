@@ -2,7 +2,9 @@
 // media player opens its details, as the devices list does; the other rows only show the state.
 import { t } from "../../lib/i18n";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "../home/index.style";
-import { groupByArea } from "../../setting/logic";
+import { areaRowsOf } from "../../setting/logic";
+
+const PAGE_SIZE = 8;
 
 const { messageBuilder } = getApp()._options.globalData;
 
@@ -11,6 +13,8 @@ const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-main");
 Page({
   state: {
     widgets: [],
+    rows: [],
+    currentPage: 0,
     y: TOP_BOTTOM_OFFSET,
     alive: false,
   },
@@ -51,6 +55,7 @@ Page({
     return widget;
   },
   createHeader(name) {
+    if (this.state.y > TOP_BOTTOM_OFFSET) this.state.y += 10; // gap between areas, as before paging
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
       y: this.state.y,
@@ -108,18 +113,94 @@ Page({
     }
     this.state.y += titleHeight + stateHeight + detailsHeight + 10;
   },
-  render(list) {
+  createPaginationControls(totalPages) {
+    const btnWidth = Math.floor(DEVICE_WIDTH / 3);
+    const btnHeight = 36;
+    const yPos = this.state.y + 6;
+
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: yPos,
+      w: DEVICE_WIDTH,
+      h: 22,
+      text: `${this.state.currentPage + 1} / ${totalPages}`,
+      text_size: 15,
+      color: 0x888888,
+      align_h: hmUI.align.CENTER_H,
+    });
+
+    const btnY = yPos + 26;
+
+    if (this.state.currentPage > 0) {
+      this.createWidget(hmUI.widget.BUTTON, {
+        x: 20,
+        y: btnY,
+        w: btnWidth,
+        h: btnHeight,
+        text: t("Prev"),
+        text_size: 14,
+        radius: 12,
+        normal_color: 0x1e293b,
+        press_color: 0x334155,
+        color: 0xffffff,
+        click_func: () => {
+          this.state.currentPage--;
+          this.createAndUpdateList();
+        },
+      });
+    }
+
+    if (this.state.currentPage < totalPages - 1) {
+      this.createWidget(hmUI.widget.BUTTON, {
+        x: DEVICE_WIDTH - btnWidth - 20,
+        y: btnY,
+        w: btnWidth,
+        h: btnHeight,
+        text: t("Next"),
+        text_size: 14,
+        radius: 12,
+        normal_color: 0x1e293b,
+        press_color: 0x334155,
+        color: 0xffffff,
+        click_func: () => {
+          this.state.currentPage++;
+          this.createAndUpdateList();
+        },
+      });
+    }
+
+    this.state.y = btnY + btnHeight + 8;
+  },
+  // Pages the flattened rows (area headers and entities), PAGE_SIZE rows at a time.
+  createAndUpdateList() {
     this.clearWidgets();
-    const groups = groupByArea(list);
-    if (groups.length === 0) {
+    const rows = this.state.rows;
+    const totalPages = Math.ceil(rows.length / PAGE_SIZE) || 1;
+    if (this.state.currentPage >= totalPages) {
+      this.state.currentPage = Math.max(0, totalPages - 1);
+    }
+    const start = this.state.currentPage * PAGE_SIZE;
+    rows.slice(start, start + PAGE_SIZE).forEach((row) => {
+      if (row.kind === "area") {
+        this.createHeader(row.group.area_id === "unassigned" ? t("No Area") : row.group.name);
+      } else {
+        this.createEntity(row.item);
+      }
+    });
+    if (totalPages > 1) {
+      this.createPaginationControls(totalPages);
+    }
+    // bottom spacer, as devices does, so the last row clears the rounded border
+    this.createWidget(hmUI.widget.TEXT, { x: 0, y: this.state.y, w: DEVICE_WIDTH, h: TOP_BOTTOM_OFFSET });
+  },
+  render(list) {
+    this.state.rows = areaRowsOf(list);
+    this.state.currentPage = 0;
+    if (this.state.rows.length === 0) {
       this.drawTextMessage(t("No areas"));
       return;
     }
-    groups.forEach((group) => {
-      this.createHeader(group.area_id === "unassigned" ? t("No Area") : group.name);
-      group.entities.forEach((item) => this.createEntity(item));
-      this.state.y += 10;
-    });
+    this.createAndUpdateList();
   },
   onDestroy() {
     this.state.alive = false;

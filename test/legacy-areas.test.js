@@ -133,3 +133,35 @@ test("a failure after leaving the page is not drawn either", async () => {
   await flush();
   assert.equal(hm.widgets.length, drawn);
 });
+
+test("more than 8 rows are paged, 8 rows per page, with Prev and Next", async () => {
+  const many = Array.from({ length: 8 }, (_, i) => entity(`switch.e${i + 1}`, `E${i + 1}`, "off", "Kitchen"));
+  hm.respond({ GET_ENTITY_LIST: { result: many } }); // 1 area header + 8 entities = 9 rows
+  const page = await openLegacy(PAGE);
+  assert.ok(hm.findText("1 / 2"), "two pages");
+  assert.ok(hm.texts().includes("E7") && !hm.texts().includes("E8"), "page 1 ends at the 7th entity");
+  assert.equal(hm.findText("Prev"), undefined, "no Prev on the first page");
+  hm.click(hm.widgets.find((w) => w.props.text === "Next"));
+  assert.ok(hm.findText("2 / 2"));
+  assert.ok(hm.texts().includes("E8") && !hm.texts().includes("E7"), "page 2 holds the rest");
+  assert.equal(hm.findText("Next"), undefined, "no Next on the last page");
+  hm.click(hm.widgets.find((w) => w.props.text === "Prev"));
+  assert.ok(hm.findText("1 / 2") && hm.texts().includes("E1"));
+  page.onDestroy();
+});
+
+test("8 rows or fewer have no pagination controls", async () => {
+  hm.respond({ GET_ENTITY_LIST: { result: [entity("switch.a", "A", "off", "Kitchen")] } });
+  await openLegacy(PAGE);
+  assert.equal(hm.findText(" / "), undefined);
+  assert.equal(hm.findText("Next"), undefined);
+});
+
+test("the page ends with a spacer of the top and bottom offset", async () => {
+  hm.respond({ GET_ENTITY_LIST: { result: [entity("switch.a", "A", "off", "Kitchen")] } });
+  await openLegacy(PAGE);
+  const spacer = hm.widgets.at(-1);
+  assert.equal(spacer.type, "TEXT");
+  assert.equal(spacer.props.h, 46, "TOP_BOTTOM_OFFSET");
+  assert.equal(spacer.props.text, undefined, "no text");
+});
