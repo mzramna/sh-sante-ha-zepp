@@ -1,0 +1,172 @@
+// Shared lifecycle for the legacy (API 1.0) control pages, mirror of utils/entity-page.js:
+//   Page(entityPage(function draw(item) { ... }))     // `this` is the page
+// Loads the entity named by the page param, redraws on every reply, and stops drawing, reloading
+// and sending once the page is destroyed. Pages call this.act(service, data) to run a service.
+import { DEVICE_HEIGHT, DEVICE_WIDTH } from "../page/home/index.style";
+const { messageBuilder } = getApp()._options.globalData;
+
+export const RELOAD_AFTER_ACTION_MS = 1000;
+export const DEBOUNCE_MS = 600;
+export const CONFIRM_MS = 3000;
+export const ACCENT = 0x18bcf2;
+
+/**
+ * @param {(this: any, item: any) => void} draw draws the controls of one entity; `this` is the page
+ * @returns {Record<string, any>} a Page() definition
+ */
+export function entityPage(draw) {
+    return {
+        state: { item: null, widgets: [], alive: false, timers: [], pending: {}, debounce: {}, armed: {} },
+        createWidget(...args) {
+            const widget = hmUI.createWidget(...args);
+            this.state.widgets.push(widget);
+            return widget;
+        },
+        clearWidgets() {
+            this.state.widgets.forEach((widget) => hmUI.deleteWidget(widget));
+            this.state.widgets = [];
+            if (typeof hmUI.redraw === "function") hmUI.redraw();
+        },
+        // setTimeout that is dropped when the page is destroyed.
+        later(ms, fn) {
+            const s = this.state;
+            if (!s.alive) return null;
+            const id = timer.createTimer(ms, ms, () => {
+                timer.stopTimer(id);
+                s.timers = s.timers.filter((t) => t !== id);
+                if (s.alive) fn();
+            });
+            s.timers.push(id);
+            return id;
+        },
+        cancel(id) {
+            timer.stopTimer(id);
+            this.state.timers = this.state.timers.filter((t) => t !== id);
+        },
+        drawTextMessage(message) {
+            this.clearWidgets();
+            this.text({ y: 0, h: DEVICE_HEIGHT, text: message, size: 18, color: 0xffffff, middle: true });
+        },
+        drawError(message) {
+            this.drawTextMessage("An error occurred" + (typeof message === "string" ? ":\n" + message : ""));
+        },
+        // Centred text over the full width unless x/w are given.
+        text({ x = 0, w = DEVICE_WIDTH, y, h = 36, text, size = 18, color = 0xffffff, middle = false }) {
+            return this.createWidget(hmUI.widget.TEXT, {
+                x, y, w, h, text, text_size: size, color,
+                align_h: hmUI.align.CENTER_H, ...(middle ? { align_v: hmUI.align.CENTER_V } : {}),
+            });
+        },
+        title(text) {
+            return this.text({ y: 20, h: 40, text, size: 19 });
+        },
+        button({ x, y, w, h = 56, text, color = 0x333333, onClick }) {
+            return this.createWidget(hmUI.widget.BUTTON, {
+                x, y, w, h, radius: h / 2, text, text_size: 20, color: 0xffffff,
+                normal_color: color, press_color: 0x0986d4, click_func: onClick,
+            });
+        },
+        // Value with - / + buttons (the legacy stand-in for the modern value ring); onChange is debounced by the caller.
+        stepper({ y, value, min, max, step, unit = "", onChange }) {
+            let v = value;
+            const label = this.text({ y, h: 60, text: `${v}${unit}`, size: 40 });
+            const move = (dir) => {
+                const next = Math.min(max, Math.max(min, Math.round((v + dir * step) * 100) / 100));
+                if (next === v) return;
+                v = next;
+                label.setProperty(hmUI.prop.MORE, { text: `${v}${unit}` });
+                onChange(v);
+            };
+            this.button({ x: DEVICE_WIDTH / 2 - 130, y: y + 68, w: 120, text: "-", onClick: () => move(-1) });
+            this.button({ x: DEVICE_WIDTH / 2 + 10, y: y + 68, w: 120, text: "+", onClick: () => move(1) });
+        },
+        load() {
+            const s = this.state;
+            if (!s.alive) return Promise.resolve();
+            return messageBuilder.request({ method: "GET_ENTITY", entity_id: s.item.key }).then(
+                ({ result, error }) => {
+                    if (!s.alive) return;
+                    if (error || !result) return this.drawError(error);
+                    s.item = result;
+                    // Do not redraw under the user's finger while a change waits to be sent.
+                    if (!Object.keys(s.pending).length) this.render();
+                },
+                (e) => s.alive && this.drawError(String(e))
+            );
+        },
+        render() {
+            const s = this.state;
+            this.clearWidgets();
+            draw.call(this, s.item);
+        },
+        // Runs a service on this entity, then reloads it. Resolves true when HA accepted it.
+        act(service, data = {}, domain = this.state.item.type) {
+            const s = this.state;
+            if (!s.alive) return Promise.resolve(false);
+            return messageBuilder
+                .request({ method: "CALL_SERVICE", domain, service, entity_id: s.item.key, data })
+                .then(({ error }) => {
+                    if (!s.alive) return false;
+                    if (error) {
+                        this.drawError(error);
+                        return false;
+                    }
+                    this.later(RELOAD_AFTER_ACTION_MS, () => this.load());
+                    return true;
+                }, (e) => {
+                    if (s.alive) this.drawError(String(e));
+                    return false;
+                });
+        },
+        // Returns fn(value) that runs send(value) once, DEBOUNCE_MS after the last call.
+        debounced(key, send) {
+            return (value) => {
+                const s = this.state;
+                if (!s.alive) return;
+                if (s.debounce[key]) this.cancel(s.debounce[key]);
+                const run = () => {
+                    delete s.pending[key];
+                    send(value);
+                };
+                s.pending[key] = run;
+                s.debounce[key] = this.later(DEBOUNCE_MS, run);
+            };
+        },
+        // Two taps within CONFIRM_MS: the first arms (draw shows isArmed(key)), the second returns true.
+        confirm(key) {
+            const s = this.state;
+            if (s.armed[key]) {
+                this.cancel(s.armed[key]);
+                delete s.armed[key];
+                this.render();
+                return true;
+            }
+            s.armed[key] = this.later(CONFIRM_MS, () => {
+                delete s.armed[key];
+                this.render();
+            });
+            this.render();
+            return false;
+        },
+        isArmed(key) {
+            return Boolean(this.state.armed[key]);
+        },
+        onInit(param) {
+            this.state.alive = true;
+            this.state.item = JSON.parse(param);
+            this.drawTextMessage("...");
+            this.load();
+        },
+        build() {
+            hmUI.setLayerScrolling(false);
+        },
+        onDestroy() {
+            const s = this.state;
+            // Send the changes still waiting for their debounce while the page is alive.
+            Object.values(s.pending).forEach((run) => run());
+            s.alive = false;
+            s.timers.forEach((id) => timer.stopTimer(id));
+            s.timers = [];
+        },
+    };
+}

@@ -132,7 +132,7 @@ test("the refresh key rebuilds the entity list keeping flags, unit and area", as
   const states = [
     { entity_id: "light.kept", state: "on", attributes: { friendly_name: "Kept", unit_of_measurement: "W" } },
     { entity_id: "sensor.power", state: "12", attributes: { unit_of_measurement: "W", device_class: "power", state_class: "measurement" } },
-    { entity_id: "climate.unsupported", state: "heat", attributes: {} },
+    { entity_id: "camera.unsupported", state: "heat", attributes: {} },
   ];
   const areas = [{ area_id: "living", name: "Living Room", entities: ["light.kept"] }];
   installFetch([
@@ -198,4 +198,49 @@ test("requests trim a pasted address with stray spaces around it", async () => {
   ]);
   assert.equal(calls[0].url, `${BASE}/api/states/light.lamp`);
   assert.ok(replies[0].data.result, "the entity is answered");
+});
+
+test("CALL_SERVICE posts the service with the entity and its data", async () => {
+  const { replies, calls } = await call(
+    { method: "CALL_SERVICE", domain: "climate", service: "set_temperature", entity_id: "climate.hall", data: { temperature: 21 } },
+    [[`${BASE}/api/services/climate/set_temperature`, json([])]],
+  );
+  assert.deepEqual(JSON.parse(calls[0].body), { entity_id: "climate.hall", temperature: 21 });
+  assert.deepEqual(replies, [{ data: { result: [] } }]);
+});
+
+test("CALL_SERVICE refuses other domains and odd service names without calling HA", async () => {
+  for (const bad of [{ domain: "light", service: "turn_on" }, { domain: "cover", service: "../x" }]) {
+    const { replies, calls } = await call({ method: "CALL_SERVICE", entity_id: "cover.a", ...bad });
+    assert.equal(calls.length, 0);
+    assert.deepEqual(replies, [{ data: { error: "Invalid service" } }]);
+  }
+});
+
+test("CALL_SERVICE HTTP failure gets one error reply", async () => {
+  const { replies } = await call(
+    { method: "CALL_SERVICE", domain: "lock", service: "lock", entity_id: "lock.door" },
+    [[`${BASE}/api/services/lock/lock`, { status: 500, body: "" }]],
+  );
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].data.error, /Connection error/);
+});
+
+test("GET_ENTITY copies the control attributes of climate, cover, fan, vacuum and alarm", async () => {
+  const cases = {
+    "climate.hall": { hvac_modes: ["off", "heat"], temperature: 21, current_temperature: 19, min_temp: 7, max_temp: 30, target_temp_step: 0.5 },
+    "cover.blind": { current_position: 40, supported_features: 15 },
+    "fan.vent": { percentage: 50, percentage_step: 25, oscillating: false },
+    "vacuum.robo": { battery_level: 80, supported_features: 8212 },
+    "alarm_control_panel.home": { code_format: "number", code_arm_required: false },
+  };
+  for (const [id, attrs] of Object.entries(cases)) {
+    const { replies } = await call(
+      { method: "GET_ENTITY", entity_id: id },
+      [[`${BASE}/api/states/${id}`, json({ entity_id: id, state: "x", attributes: { friendly_name: "N", junk: 1, ...attrs } })]],
+    );
+    assert.deepEqual(replies[0].data.result.attributes, attrs, id);
+  }
+  const { replies } = await call({ method: "GET_ENTITY", entity_id: "lock.door" }, [[`${BASE}/api/states/lock.door`, json({ entity_id: "lock.door", state: "locked", attributes: { x: 1 } })]]);
+  assert.deepEqual(replies[0].data.result.attributes, {});
 });
