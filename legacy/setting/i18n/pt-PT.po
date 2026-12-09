@@ -99,3 +99,12 @@ msgstr "Ainda não há sensores de energia. Use Atualizar entidades no separador
 
 msgid "OnlyFavorites"
 msgstr "Apenas favoritos"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Serviço notify da app Companion (ex: mobile_app_pixel_8); vazio desativa"
+
+msgid "SaaStatusEntity"
+msgstr "Entidade de estado (ex: sensor.sleep_as_android), opcional"

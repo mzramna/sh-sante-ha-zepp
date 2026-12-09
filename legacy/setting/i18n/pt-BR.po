@@ -99,3 +99,12 @@ msgstr "Nenhuma área ainda. Use Atualizar entidades na aba Acesso."
 
 msgid "NoEnergySensors"
 msgstr "Nenhum sensor de energia ainda. Use Atualizar entidades na aba Acesso."
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Serviço notify do app Companion (ex: mobile_app_pixel_8); vazio desativa"
+
+msgid "SaaStatusEntity"
+msgstr "Entidade de estado (ex: sensor.sleep_as_android), opcional"

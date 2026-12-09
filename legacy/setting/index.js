@@ -258,6 +258,20 @@ AppSettingsPage({
         },
       }),
 
+      Text({ style: sectionTitleStyle }, gettext('SleepAsAndroid')),
+      Text({ style: labelStyle }, gettext('SaaNotifyService')),
+      TextInput({
+        value: props.settingsStorage.getItem("saaNotifyService") || "",
+        onChange: (raw) => props.settingsStorage.setItem("saaNotifyService", String(raw || "").trim()),
+        subStyle: textInputStyle,
+      }),
+      Text({ style: labelStyle }, gettext('SaaStatusEntity')),
+      TextInput({
+        value: props.settingsStorage.getItem("saaStatusEntity") || "",
+        onChange: (raw) => props.settingsStorage.setItem("saaStatusEntity", String(raw || "").trim()),
+        subStyle: textInputStyle,
+      }),
+
       // The phone side listens to this key and rebuilds entityList from Home Assistant.
       Button({
         label: gettext('RefreshEntities'),

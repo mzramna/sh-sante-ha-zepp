@@ -98,3 +98,12 @@ msgstr "削除"
 
 msgid "OnlyFavorites"
 msgstr "お気に入りのみ"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables it"
+
+msgid "SaaStatusEntity"
+msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
