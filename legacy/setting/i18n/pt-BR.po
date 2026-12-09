@@ -99,3 +99,27 @@ msgstr "Nenhuma área ainda. Use Atualizar entidades na aba Acesso."
 
 msgid "NoEnergySensors"
 msgstr "Nenhum sensor de energia ainda. Use Atualizar entidades na aba Acesso."
+
+msgid "ModeNone"
+msgstr "Desligado"
+
+msgid "ModeRest"
+msgstr "REST (um sensor por vez)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "App móvel do HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL do webhook zepp2hass"
+
+msgid "RegisterHA"
+msgstr "Registrar no Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registrado no Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Ainda não registrado"

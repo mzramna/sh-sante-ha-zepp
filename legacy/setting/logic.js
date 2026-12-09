@@ -114,3 +114,19 @@ export function groupByEnergy(entities) {
   }
   return groups;
 }
+
+// One line for the sensor sync card: the registration status, else the last sync result. Holds no secrets.
+export function syncText(lastSync, status) {
+  const read = (raw) => {
+    try {
+      return JSON.parse(raw) || null;
+    } catch (_) {
+      return null;
+    }
+  };
+  const st = read(status);
+  if (st && st.message) return st.message;
+  const last = read(lastSync);
+  if (!last) return "";
+  return last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error");
+}

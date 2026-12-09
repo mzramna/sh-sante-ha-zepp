@@ -99,3 +99,27 @@ msgstr "Ainda não há sensores de energia. Use Atualizar entidades no separador
 
 msgid "OnlyFavorites"
 msgstr "Apenas favoritos"
+
+msgid "ModeNone"
+msgstr "Off"
+
+msgid "ModeRest"
+msgstr "REST (one sensor at a time)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "HA mobile app"
+
+msgid "Zepp2hassUrl"
+msgstr "zepp2hass webhook URL"
+
+msgid "RegisterHA"
+msgstr "Register in Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registered in Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Not registered yet"

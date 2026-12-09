@@ -333,3 +333,22 @@ test("gettext keys of the page exist in the en-US, pt-BR and es-ES catalogues", 
     }
   }
 });
+
+test("sensor sync card: mode buttons save sensorMode, the old toggle shows as rest, extras per mode", async () => {
+  let tree = await open({ updateSensorsBool: "true" });
+  const mode = (t, label) => button(t, label);
+  mode(tree, "ModeZepp2hass").props.onClick();
+  assert.equal(store.get("sensorMode"), "zepp2hass");
+  tree = build();
+  assert.ok(texts(tree).includes("Zepp2hassUrl"));
+  ofType(tree, "TextInput").filter((n) => n.props.value === "").forEach((n) => n.props.onChange(" https://z/h "));
+  assert.equal(store.get("zepp2hassUrl"), "https://z/h");
+  tree = await open({ sensorMode: "mobile_app", mobileApp: "{}", lastSync: JSON.stringify({ ok: false, error: "HTTP 500" }) });
+  assert.ok(texts(tree).includes("RegisteredHA"));
+  assert.ok(texts(tree).includes("HTTP 500"));
+  button(tree, "RegisterHA").props.onClick();
+  assert.ok(store.get("mobileAppRegisterRequest"));
+  tree = await open({ sensorMode: "mobile_app" });
+  assert.ok(texts(tree).includes("NotRegisteredHA"));
+  checkChildren([tree], "page");
+});

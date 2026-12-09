@@ -9,9 +9,11 @@ import {
   filterEntities,
   paginate,
   areaRowsOf,
+  syncText,
   groupByEnergy,
   AREA_PAGE_SIZE,
 } from "./logic";
+import { sensorMode } from "../lib/mobile-app";
 
 const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"], ["areas", "AreasTab"], ["energy", "EnergyTab"]];
 
@@ -227,6 +229,9 @@ AppSettingsPage({
       ]),
     ]);
 
+    const sensorModeNow = sensorMode(props.settingsStorage.getItem("sensorMode"), props.settingsStorage.getItem("updateSensorsBool"));
+    const syncLine = syncText(props.settingsStorage.getItem("lastSync"), props.settingsStorage.getItem("status"));
+
     // 2. Access Card
     const accessCard = View({ style: cardStyle }, [
       Text({ style: sectionTitleStyle }, gettext('Access')),
@@ -283,13 +288,34 @@ AppSettingsPage({
           Text({ style: { fontSize: "14px", fontWeight: "600", color: theme.textPrimary } }, gettext('UpdateSensor')),
           Text({ style: hintStyle }, gettext('WorksBetter')),
         ]),
-        Toggle({
-          value: (props.settingsStorage.getItem("updateSensorsBool") === "true"),
-          onChange: (value) => {
-            props.settingsStorage.setItem("updateSensorsBool", String(value));
-          },
-        }),
+        View({ style: { display: "flex", flexDirection: "row", flexWrap: "wrap" } },
+          [["none", "ModeNone"], ["rest", "ModeRest"], ["zepp2hass", "ModeZepp2hass"], ["mobile_app", "ModeMobileApp"]].map(([id, label]) => Button({
+            label: gettext(label),
+            style: { ...pillBtnStyle(sensorModeNow === id ? theme.primaryBtn : theme.neutralBtn), marginRight: "6px", marginBottom: "6px" },
+            onClick: () => props.settingsStorage.setItem("sensorMode", id),
+          }))),
       ]),
+      ...(sensorModeNow === "zepp2hass"
+        ? [
+            Text({ style: labelStyle }, gettext('Zepp2hassUrl')),
+            TextInput({
+              value: props.settingsStorage.getItem("zepp2hassUrl") || "",
+              onChange: (raw) => props.settingsStorage.setItem("zepp2hassUrl", urlFromInput(raw)),
+              subStyle: textInputStyle,
+            }),
+          ]
+        : []),
+      ...(sensorModeNow === "mobile_app"
+        ? [
+            Button({
+              label: gettext('RegisterHA'),
+              style: { ...pillBtnStyle(theme.primaryBtn), height: "36px", lineHeight: "36px", marginTop: "12px" },
+              onClick: () => props.settingsStorage.setItem("mobileAppRegisterRequest", String(Date.now())),
+            }),
+            Text({ style: hintStyle }, gettext(props.settingsStorage.getItem("mobileApp") ? 'RegisteredHA' : 'NotRegisteredHA')),
+          ]
+        : []),
+      ...(syncLine ? [Text({ style: hintStyle }, syncLine)] : []),
     ]);
 
     // 3. Favorites Section (Quick-Access)
