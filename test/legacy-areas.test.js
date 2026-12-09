@@ -157,6 +157,16 @@ test("8 rows or fewer have no pagination controls", async () => {
   assert.equal(hm.findText("Next"), undefined);
 });
 
+test("exactly 8 rows (1 header + 7 entities) fit on one page with no controls", async () => {
+  const seven = Array.from({ length: 7 }, (_, i) => entity(`switch.e${i + 1}`, `E${i + 1}`, "off", "Kitchen"));
+  hm.respond({ GET_ENTITY_LIST: { result: seven } });
+  const page = await openLegacy(PAGE);
+  assert.ok(hm.texts().includes("E7"), "the 7th entity is drawn");
+  assert.equal(hm.findText(" / "), undefined, "no page counter");
+  assert.equal(hm.findText("Next"), undefined, "no Next");
+  page.onDestroy();
+});
+
 test("the page ends with a spacer of the top and bottom offset", async () => {
   hm.respond({ GET_ENTITY_LIST: { result: [entity("switch.a", "A", "off", "Kitchen")] } });
   await openLegacy(PAGE);
