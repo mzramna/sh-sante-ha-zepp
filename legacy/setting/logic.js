@@ -4,7 +4,7 @@ import { energyCategory } from "../lib/energy";
 export const PAGE_SIZE = 20;
 // Area rows on one page of the Areas tab (an area name and each of its entities is one row).
 export const AREA_PAGE_SIZE = 10;
-export const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation."];
+export const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation.", "climate.", "cover.", "fan.", "lock.", "vacuum.", "alarm_control_panel."];
 export const SENSORS = ["sensor.", "binary_sensor."];
 const DOMAINS = [...INTERACTIVE, ...SENSORS];
 
