@@ -5,6 +5,7 @@
 //   io.urls()            -> base URLs for the webhook, io.load()/save(reg)/clear() the stored registration
 import { SENSOR_DEFS, getPath } from "./zepp2hass.js";
 
+/** @param {string|undefined} mode @param {string|undefined} legacyToggle @returns {string} */
 // The mode in force: the new key wins; installs from before it keep the old on/off toggle as "rest".
 export function sensorMode(mode, legacyToggle) {
   return mode || (legacyToggle === "true" ? "rest" : "none");

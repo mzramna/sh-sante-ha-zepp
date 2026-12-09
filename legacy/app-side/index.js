@@ -291,6 +291,7 @@ const getSetting = (key) => settings.settingsStorage.getItem(key);
 const setJson = (key, value) => settings.settingsStorage.setItem(key, JSON.stringify(value));
 
 // POST JSON and parse the answer. An HTTP error carries .status so callers can tell it from a network error.
+/** @param {string} url @param {object} body @param {object} [headers] @returns {Promise<any>} */
 async function postJson(url, body, headers) {
   const res = await fetch({
     url,
@@ -317,6 +318,7 @@ const haBaseUrls = () =>
 const joinHaUrl = (base, path) => base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
 
 // Local address first, then external; an HTTP error means HA answered, so it is not retried.
+/** @param {string} path @param {object} body @returns {Promise<any>} */
 async function haPost(path, body) {
   const bases = haBaseUrls();
   if (!bases.length) throw new Error("Home Assistant address not set");
@@ -364,6 +366,7 @@ const currentSensorMode = () => sensorMode(getSetting("sensorMode"), getSetting(
 
 // Returns what the watch needs: {disabled}, {mode: "rest"} (it then posts one sensor at a time via
 // UPDATE_SENSORS) or {mode} once sent. A failure is saved in lastSync, without the token, and rethrown.
+/** @param {object} payload @returns {Promise<object>} */
 async function syncSensors(payload) {
   const mode = currentSensorMode();
   if (mode === "none") return { disabled: true };
@@ -380,6 +383,7 @@ async function syncSensors(payload) {
   return { mode };
 }
 
+/** @returns {Promise<object>} */
 async function registerMobileApp() {
   try {
     await mobileApp.register();

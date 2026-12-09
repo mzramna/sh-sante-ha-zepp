@@ -298,6 +298,8 @@ test("hmSensor readings become the modern payload and rest falls back to UPDATE_
   off.respond({ SYNC_SENSORS: { result: { disabled: true } } });
   await openLegacy("legacy/page/sensors_update/index.page.js");
   assert.ok(off.routes.some((r) => r.type === "gotoHome"));
+  assert.ok(off.cancelled.length >= 1);
+  assert.ok([...off.storage.values()].includes(false));
 
   const broken = installHm();
   globalThis.hmSensor = { id: new Proxy({}, { get: (_, k) => k }), createSensor: (id) => { if (id === "VIBRATE" || id === "TIME") return sensor; throw new Error("no sensor"); } };

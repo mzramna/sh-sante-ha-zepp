@@ -230,7 +230,7 @@ AppSettingsPage({
     ]);
 
     const sensorModeNow = sensorMode(props.settingsStorage.getItem("sensorMode"), props.settingsStorage.getItem("updateSensorsBool"));
-    const syncLineList = syncLines(props.settingsStorage.getItem("lastSync"), props.settingsStorage.getItem("status"), gettext);
+    const syncLineList = syncLines(props.settingsStorage.getItem("lastSync"), sensorModeNow === "mobile_app" && !props.settingsStorage.getItem("mobileApp") ? props.settingsStorage.getItem("status") : null, gettext) // "Registered" is already shown by the button row;
 
     // 2. Access Card
     const accessCard = View({ style: cardStyle }, [

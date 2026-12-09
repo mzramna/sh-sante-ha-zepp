@@ -116,6 +116,10 @@ export function groupByEnergy(entities) {
 }
 
 // Lines for the sensor sync card: the registration status and the last sync result, each when present.
+// @param {string|null} lastSync JSON of the last sync result
+// @param {string|null} status JSON of the registration status
+// @param {(k: string) => string} [tr]
+// @returns {string[]}
 // `tr` translates the known "Registered" status. Holds no secrets.
 export function syncLines(lastSync, status, tr = (k) => k) {
   const read = (raw) => {
