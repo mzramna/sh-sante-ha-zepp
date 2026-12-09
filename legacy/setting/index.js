@@ -262,7 +262,7 @@ AppSettingsPage({
       Text({ style: labelStyle }, gettext('SaaNotifyService')),
       TextInput({
         value: props.settingsStorage.getItem("saaNotifyService") || "",
-        onChange: (raw) => props.settingsStorage.setItem("saaNotifyService", String(raw || "").trim()),
+        onChange: (raw) => props.settingsStorage.setItem("saaNotifyService", String(raw || "").trim().replace(/^notify\./, "")),
         subStyle: textInputStyle,
       }),
       Text({ style: labelStyle }, gettext('SaaStatusEntity')),
