@@ -210,6 +210,15 @@ test("SYNC_SENSORS in mobile_app mode pushes update_sensor_states to the webhook
   assert.equal(saved("lastSync").ok, true);
 });
 
+test("410 from the webhook drops the registration and its Registered status together", async () => {
+  setup({ sensorMode: "mobile_app", mobileApp: REG, status: JSON.stringify({ ok: true, message: "Registered" }) });
+  const { replies } = await call({ method: "SYNC_SENSORS", payload: PAYLOAD }, [[HOOK, { status: 410, body: "" }]]);
+  assert.match(replies[0].data.error, /removed this watch/);
+  assert.equal(saved("mobileApp"), null);
+  assert.equal(saved("status").ok, false);
+  assert.equal(syncLines(JSON.stringify(saved("lastSync")), JSON.stringify(saved("status"))).includes("RegisteredHA"), false);
+});
+
 test("mobile_app without a registration saves the error in lastSync", async () => {
   setup({ sensorMode: "mobile_app" });
   const { replies } = await call({ method: "SYNC_SENSORS", payload: PAYLOAD });

@@ -346,7 +346,11 @@ const mobileApp = createMobileApp({
     }
   },
   save: (reg) => setJson("mobileApp", reg),
-  clear: () => settings.settingsStorage.removeItem("mobileApp"),
+  // A removed registration must not keep the "Registered" status on the settings page.
+  clear: () => {
+    settings.settingsStorage.removeItem("mobileApp");
+    setJson("status", { ok: false, message: "Home Assistant removed this watch: press Register in the settings again" });
+  },
 });
 
 async function sendZepp2hass(payload) {
