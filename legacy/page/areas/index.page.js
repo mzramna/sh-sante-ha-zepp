@@ -12,9 +12,11 @@ Page({
   state: {
     widgets: [],
     y: TOP_BOTTOM_OFFSET,
+    alive: false,
   },
   build() {
     logger.debug("areas page build invoked");
+    this.state.alive = true;
     if (hmBle.connectStatus() !== true) {
       this.drawTextMessage(t("No connection to\n the application"));
       return;
@@ -23,6 +25,7 @@ Page({
     messageBuilder
       .request({ method: "GET_ENTITY_LIST" })
       .then(({ result, error }) => {
+        if (!this.state.alive) return;
         if (error) {
           this.drawTextMessage(`${t("An error occurred")}:\n${error}`);
           return;
@@ -30,6 +33,7 @@ Page({
         this.render(result || []);
       })
       .catch((res) => {
+        if (!this.state.alive) return;
         this.drawTextMessage(t("An error occurred"));
         console.log(res);
       });
@@ -116,6 +120,10 @@ Page({
       group.entities.forEach((item) => this.createEntity(item));
       this.state.y += 10;
     });
+  },
+  onDestroy() {
+    this.state.alive = false;
+    this.clearWidgets();
   },
   drawTextMessage(message) {
     this.clearWidgets();

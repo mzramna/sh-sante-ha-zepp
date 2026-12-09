@@ -2,7 +2,7 @@
 // details for lights and media players, and the Areas entry on the home page.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { installHm, openLegacy } from "./helpers/legacy.js";
+import { flush, installHm, openLegacy } from "./helpers/legacy.js";
 
 const PAGE = "legacy/page/areas/index.page.js";
 
@@ -109,4 +109,27 @@ test("the home page has an Areas entry that opens the areas page", async () => {
   hm.click(open[1]);
   assert.deepEqual(hm.routes.at(-1), { type: "gotoPage", file: "page/areas/index.page" });
   page.onDestroy();
+});
+
+test("a reply that arrives after leaving the page draws nothing", async () => {
+  let answer;
+  hm.respond({ GET_ENTITY_LIST: () => new Promise((resolve) => (answer = resolve)) });
+  const page = await openLegacy(PAGE);
+  page.onDestroy();
+  const drawn = hm.widgets.length;
+  answer({ result: [entity("light.a", "Lamp", "on", "Kitchen")] });
+  await flush();
+  assert.equal(hm.widgets.length, drawn, "nothing is drawn on the next page");
+  assert.ok(!hm.texts().includes("Kitchen"));
+});
+
+test("a failure after leaving the page is not drawn either", async () => {
+  let fail;
+  hm.respond({ GET_ENTITY_LIST: () => new Promise((_, reject) => (fail = reject)) });
+  const page = await openLegacy(PAGE);
+  page.onDestroy();
+  const drawn = hm.widgets.length;
+  fail(new Error("late"));
+  await flush();
+  assert.equal(hm.widgets.length, drawn);
 });
