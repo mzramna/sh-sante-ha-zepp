@@ -257,6 +257,18 @@ const strings = {
       "zh-CN": "更新传感器\n到 Home Assistant",
       "ru-RU": "Обновление датчиков\nв Home Assistant",
       "ja-JP": "Home Assistant へのセンサーの更新中"
+  },
+  "Updated\nto Home Assistant": {
+      "en-US": "Updated\nto Home Assistant",
+      "es-ES": "Actualizado\nen Home Assistant",
+      "ca-ES": "Actualitzat\na Home Assistant",
+      "it-IT": "Aggiornato\na Home Assistant",
+      "fr-FR": "Mis à jour\nsur Home Assistant",
+      "pt-PT": "Atualizado\nno Home Assistant",
+      "pt-BR": "Atualizado\nno Home Assistant",
+      "zh-CN": "已更新\n到 Home Assistant",
+      "ru-RU": "Обновлено\nв Home Assistant",
+      "ja-JP": "Home Assistant に更新しました"
   }
 };
 

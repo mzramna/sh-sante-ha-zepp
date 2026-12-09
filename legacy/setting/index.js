@@ -9,7 +9,7 @@ import {
   filterEntities,
   paginate,
   areaRowsOf,
-  syncText,
+  syncLines,
   groupByEnergy,
   AREA_PAGE_SIZE,
 } from "./logic";
@@ -230,7 +230,7 @@ AppSettingsPage({
     ]);
 
     const sensorModeNow = sensorMode(props.settingsStorage.getItem("sensorMode"), props.settingsStorage.getItem("updateSensorsBool"));
-    const syncLine = syncText(props.settingsStorage.getItem("lastSync"), props.settingsStorage.getItem("status"));
+    const syncLineList = syncLines(props.settingsStorage.getItem("lastSync"), props.settingsStorage.getItem("status"), gettext);
 
     // 2. Access Card
     const accessCard = View({ style: cardStyle }, [
@@ -315,7 +315,7 @@ AppSettingsPage({
             Text({ style: hintStyle }, gettext(props.settingsStorage.getItem("mobileApp") ? 'RegisteredHA' : 'NotRegisteredHA')),
           ]
         : []),
-      ...(syncLine ? [Text({ style: hintStyle }, syncLine)] : []),
+      ...syncLineList.map((line) => Text({ style: hintStyle }, line)),
     ]);
 
     // 3. Favorites Section (Quick-Access)

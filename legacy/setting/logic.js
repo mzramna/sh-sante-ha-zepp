@@ -115,8 +115,9 @@ export function groupByEnergy(entities) {
   return groups;
 }
 
-// One line for the sensor sync card: the registration status, else the last sync result. Holds no secrets.
-export function syncText(lastSync, status) {
+// Lines for the sensor sync card: the registration status and the last sync result, each when present.
+// `tr` translates the known "Registered" status. Holds no secrets.
+export function syncLines(lastSync, status, tr = (k) => k) {
   const read = (raw) => {
     try {
       return JSON.parse(raw) || null;
@@ -125,8 +126,9 @@ export function syncText(lastSync, status) {
     }
   };
   const st = read(status);
-  if (st && st.message) return st.message;
   const last = read(lastSync);
-  if (!last) return "";
-  return last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error");
+  const lines = [];
+  if (st && st.message) lines.push(st.message === "Registered" ? tr("RegisteredHA") : st.message);
+  if (last) lines.push(last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error"));
+  return lines;
 }

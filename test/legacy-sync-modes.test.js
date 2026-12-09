@@ -9,7 +9,7 @@ import { installHm, openLegacy } from "./helpers/legacy.js";
 import { buildPayload, SENSOR_DEFS } from "../legacy/lib/zepp2hass.js";
 import { buildPayload as modernBuild } from "../shared/zepp2hass.js";
 import { createMobileApp, sensorMode } from "../legacy/lib/mobile-app.js";
-import { syncText } from "../legacy/setting/logic.js";
+import { syncLines } from "../legacy/setting/logic.js";
 
 const BASE = "https://ha.local";
 const HOOK = `${BASE}/api/webhook/wh1`;
@@ -31,13 +31,15 @@ test("sensorMode: the new key wins, the old toggle means rest", () => {
   assert.equal(sensorMode(null, null), "none");
 });
 
-test("syncText prefers the status message, then the last sync, never throws", () => {
-  assert.equal(syncText(null, JSON.stringify({ ok: true, message: "Registered" })), "Registered");
-  assert.equal(syncText(JSON.stringify({ ok: false, error: "HTTP 500" }), null), "HTTP 500");
-  assert.equal(syncText(JSON.stringify({ ok: false }), null), "Error");
-  assert.match(syncText(JSON.stringify({ ok: true, time: 0 }), "{}"), /^OK /);
-  assert.equal(syncText("bad", "bad"), "");
-  assert.equal(syncText(null, null), "");
+test("syncLines shows registration status and last sync together, never throws", () => {
+  const ok = JSON.stringify({ ok: true, message: "Registered" });
+  assert.deepEqual(syncLines(null, ok), ["RegisteredHA"]);
+  assert.deepEqual(syncLines(null, ok, (k) => "T:" + k), ["T:RegisteredHA"]);
+  assert.deepEqual(syncLines(JSON.stringify({ ok: false, error: "HTTP 500" }), ok), ["RegisteredHA", "HTTP 500"]);
+  assert.deepEqual(syncLines(JSON.stringify({ ok: false }), null), ["Error"]);
+  assert.match(syncLines(JSON.stringify({ ok: true, time: 0 }), "{}")[0], /^OK /);
+  assert.deepEqual(syncLines("bad", "bad"), []);
+  assert.deepEqual(syncLines(null, JSON.stringify({ ok: false, message: "boom" })), ["boom"]);
 });
 
 function fakeIo(over = {}) {
@@ -265,12 +267,14 @@ test("hmSensor readings become the modern payload and rest falls back to UPDATE_
     getTotalTime: () => 400, getSleepStageData: () => [], getSleepHrData: () => [],
   };
   globalThis.hmSensor = { id: new Proxy({}, { get: (_, k) => k }), createSensor: () => sensor };
+  globalThis.hmSetting = { getDeviceInfo: () => ({ deviceName: "Test Watch", deviceSource: 7, width: 1, height: 2 }), getUserData: () => ({ nickName: "Tester", age: 30, height: 180, weight: 70, gender: 1 }) };
   hm.respond({
     SYNC_SENSORS: ({ payload }) => ({ result: { mode: "zepp2hass" }, payload }),
   });
   await openLegacy("legacy/page/sensors_update/index.page.js");
   const sent = hm.requests.find((r) => r.method === "SYNC_SENSORS").payload;
   assert.deepEqual([sent.battery.current, sent.steps, sent.heart_rate.summary.maximum.hr_value, sent.sleep.info.deepTime, sent.pai.week, sent.is_wearing, sent.user.nickName, sent.device.deviceName], [5, { current: 5, target: 10 }, 120, 30, 40, undefined, "Tester", "Test Watch"]);
+  assert.deepEqual([sent.user.age, sent.user.height, sent.user.weight, sent.user.gender, sent.device.deviceSource], [30, 180, 70, 1, 7]);
   assert.ok(hm.routes.some((r) => r.type === "gotoHome"));
   assert.equal(hm.requests.some((r) => r.method === "UPDATE_SENSORS"), false);
 
@@ -284,7 +288,13 @@ test("hmSensor readings become the modern payload and rest falls back to UPDATE_
   globalThis.hmSensor = { id: new Proxy({}, { get: (_, k) => k }), createSensor: () => sensor };
   off.respond({ SYNC_SENSORS: { result: { disabled: true } } });
   await openLegacy("legacy/page/sensors_update/index.page.js");
-  assert.equal(off.routes.length, 0);
+  assert.ok(off.routes.some((r) => r.type === "gotoHome"));
+
+  const broken = installHm();
+  globalThis.hmSensor = { id: new Proxy({}, { get: (_, k) => k }), createSensor: (id) => { if (id === "VIBRATE" || id === "TIME") return sensor; throw new Error("no sensor"); } };
+  broken.respond({ SYNC_SENSORS: { result: { mode: "zepp2hass" } } });
+  await openLegacy("legacy/page/sensors_update/index.page.js");
+  assert.equal(broken.requests.filter((r) => r.method === "SYNC_SENSORS").length, 1);
 
   const bad = installHm();
   globalThis.hmSensor = { id: new Proxy({}, { get: (_, k) => k }), createSensor: () => sensor };
