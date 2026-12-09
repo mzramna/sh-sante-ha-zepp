@@ -5,4 +5,4 @@ Arquivos: legacy/lib/sleep.js, legacy/page/sleep/index.page.js, legacy/app-side/
 Critérios de aceite: mesmas chaves (saaNotifyService/saaStatusEntity) e mesmo comando do moderno; entrada na home só se configurado; CALL_SERVICE com o mesmo contrato de feat/legacy-domain-pages; testes verdes.
 Fora de escopo: flag de feature no legacy; snooze/dismiss e ponte de movimento/FC (nem o modern tem).
 Nota de merge: CALL_SERVICE também é criado em feat/legacy-domain-pages; no rebase, manter uma única implementação.
-Estado: [x] CALL_SERVICE/GET_CONFIG [x] tela [x] config [x] home/app.json/parity [ ] testes (rodar após npm ci) [ ] apagar este arquivo
+Estado: [x] CALL_SERVICE/GET_CONFIG [x] tela [x] config [x] home/app.json/parity [x] testes [ ] apagar este arquivo

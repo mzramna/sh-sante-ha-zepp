@@ -87,12 +87,25 @@ test("destroying the page stops its timers and ignores late answers", async () =
   assert.equal(hm.widgets.length, 0);
 });
 
+test("leaving during the command does not redraw or leave timers", async () => {
+  answer(CFG);
+  const page = await openLegacy(PAGE);
+  hm.click(button("Start tracking"));
+  page.onDestroy();
+  await flush();
+  assert.equal(hm.widgets.length, 0);
+  assert.equal(hm.timers.size, 0);
+});
+
 test("home shows the Sleep entry only when the service is configured", async () => {
   const home = "legacy/page/home/index.page.js";
   const base = { GET_UPDATE_SENSORS_STATE: { result: false }, GET_ENTITY_LIST: { result: [] } };
   hm.respond({ ...base, GET_CONFIG: { result: CFG } });
   let page = await openLegacy(home);
   assert.ok(hm.texts().includes("Sleep"));
+  const open = hm.widgets.filter((w) => w.type === "BUTTON" && w.props.text === "Open");
+  open.forEach((b) => hm.click(b));
+  assert.ok(hm.routes.some((r) => r.type === "gotoPage" && r.file === "page/sleep/index.page"));
   page.onDestroy();
 
   hm = installHm();
