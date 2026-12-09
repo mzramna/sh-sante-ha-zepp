@@ -101,25 +101,25 @@ msgid "NoEnergySensors"
 msgstr "Aún no hay sensores de energía. Usa Actualizar entidades en la pestaña Acceso."
 
 msgid "ModeNone"
-msgstr "Off"
+msgstr "Desactivado"
 
 msgid "ModeRest"
-msgstr "REST (one sensor at a time)"
+msgstr "REST (un sensor a la vez)"
 
 msgid "ModeZepp2hass"
 msgstr "zepp2hass"
 
 msgid "ModeMobileApp"
-msgstr "HA mobile app"
+msgstr "App móvil de HA"
 
 msgid "Zepp2hassUrl"
-msgstr "zepp2hass webhook URL"
+msgstr "URL del webhook de zepp2hass"
 
 msgid "RegisterHA"
-msgstr "Register in Home Assistant"
+msgstr "Registrar en Home Assistant"
 
 msgid "RegisteredHA"
-msgstr "Registered in Home Assistant"
+msgstr "Registrado en Home Assistant"
 
 msgid "NotRegisteredHA"
-msgstr "Not registered yet"
+msgstr "Aún no registrado"

@@ -100,25 +100,25 @@ msgid "OnlyFavorites"
 msgstr "お気に入りのみ"
 
 msgid "ModeNone"
-msgstr "Off"
+msgstr "オフ"
 
 msgid "ModeRest"
-msgstr "REST (one sensor at a time)"
+msgstr "REST（センサーを1つずつ）"
 
 msgid "ModeZepp2hass"
 msgstr "zepp2hass"
 
 msgid "ModeMobileApp"
-msgstr "HA mobile app"
+msgstr "HAモバイルアプリ"
 
 msgid "Zepp2hassUrl"
-msgstr "zepp2hass webhook URL"
+msgstr "zepp2hass Webhook URL"
 
 msgid "RegisterHA"
-msgstr "Register in Home Assistant"
+msgstr "Home Assistantに登録"
 
 msgid "RegisteredHA"
-msgstr "Registered in Home Assistant"
+msgstr "Home Assistantに登録済み"
 
 msgid "NotRegisteredHA"
-msgstr "Not registered yet"
+msgstr "未登録"

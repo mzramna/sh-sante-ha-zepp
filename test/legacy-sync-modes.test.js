@@ -297,3 +297,12 @@ test("hmSensor readings become the modern payload and rest falls back to UPDATE_
   await openLegacy("legacy/page/sensors_update/index.page.js");
   assert.equal(thrown.routes.length, 0);
 });
+
+test("non-JSON 200 answers and a corrupt mobileApp setting are handled", async () => {
+  setup({ sensorMode: "zepp2hass", zepp2hassUrl: "https://z/h" });
+  let r = await call({ method: "SYNC_SENSORS", payload: PAYLOAD }, [["https://z/h", { status: 200, body: "<html>" }]]);
+  assert.match(r.replies[0].data.error, /Unexpected response/);
+  setup({ sensorMode: "mobile_app", mobileApp: "{not json" });
+  r = await call({ method: "SYNC_SENSORS", payload: PAYLOAD });
+  assert.ok(r.replies[0].data.error);
+});

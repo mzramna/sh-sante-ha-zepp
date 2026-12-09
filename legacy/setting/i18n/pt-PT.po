@@ -101,25 +101,25 @@ msgid "OnlyFavorites"
 msgstr "Apenas favoritos"
 
 msgid "ModeNone"
-msgstr "Off"
+msgstr "Desligado"
 
 msgid "ModeRest"
-msgstr "REST (one sensor at a time)"
+msgstr "REST (um sensor de cada vez)"
 
 msgid "ModeZepp2hass"
 msgstr "zepp2hass"
 
 msgid "ModeMobileApp"
-msgstr "HA mobile app"
+msgstr "App móvel do HA"
 
 msgid "Zepp2hassUrl"
-msgstr "zepp2hass webhook URL"
+msgstr "URL do webhook zepp2hass"
 
 msgid "RegisterHA"
-msgstr "Register in Home Assistant"
+msgstr "Registar no Home Assistant"
 
 msgid "RegisteredHA"
-msgstr "Registered in Home Assistant"
+msgstr "Registado no Home Assistant"
 
 msgid "NotRegisteredHA"
-msgstr "Not registered yet"
+msgstr "Ainda não registado"
