@@ -15,6 +15,7 @@ Page({
     this.state.alive = true;
     this.state.busy = false;
     this.state.armed = false;
+    this.state.status = "";
     this.drawMessage(t("Loading..."));
     this.load();
   },

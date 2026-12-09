@@ -141,3 +141,16 @@ test("confirming stop redraws the prompt before the command answers", async () =
   assert.equal(button("Tap again to confirm"), undefined);
   await flush();
 });
+
+test("reopening after leaving mid-command works again", async () => {
+  answer(CFG);
+  const page = await openLegacy(PAGE);
+  hm.click(button("Start tracking"));
+  await flush();
+  page.onDestroy();
+  page.build();
+  await flush();
+  hm.click(button("Start tracking"));
+  await flush();
+  assert.equal(sent("CALL_SERVICE").length, 2);
+});

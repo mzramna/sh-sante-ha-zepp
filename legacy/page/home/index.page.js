@@ -85,14 +85,15 @@ Page({
           .request({ method: "GET_CONFIG" })
           .then((cfg) => {
             const enabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
-            if (enabled && this.state.rendered && !this.state.sleepEnabled) {
-              this.state.sleepEnabled = true;
+            if (this.state.rendered && enabled !== !!this.state.sleepEnabled) {
+              this.state.sleepEnabled = enabled;
               this.createAndUpdateList();
             }
           })
           .catch(() => {});
       })
       .catch((res) => {
+        if (this.state.destroyed) return;
         this.drawError();
         console.log(res);
       });
