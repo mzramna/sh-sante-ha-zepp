@@ -356,3 +356,19 @@ test("gettext keys of the page exist in the en-US, pt-BR and es-ES catalogues", 
     }
   }
 });
+
+test("invalid Sleep as Android status entity is not saved and shows the error", async () => {
+  let tree = await open({ settingsActiveTab: "access", saaStatusEntity: "sensor.keep" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaStatusEntity");
+  const input = () => nodes(tree).slice(idx).find((n) => n.type === "TextInput");
+  input().props.onChange("Sensor Bad!");
+  assert.equal(store.get("saaStatusEntity"), "sensor.keep");
+  assert.equal(store.get("saaStatusError"), "SaaStatusInvalid");
+  tree = await open({ settingsActiveTab: "access", saaStatusError: "SaaStatusInvalid" });
+  assert.ok(texts(tree).includes("SaaStatusInvalid"));
+  input().props.onChange("");
+  assert.equal(store.get("saaStatusEntity"), "");
+  assert.equal(store.get("saaStatusError"), "");
+  input().props.onChange(" sensor.sleep_as_android ");
+  assert.equal(store.get("saaStatusEntity"), "sensor.sleep_as_android");
+});

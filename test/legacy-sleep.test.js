@@ -131,3 +131,13 @@ test("home shows the Sleep entry only when the service is configured", async () 
   assert.equal(hm.texts().includes("Sleep"), false);
   page.onDestroy();
 });
+
+test("confirming stop redraws the prompt before the command answers", async () => {
+  answer({ saaNotifyService: "svc", saaStatusEntity: "" });
+  await openLegacy(PAGE);
+  hm.click(button("Stop tracking"));
+  hm.click(button("Tap again to confirm"));
+  assert.ok(button("Stop tracking"), "prompt back to Stop while the command is in flight");
+  assert.equal(button("Tap again to confirm"), undefined);
+  await flush();
+});

@@ -276,9 +276,17 @@ AppSettingsPage({
       Text({ style: labelStyle }, gettext('SaaStatusEntity')),
       TextInput({
         value: props.settingsStorage.getItem("saaStatusEntity") || "",
-        onChange: (raw) => props.settingsStorage.setItem("saaStatusEntity", String(raw || "").trim()),
+        onChange: (raw) => {
+          const entity = String(raw || "").trim();
+          const ok = /^([a-z_]+\.[a-z0-9_]+)?$/.test(entity);
+          if (ok) props.settingsStorage.setItem("saaStatusEntity", entity);
+          props.settingsStorage.setItem("saaStatusError", ok ? "" : gettext('SaaStatusInvalid'));
+        },
         subStyle: textInputStyle,
       }),
+      ...(props.settingsStorage.getItem("saaStatusError")
+        ? [Text({ style: { ...hintStyle, color: "#d32f2f" } }, props.settingsStorage.getItem("saaStatusError"))]
+        : []),
 
       // The phone side listens to this key and rebuilds entityList from Home Assistant.
       Button({

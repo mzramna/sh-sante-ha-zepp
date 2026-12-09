@@ -6,7 +6,10 @@ import { API_LEVEL, VERSION } from "../../config/build";
 extendLocale({
   energy: { "en-US": "Energy", "pt-BR": "Energia", "es-ES": "Energía" },
   Open: { "en-US": "Open", "pt-BR": "Abrir", "es-ES": "Abrir" },
-  Sleep: { "en-US": "Sleep", "pt-BR": "Sono", "es-ES": "Sueño" },
+  Sleep: {
+    "en-US": "Sleep", "pt-BR": "Sono", "es-ES": "Sueño", "ca-ES": "Son", "it-IT": "Sonno", "fr-FR": "Sommeil",
+    "pt-PT": "Sono", "zh-CN": "睡眠", "ru-RU": "Сон", "ja-JP": "睡眠",
+  },
 });
 
 const {
@@ -68,6 +71,7 @@ Page({
     messageBuilder
       .request({ method: "GET_ENTITY_LIST" })
       .then(({ result, error }) => {
+        if (this.state.destroyed) return;
         if (error) {
           this.drawError(error);
           return;
@@ -534,6 +538,9 @@ Page({
   },
 
   onDestroy() {
+    // Late replies (GET_ENTITY_LIST / GET_CONFIG) must not redraw a destroyed page.
+    this.state.destroyed = true;
+    this.state.rendered = false;
     hmUI.setStatusBarVisible(false);
     messageBuilder.off("call", this.onAppMessage);
     logger.debug("page onDestroy invoked");

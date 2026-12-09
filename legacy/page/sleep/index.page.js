@@ -92,6 +92,7 @@ Page({
     }
     this.stopTimer("timer");
     s.armed = false;
+    this.render();
     this.act(SAA_ACTIONS.STOP);
   },
   stopTimer(name) {
