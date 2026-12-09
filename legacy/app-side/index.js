@@ -92,6 +92,8 @@ async function getEnabledEntities() {
         state,
         type: actualEntity.entity_id.split(".")[0],
         favorite: !!(item.favorite || favList.includes(item.key)),
+        area_id: item.area_id || "",
+        area_name: item.area_name || "",
       };
     })
     .filter((item) => item);
