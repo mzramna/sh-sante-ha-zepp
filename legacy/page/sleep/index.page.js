@@ -53,6 +53,7 @@ Page({
         service: this.state.config.saaNotifyService,
         data: saaCommand(action),
       });
+      if (!this.state.alive) return;
       this.state.status = t("Done");
       this.render();
       await new Promise((resolve) => {
