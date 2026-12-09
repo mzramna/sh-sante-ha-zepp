@@ -175,10 +175,7 @@ Page({
   createAndUpdateList() {
     this.clearWidgets();
     const rows = this.state.rows;
-    const totalPages = Math.ceil(rows.length / PAGE_SIZE) || 1;
-    if (this.state.currentPage >= totalPages) {
-      this.state.currentPage = Math.max(0, totalPages - 1);
-    }
+    const totalPages = Math.ceil(rows.length / PAGE_SIZE);
     const start = this.state.currentPage * PAGE_SIZE;
     rows.slice(start, start + PAGE_SIZE).forEach((row) => {
       if (row.kind === "area") {
