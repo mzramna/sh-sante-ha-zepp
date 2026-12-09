@@ -57,10 +57,12 @@ Page({
       this.state.status = t("Done");
       this.render();
       await new Promise((resolve) => {
-        this.state.wait = timer.createTimer(REFRESH_MS, REFRESH_MS, () => {
-          this.stopTimer("wait");
+        const id = timer.createTimer(REFRESH_MS, REFRESH_MS, () => {
+          timer.stopTimer(id);
+          if (this.state.wait === id) this.state.wait = null;
           resolve();
         });
+        this.state.wait = id;
       });
       if (this.state.alive) await this.loadStatus();
     } catch (e) {

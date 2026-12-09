@@ -97,6 +97,18 @@ test("leaving during the command does not redraw or leave timers", async () => {
   assert.equal(hm.timers.size, 0);
 });
 
+test("two quick commands leave no timer alive after destroy", async () => {
+  answer(CFG);
+  const page = await openLegacy(PAGE);
+  hm.click(button("Start tracking"));
+  hm.click(button("Start tracking"));
+  await flush();
+  hm.tickTimers();
+  await flush();
+  page.onDestroy();
+  assert.equal(hm.timers.size, 0);
+});
+
 test("home shows the Sleep entry only when the service is configured", async () => {
   const home = "legacy/page/home/index.page.js";
   const base = { GET_UPDATE_SENSORS_STATE: { result: false }, GET_ENTITY_LIST: { result: [] } };
