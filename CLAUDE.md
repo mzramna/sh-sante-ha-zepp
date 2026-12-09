@@ -18,7 +18,7 @@ Leia também `docs/agentic/status.md` (estado do projeto), o `HANDOFF.md` da bra
   - **Planejamento** (dividir features, desenhar a solução, revisar antes do PR): **Opus**.
   - **Leitura de dados, pesquisa e implementação leve** (docs, ajustes pequenos, i18n, testes simples): **Haiku**.
   - **Implementação complexa** (lógica nova, telas, porte para `legacy/`, protocolo): **Sonnet**.
-- Features independentes podem rodar em paralelo, cada uma no seu worktree.
+- **Um workflow por branch**: cada branch é tocada por um workflow de múltiplos subagentes próprio (implementar → code review Opus em loop com correções → remover `HANDOFF.md` → push → PR). Branches/worktrees são **independentes até o merge**: nenhuma é criada a partir de outra branch de feature nem espera por ela; quando duas precisam da mesma peça (ex.: um método do app-side), ambas implementam com o **mesmo contrato** e o conflito é resolvido no rebase/merge.
 
 ## Estrutura
 | Caminho | Papel |
