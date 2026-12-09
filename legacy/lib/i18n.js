@@ -294,17 +294,29 @@ const strings = {
       "ru-RU": "Закрыть",
       "ja-JP": "閉じる"
   },
-  "power": {
-      "en-US": "Power",
+  "Turn on": {
+      "en-US": "Turn on",
       "pt-BR": "Ligar",
       "es-ES": "Encender",
       "ca-ES": "Encén",
       "it-IT": "Accendi",
-      "fr-FR": "Marche",
+      "fr-FR": "Allumer",
       "pt-PT": "Ligar",
-      "zh-CN": "电源",
-      "ru-RU": "Питание",
-      "ja-JP": "電源"
+      "zh-CN": "打开",
+      "ru-RU": "Включить",
+      "ja-JP": "オンにする"
+  },
+  "Turn off": {
+      "en-US": "Turn off",
+      "pt-BR": "Desligar",
+      "es-ES": "Apagar",
+      "ca-ES": "Apaga",
+      "it-IT": "Spegni",
+      "fr-FR": "Éteindre",
+      "pt-PT": "Desligar",
+      "zh-CN": "关闭",
+      "ru-RU": "Выключить",
+      "ja-JP": "オフにする"
   },
   "oscillate": {
       "en-US": "Oscillate",

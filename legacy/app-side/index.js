@@ -386,13 +386,13 @@ AppSideService({
       }
       if (payload.method === "CALL_SERVICE") {
         // Only the control domains, and plain service names: the path comes from the watch.
-        if (!(payload.domain in CONTROL_ATTRIBUTES) || !/^[a-z_]+$/.test(payload.service)) {
+        if (!Object.prototype.hasOwnProperty.call(CONTROL_ATTRIBUTES, payload.domain) || !/^[a-z_]+$/.test(payload.service)) {
           ctx.response({ data: { error: "Invalid service" } });
           return;
         }
         await request(`/api/services/${payload.domain}/${payload.service}`, {
           method: "POST",
-          body: JSON.stringify({ entity_id: payload.entity_id, ...payload.data }),
+          body: JSON.stringify({ ...payload.data, ...(payload.entity_id ? { entity_id: payload.entity_id } : {}) }),
         });
         ctx.response({ data: { result: [] } });
       }

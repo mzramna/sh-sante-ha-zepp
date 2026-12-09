@@ -217,6 +217,19 @@ test("CALL_SERVICE refuses other domains and odd service names without calling H
   }
 });
 
+test("CALL_SERVICE rejects inherited domain names and data.entity_id cannot retarget", async () => {
+  const bad = await call({ method: "CALL_SERVICE", domain: "constructor", service: "lock", entity_id: "lock.a" });
+  assert.equal(bad.calls.length, 0);
+  assert.deepEqual(bad.replies, [{ data: { error: "Invalid service" } }]);
+  const { calls } = await call(
+    { method: "CALL_SERVICE", domain: "lock", service: "lock", entity_id: "lock.door", data: { entity_id: "lock.other", code: "1" } },
+    [[`${BASE}/api/services/lock/lock`, json([])]],
+  );
+  assert.deepEqual(JSON.parse(calls[0].body), { entity_id: "lock.door", code: "1" });
+  const none = await call({ method: "CALL_SERVICE", domain: "lock", service: "lock", data: { code: "1" } }, [[`${BASE}/api/services/lock/lock`, json([])]]);
+  assert.deepEqual(JSON.parse(none.calls[0].body), { code: "1" });
+});
+
 test("CALL_SERVICE HTTP failure gets one error reply", async () => {
   const { replies } = await call(
     { method: "CALL_SERVICE", domain: "lock", service: "lock", entity_id: "lock.door" },

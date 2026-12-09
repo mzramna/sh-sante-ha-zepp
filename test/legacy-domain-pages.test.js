@@ -81,7 +81,7 @@ test("cover: buttons follow supported_features, position steps by 10", async () 
 
 test("fan: power toggles, oscillate flips, speed steps", async () => {
   const page = await open("fan", entity("fan.vent", "on", { percentage: 50, percentage_step: 25, oscillating: false }));
-  hm.click(btn("Power"));
+  hm.click(btn("Turn off"));
   hm.click(btn("Oscillate"));
   hm.click(btn("+"));
   hm.tickTimers();
@@ -91,7 +91,7 @@ test("fan: power toggles, oscillate flips, speed steps", async () => {
   ]);
   close(page);
   const plain = await open("fan", entity("fan.simple", "off"));
-  assert.ok(btn("Power") && !btn("Oscillate") && !btn("+"));
+  assert.ok(btn("Turn on") && !btn("Turn off") && !btn("Oscillate") && !btn("+"));
   plain.onDestroy();
 });
 
@@ -184,6 +184,16 @@ test("a debounced change still waiting is sent on destroy", async () => {
   page.onDestroy();
   await flush();
   assert.equal(sent().at(-1).service, "set_percentage");
+});
+
+test("a fired debounce leaves no timer id behind", async () => {
+  const page = await open("fan", entity("fan.vent", "on", { percentage: 50 }));
+  hm.click(btn("+"));
+  assert.equal(Object.keys(page.state.debounce).length, 1);
+  hm.tickTimers();
+  await flush();
+  assert.deepEqual(page.state.debounce, {});
+  page.onDestroy();
 });
 
 test("after an action the entity is reloaded", async () => {

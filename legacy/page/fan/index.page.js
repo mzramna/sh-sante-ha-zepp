@@ -8,7 +8,7 @@ Page(
         this.title(item.title);
 
         const buttons = [
-            { text: t("power"), color: item.state === "on" ? ACCENT : 0x333333, onClick: () => this.act("toggle") },
+            { text: t(item.state === "on" ? "Turn off" : "Turn on"), color: item.state === "on" ? ACCENT : 0x333333, onClick: () => this.act("toggle") },
         ];
         if (a.oscillating !== undefined) {
             buttons.push({
