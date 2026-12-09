@@ -210,7 +210,7 @@ test("CALL_SERVICE posts the service with the entity and its data", async () => 
 });
 
 test("CALL_SERVICE refuses other domains and odd service names without calling HA", async () => {
-  for (const bad of [{ domain: "light", service: "turn_on" }, { domain: "cover", service: "../x" }]) {
+  for (const bad of [{ domain: "light", service: "turn_on" }, { domain: "cover", service: "../x" }, { domain: "cover" }]) {
     const { replies, calls } = await call({ method: "CALL_SERVICE", entity_id: "cover.a", ...bad });
     assert.equal(calls.length, 0);
     assert.deepEqual(replies, [{ data: { error: "Invalid service" } }]);

@@ -1,5 +1,7 @@
 {
   "loading": { "en-US": "Loading...", "pt-BR": "Carregando...", "es-ES": "Cargando..." },
+  "turn_on": { "en-US": "Turn on", "pt-BR": "Ligar", "es-ES": "Encender" },
+  "turn_off": { "en-US": "Turn off", "pt-BR": "Desligar", "es-ES": "Apagar" },
   "state_on": { "en-US": "On", "pt-BR": "Ligado", "es-ES": "Encendido" },
   "state_off": { "en-US": "Off", "pt-BR": "Desligado", "es-ES": "Apagado" },
   "state_unavailable": { "en-US": "Unavailable", "pt-BR": "Indisponível", "es-ES": "No disponible" },

@@ -322,6 +322,12 @@ msgstr "Agua"
 msgid "tap_again_to_confirm"
 msgstr "Toque otra vez"
 
+msgid "turn_off"
+msgstr "Apagar"
+
+msgid "turn_on"
+msgstr "Encender"
+
 msgid "unlock_action"
 msgstr "Desbloquear"
 

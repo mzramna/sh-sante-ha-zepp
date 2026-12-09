@@ -386,7 +386,7 @@ AppSideService({
       }
       if (payload.method === "CALL_SERVICE") {
         // Only the control domains, and plain service names: the path comes from the watch.
-        if (!Object.prototype.hasOwnProperty.call(CONTROL_ATTRIBUTES, payload.domain) || !/^[a-z_]+$/.test(payload.service)) {
+        if (!Object.prototype.hasOwnProperty.call(CONTROL_ATTRIBUTES, payload.domain) || typeof payload.service !== "string" || !/^[a-z_]+$/.test(payload.service)) {
           ctx.response({ data: { error: "Invalid service" } });
           return;
         }
