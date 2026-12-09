@@ -15,7 +15,7 @@ const BASE = "https://ha.local";
 const HOOK = `${BASE}/api/webhook/wh1`;
 const body = (call) => JSON.parse(call.body);
 const REG = JSON.stringify({ device_id: "d", webhook_id: "wh1" });
-const PAYLOAD = { record_time: "2026-01-01T00:00:00.000Z", battery: { current: 80, is_charging: true }, steps: { current: 1200 }, is_wearing: 0 };
+const PAYLOAD = { record_time: "2026-01-01T00:00:00.000Z", battery: { current: 80, is_charging: true }, steps: { current: 1200 }, is_wearing: 0, blood_oxygen: { few_hours: [{ spo2: 96 }] } };
 
 test("legacy/lib/zepp2hass.js is the shared module, only the header differs", () => {
   const strip = (s) => s.replace(/^\/\/ Copied from[^\n]*\n/, "");
@@ -40,6 +40,10 @@ test("syncLines shows registration status and last sync together, never throws",
   assert.match(syncLines(JSON.stringify({ ok: true, time: 0 }), "{}")[0], /^OK /);
   assert.deepEqual(syncLines("bad", "bad"), []);
   assert.deepEqual(syncLines(null, JSON.stringify({ ok: false, message: "boom" })), ["boom"]);
+  // Registration saved, but a sensor step failed: the error shows; a clean "Registered" stays on the button row.
+  const failed = JSON.stringify({ ok: false, message: "register_sensor failed" });
+  assert.deepEqual(syncLines(null, failed, undefined, true), ["register_sensor failed"]);
+  assert.deepEqual(syncLines(null, ok, undefined, true), []);
 });
 
 function fakeIo(over = {}) {
@@ -110,7 +114,8 @@ test("mobile-app updateSensors sends resolved values and re-registers not_regist
   });
   await createMobileApp(io).updateSensors(PAYLOAD);
   const first = io.posts[0][1];
-  assert.deepEqual(first.data.map((s) => s.unique_id).sort(), ["battery", "is_charging", "is_wearing", "record_time", "steps"]);
+  assert.deepEqual(first.data.map((s) => s.unique_id).sort(), ["battery", "blood_oxygen", "is_charging", "is_wearing", "record_time", "steps"]);
+  assert.equal(first.data.find((s) => s.unique_id === "blood_oxygen").state, 96);
   assert.equal(first.data.find((s) => s.unique_id === "is_wearing").state, false);
   assert.equal(io.posts[1][1].type, "register_sensor");
   assert.deepEqual(io.posts[2][1].data.map((s) => s.unique_id), ["steps"]);

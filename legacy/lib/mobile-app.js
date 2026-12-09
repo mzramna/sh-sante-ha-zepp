@@ -14,6 +14,7 @@ export function sensorMode(mode, legacyToggle) {
 const join = (base, path) => base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
 const newDeviceId = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
 
+/** @param {any} def a SENSOR_DEFS entry @returns {object} the register_sensor body */
 function sensorRegistration(def) {
   const data = {
     unique_id: def.unique_id,
@@ -36,6 +37,7 @@ function sensorRegistration(def) {
 /** @param {{post: Function, ha: Function, urls: () => string[], load: () => any, save: (reg: any) => void, clear: () => void}} io */
 export function createMobileApp(io) {
   // Webhooks need no token. Network errors try the next URL; an HTTP error is final.
+  /** @param {string} type webhook message type @param {any} data @returns {Promise<any>} */
   async function webhook(type, data) {
     const reg = io.load();
     if (!reg || !reg.webhook_id) throw new Error("Not registered: press Register in the settings");
@@ -62,6 +64,7 @@ export function createMobileApp(io) {
     throw new Error("Connection error: " + ((lastError && lastError.message) || lastError));
   }
 
+  /** @returns {Promise<void>} */
   async function register() {
     const deviceId = (io.load() || {}).device_id || newDeviceId();
     const reg = await io.ha("/api/mobile_app/registrations", {
@@ -90,6 +93,7 @@ export function createMobileApp(io) {
 
   // Same rules as the modern build: only values a SENSOR_DEFS path resolves to; sensors HA reports
   // as not_registered are registered and sent again.
+  /** @param {object} payload a buildPayload result @returns {Promise<any>} the update_sensor_states answer */
   async function updateSensors(payload) {
     const states = [];
     for (const def of SENSOR_DEFS) {

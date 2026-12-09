@@ -355,6 +355,7 @@ const mobileApp = createMobileApp({
   },
 });
 
+/** @param {object} payload @returns {Promise<void>} */
 async function sendZepp2hass(payload) {
   const url = (getSetting("zepp2hassUrl") || "").trim();
   if (!url) throw new Error("zepp2hass webhook URL not set");
@@ -383,7 +384,7 @@ async function syncSensors(payload) {
   return { mode };
 }
 
-/** @returns {Promise<object>} */
+/** @returns {Promise<void>} */
 async function registerMobileApp() {
   try {
     await mobileApp.register();

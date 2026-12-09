@@ -230,7 +230,10 @@ AppSettingsPage({
     ]);
 
     const sensorModeNow = sensorMode(props.settingsStorage.getItem("sensorMode"), props.settingsStorage.getItem("updateSensorsBool"));
-    const syncLineList = syncLines(props.settingsStorage.getItem("lastSync"), sensorModeNow === "mobile_app" && !props.settingsStorage.getItem("mobileApp") ? props.settingsStorage.getItem("status") : null, gettext) // "Registered" is already shown by the button row;
+    // The status is shown in mobile_app mode only; syncLines hides "Registered" while the registration is saved.
+    const statusRaw = sensorModeNow === "mobile_app" ? props.settingsStorage.getItem("status") : null;
+    const registered = !!props.settingsStorage.getItem("mobileApp");
+    const syncLineList = syncLines(props.settingsStorage.getItem("lastSync"), statusRaw, gettext, registered);
 
     // 2. Access Card
     const accessCard = View({ style: cardStyle }, [

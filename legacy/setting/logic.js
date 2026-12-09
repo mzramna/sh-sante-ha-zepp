@@ -115,13 +115,16 @@ export function groupByEnergy(entities) {
   return groups;
 }
 
-// Lines for the sensor sync card: the registration status and the last sync result, each when present.
-// @param {string|null} lastSync JSON of the last sync result
-// @param {string|null} status JSON of the registration status
-// @param {(k: string) => string} [tr]
-// @returns {string[]}
-// `tr` translates the known "Registered" status. Holds no secrets.
-export function syncLines(lastSync, status, tr = (k) => k) {
+/**
+ * Lines for the sensor sync card: the registration status and the last sync result, each when present.
+ * `tr` translates the known "Registered" status. Holds no secrets.
+ * @param {string|null} lastSync JSON of the last sync result
+ * @param {string|null} status JSON of the registration status
+ * @param {(k: string) => string} [tr]
+ * @param {boolean} [registered] the mobile_app registration is saved; "Registered" is then on the button row
+ * @returns {string[]}
+ */
+export function syncLines(lastSync, status, tr = (k) => k, registered = false) {
   const read = (raw) => {
     try {
       return JSON.parse(raw) || null;
@@ -132,7 +135,8 @@ export function syncLines(lastSync, status, tr = (k) => k) {
   const st = read(status);
   const last = read(lastSync);
   const lines = [];
-  if (st && st.message) lines.push(st.message === "Registered" ? tr("RegisteredHA") : st.message);
+  // A saved registration whose sensor step failed still shows its error here.
+  if (st && st.message && (!registered || st.ok === false)) lines.push(st.message === "Registered" ? tr("RegisteredHA") : st.message);
   if (last) lines.push(last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error"));
   return lines;
 }
