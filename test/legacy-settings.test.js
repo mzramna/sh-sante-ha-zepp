@@ -248,6 +248,19 @@ test("Sleep as Android fields save the service without notify. and the trimmed e
   assert.equal(store.get("saaStatusEntity"), "sensor.saa");
 });
 
+test("invalid Sleep as Android service is not saved and shows the error", async () => {
+  let tree = await open({ settingsActiveTab: "access", saaNotifyService: "keep" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const input = nodes(tree).slice(idx).find((n) => n.type === "TextInput");
+  input.props.onChange("bad name!");
+  assert.equal(store.get("saaNotifyService"), "keep");
+  assert.equal(store.get("saaNotifyError"), "SaaNotifyInvalid");
+  tree = await open({ settingsActiveTab: "access", saaNotifyError: "SaaNotifyInvalid" });
+  assert.ok(texts(tree).includes("SaaNotifyInvalid"));
+  nodes(tree).slice(idx).find((n) => n.type === "TextInput").props.onChange("ok_1");
+  assert.equal(store.get("saaNotifyError"), "");
+});
+
 test("access tab: Refresh entities writes the key the phone side listens to", async () => {
   const tree = await open({ settingsActiveTab: "access" });
   const before = Date.now();

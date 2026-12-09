@@ -121,6 +121,9 @@ async function getEnergySensors() {
     .filter((item) => energyCategory(item) !== null);
 }
 
+// Domains the watch may call; after merging feat/legacy-domain-pages: Object.keys(CONTROL_ATTRIBUTES) + notify.
+const SERVICE_DOMAINS = { climate: 1, cover: 1, fan: 1, vacuum: 1, alarm_control_panel: 1, lock: 1, notify: 1 };
+
 async function getEntityState(entity_id) {
   const { body } = await request(`/api/states/${entity_id}`);
   const entity = typeof body === "string" ? JSON.parse(body) : body;
@@ -391,21 +394,16 @@ AppSideService({
       // Generic service call (also used by the sleep page): POST /api/services/<domain>/<service>
       // with {entity_id, ...data}; entity_id is left out when empty.
       if (payload.method === "CALL_SERVICE") {
-        try {
-          const name = /^[A-Za-z0-9_]+$/;
-          if (!name.test(payload.domain || "") || !name.test(payload.service || "")) {
-            throw new Error("Invalid domain or service");
-          }
-          const body = { ...(payload.data || {}) };
-          if (payload.entity_id) body.entity_id = payload.entity_id;
-          await request(`/api/services/${payload.domain}/${payload.service}`, {
-            method: "POST",
-            body: JSON.stringify(body),
-          });
-          ctx.response({ data: { result: { ok: true } } });
-        } catch (e) {
-          ctx.response({ data: { error: e.message } });
+        // Only known domains, and plain service names: the path comes from the watch.
+        if (!Object.prototype.hasOwnProperty.call(SERVICE_DOMAINS, payload.domain) || !/^[A-Za-z0-9_]+$/.test(payload.service)) {
+          ctx.response({ data: { error: "Invalid service" } });
+          return;
         }
+        await request(`/api/services/${payload.domain}/${payload.service}`, {
+          method: "POST",
+          body: JSON.stringify({ ...payload.data, ...(payload.entity_id ? { entity_id: payload.entity_id } : {}) }),
+        });
+        ctx.response({ data: { result: [] } });
       }
       // Sleep as Android settings for the watch page.
       if (payload.method === "GET_CONFIG") {

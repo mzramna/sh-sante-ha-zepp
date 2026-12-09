@@ -73,14 +73,19 @@ Page({
           return;
         }
         this.state.dataList = result;
+        this.createAndUpdateList();
         // Sleep entry only when the notify service is set; a failed lookup just hides it.
-        return messageBuilder
+        // Asked after drawing so a slow GET_CONFIG never delays the list.
+        messageBuilder
           .request({ method: "GET_CONFIG" })
           .then((cfg) => {
-            this.state.sleepEnabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
+            const enabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
+            if (enabled && this.state.rendered && !this.state.sleepEnabled) {
+              this.state.sleepEnabled = true;
+              this.createAndUpdateList();
+            }
           })
-          .catch(() => {})
-          .then(() => this.createAndUpdateList());
+          .catch(() => {});
       })
       .catch((res) => {
         this.drawError();

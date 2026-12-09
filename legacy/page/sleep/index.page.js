@@ -10,7 +10,7 @@ const CONFIRM_MS = 3000;
 const REFRESH_MS = 2000;
 
 Page({
-  state: { widgets: [], alive: false, config: null, status: "", armed: false, timer: null },
+  state: { widgets: [], alive: false, config: null, status: "", armed: false, timer: null, busy: false },
   build() {
     this.state.alive = true;
     this.drawMessage(t("Loading..."));
@@ -46,6 +46,9 @@ Page({
     if (this.state.alive) this.render();
   },
   async act(action) {
+    // One command at a time: a second tap would send START twice and leak a wait timer.
+    if (this.state.busy) return;
+    this.state.busy = true;
     try {
       await this.ask({
         method: "CALL_SERVICE",
@@ -70,6 +73,8 @@ Page({
         this.state.status = String((e && e.message) || e);
         this.render();
       }
+    } finally {
+      this.state.busy = false;
     }
   },
   // Stopping ends the recording, so it takes two taps; the timer resets the prompt.

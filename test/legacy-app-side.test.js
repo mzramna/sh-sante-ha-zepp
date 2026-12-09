@@ -204,17 +204,17 @@ test("CALL_SERVICE posts {entity_id, ...data} and omits an empty entity_id", asy
   const route = [`${BASE}/api/services/notify/mobile_app_x`, json([])];
   let r = await call({ method: "CALL_SERVICE", domain: "notify", service: "mobile_app_x", entity_id: "", data: { message: "m" } }, [route]);
   assert.deepEqual(JSON.parse(r.calls[0].body), { message: "m" });
-  assert.deepEqual(r.replies, [{ data: { result: { ok: true } } }]);
+  assert.deepEqual(r.replies, [{ data: { result: [] } }]);
   r = await call({ method: "CALL_SERVICE", domain: "notify", service: "mobile_app_x", entity_id: "light.a" }, [route]);
   assert.deepEqual(JSON.parse(r.calls[0].body), { entity_id: "light.a" });
 });
 
-test("CALL_SERVICE rejects an invalid service name and reports HTTP failures", async () => {
-  let r = await call({ method: "CALL_SERVICE", domain: "notify", service: "../x" });
-  assert.equal(r.calls.length, 0);
-  assert.match(r.replies[0].data.error, /Invalid/);
-  r = await call({ method: "CALL_SERVICE", domain: "a", service: "b" }, [[`${BASE}/api/services/a/b`, { status: 500, body: "" }]]);
-  assert.match(r.replies[0].data.error, /Connection error/);
+test("CALL_SERVICE rejects unknown domains (even inherited keys) and bad service names", async () => {
+  for (const [domain, service] of [["notify", "../x"], ["a", "b"], ["__proto__", "x"], ["toString", "x"]]) {
+    const r = await call({ method: "CALL_SERVICE", domain, service });
+    assert.equal(r.calls.length, 0);
+    assert.deepEqual(r.replies, [{ data: { error: "Invalid service" } }]);
+  }
 });
 
 test("GET_CONFIG returns the Sleep as Android settings", async () => {

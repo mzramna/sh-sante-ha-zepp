@@ -262,9 +262,17 @@ AppSettingsPage({
       Text({ style: labelStyle }, gettext('SaaNotifyService')),
       TextInput({
         value: props.settingsStorage.getItem("saaNotifyService") || "",
-        onChange: (raw) => props.settingsStorage.setItem("saaNotifyService", String(raw || "").trim().replace(/^notify\./, "")),
+        onChange: (raw) => {
+          const service = String(raw || "").trim().replace(/^notify\./, "");
+          const ok = /^[A-Za-z0-9_]*$/.test(service);
+          if (ok) props.settingsStorage.setItem("saaNotifyService", service);
+          props.settingsStorage.setItem("saaNotifyError", ok ? "" : gettext('SaaNotifyInvalid'));
+        },
         subStyle: textInputStyle,
       }),
+      ...(props.settingsStorage.getItem("saaNotifyError")
+        ? [Text({ style: { ...hintStyle, color: "#d32f2f" } }, props.settingsStorage.getItem("saaNotifyError"))]
+        : []),
       Text({ style: labelStyle }, gettext('SaaStatusEntity')),
       TextInput({
         value: props.settingsStorage.getItem("saaStatusEntity") || "",

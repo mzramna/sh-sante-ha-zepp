@@ -103,10 +103,9 @@ test("two quick commands leave no timer alive after destroy", async () => {
   hm.click(button("Start tracking"));
   hm.click(button("Start tracking"));
   await flush();
-  hm.tickTimers();
-  await flush();
   page.onDestroy();
   assert.equal(hm.timers.size, 0);
+  assert.equal(sent("CALL_SERVICE").length, 1, "the second tap is ignored while busy");
 });
 
 test("home shows the Sleep entry only when the service is configured", async () => {

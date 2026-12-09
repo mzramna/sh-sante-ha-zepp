@@ -107,3 +107,6 @@ msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables i
 
 msgid "SaaStatusEntity"
 msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
+
+msgid "SaaNotifyInvalid"
+msgstr "Letters, digits and _ only, e.g. mobile_app_pixel_8"
