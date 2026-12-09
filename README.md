@@ -109,7 +109,7 @@ A step-by-step guide in Spanish: [general steps](https://aguacatec.es/instalar-h
 - Direct watch Wi-Fi (`--feature directWifi=true`) is experimental and **off by default**: the Zepp OS documentation has no HTTP API on the watch (`fetch` exists only in the phone's side service), so it is unconfirmed. When on, the Home Assistant address and token are also sent to the watch and stored there; when off, everything goes through the phone and the token never leaves it.
 - Modern builds are not yet tested on hardware.
 - Legacy (API 1.0, e.g. Band 7): the new screens (climate, cover, fan, lock, vacuum, alarm, Areas, Sleep as Android) are small on the watch's display and use small text.
-- Legacy alarm panel has no code keypad: it arms only when no code is required and disarms only when no code is required.
+- Legacy alarm panel has no code keypad: it arms only when arming needs no code and disarms only when the panel has no code.
 
 ## 🧪 Development
 ```sh
