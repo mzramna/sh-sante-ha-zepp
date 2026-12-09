@@ -83,6 +83,12 @@ Page({
   // Stopping ends the recording, so it takes two taps; the timer resets the prompt.
   onStop() {
     const s = this.state;
+    // A command is in flight: act() would drop a STOP, so say so and leave the prompt alone.
+    if (s.busy) {
+      s.status = t("sleep_busy");
+      this.render();
+      return;
+    }
     if (!s.armed) {
       s.armed = true;
       s.timer = timer.createTimer(CONFIRM_MS, CONFIRM_MS, () => {

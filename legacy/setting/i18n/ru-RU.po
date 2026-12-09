@@ -104,13 +104,13 @@ msgid "SleepAsAndroid"
 msgstr "Sleep as Android"
 
 msgid "SaaNotifyService"
-msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables it"
+msgstr "Сервис notify приложения Companion (напр. mobile_app_pixel_8); пусто — отключено"
 
 msgid "SaaStatusEntity"
-msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
+msgstr "Сущность состояния (напр. sensor.sleep_as_android), необязательно"
 
 msgid "SaaNotifyInvalid"
-msgstr "Letters, digits and _ only, e.g. mobile_app_pixel_8"
+msgstr "Только строчные буквы, цифры и _, напр. mobile_app_pixel_8"
 
 msgid "SaaStatusInvalid"
-msgstr "Entity id like sensor.sleep_as_android, or empty"
+msgstr "ID сущности, например sensor.sleep_as_android, или пусто"

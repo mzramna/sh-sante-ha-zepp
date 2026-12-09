@@ -110,7 +110,7 @@ msgid "SaaStatusEntity"
 msgstr "Entidade de estado (ex: sensor.sleep_as_android), opcional"
 
 msgid "SaaNotifyInvalid"
-msgstr "Apenas letras, números e _, ex.: mobile_app_pixel_8"
+msgstr "Apenas letras minúsculas, números e _, ex.: mobile_app_pixel_8"
 
 msgid "SaaStatusInvalid"
 msgstr "ID de entidade como sensor.sleep_as_android, ou vazio"

@@ -63,6 +63,18 @@ test("stop needs two taps and the prompt resets on its timer", async () => {
   assert.deepEqual(sent("CALL_SERVICE")[0].data, saaCommand("stop"));
 });
 
+test("STOP during a command says so and does not arm the prompt", async () => {
+  answer(CFG);
+  await openLegacy(PAGE);
+  hm.click(button("Start tracking"));
+  hm.click(button("Stop tracking"));
+  assert.ok(hm.findText("Command in progress, tap Stop again shortly"));
+  assert.ok(button("Stop tracking"), "prompt not armed while busy");
+  await flush();
+  assert.equal(sent("CALL_SERVICE").length, 1, "the STOP tap is not sent after START");
+  assert.deepEqual(sent("CALL_SERVICE")[0].data, saaCommand("start"));
+});
+
 test("errors from config, status and command are shown", async () => {
   answer(CFG, { GET_ENTITY: new Error("no entity") });
   await openLegacy(PAGE);

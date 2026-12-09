@@ -54,6 +54,18 @@ const strings = {
       "ru-RU": "Остановить отслеживание",
       "ja-JP": "記録を停止"
   },
+  "sleep_busy": {
+      "en-US": "Command in progress, tap Stop again shortly",
+      "es-ES": "Comando en curso, toca Detener de nuevo en un momento",
+      "ca-ES": "Ordre en curs, torna a tocar Aturar d'aquí a un moment",
+      "it-IT": "Comando in corso, tocca di nuovo Stop tra poco",
+      "fr-FR": "Commande en cours, appuyez à nouveau sur Arrêter dans un instant",
+      "pt-PT": "Comando em curso, toque em Parar de novo daqui a pouco",
+      "pt-BR": "Comando em andamento, toque em Parar de novo em instantes",
+      "zh-CN": "命令执行中，请稍后再次点击停止",
+      "ru-RU": "Команда выполняется, нажмите «Стоп» чуть позже",
+      "ja-JP": "コマンド実行中です。しばらくしてから再度停止をタップしてください"
+  },
   "tap_again_to_confirm": {
       "en-US": "Tap again to confirm",
       "es-ES": "Toca otra vez para confirmar",

@@ -103,13 +103,13 @@ msgid "SleepAsAndroid"
 msgstr "Sleep as Android"
 
 msgid "SaaNotifyService"
-msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables it"
+msgstr "Companion 应用的 notify 服务（例如 mobile_app_pixel_8）；留空则禁用"
 
 msgid "SaaStatusEntity"
-msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
+msgstr "状态实体（例如 sensor.sleep_as_android），可选"
 
 msgid "SaaNotifyInvalid"
-msgstr "Letters, digits and _ only, e.g. mobile_app_pixel_8"
+msgstr "仅限小写字母、数字和 _，例如 mobile_app_pixel_8"
 
 msgid "SaaStatusInvalid"
-msgstr "Entity id like sensor.sleep_as_android, or empty"
+msgstr "实体 ID，如 sensor.sleep_as_android，或留空"

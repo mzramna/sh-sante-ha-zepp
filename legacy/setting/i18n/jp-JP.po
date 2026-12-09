@@ -103,13 +103,13 @@ msgid "SleepAsAndroid"
 msgstr "Sleep as Android"
 
 msgid "SaaNotifyService"
-msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables it"
+msgstr "Companion アプリの notify サービス（例: mobile_app_pixel_8）。空欄で無効"
 
 msgid "SaaStatusEntity"
-msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
+msgstr "ステータスエンティティ（例: sensor.sleep_as_android）、任意"
 
 msgid "SaaNotifyInvalid"
-msgstr "Letters, digits and _ only, e.g. mobile_app_pixel_8"
+msgstr "小文字の英字、数字、_ のみ（例: mobile_app_pixel_8）"
 
 msgid "SaaStatusInvalid"
-msgstr "Entity id like sensor.sleep_as_android, or empty"
+msgstr "sensor.sleep_as_android のようなエンティティID、または空欄"
