@@ -6,6 +6,7 @@ import { API_LEVEL, VERSION } from "../../config/build";
 extendLocale({
   energy: { "en-US": "Energy", "pt-BR": "Energia", "es-ES": "Energía" },
   Open: { "en-US": "Open", "pt-BR": "Abrir", "es-ES": "Abrir" },
+  Sleep: { "en-US": "Sleep", "pt-BR": "Sono", "es-ES": "Sueño" },
 });
 
 const {
@@ -72,7 +73,14 @@ Page({
           return;
         }
         this.state.dataList = result;
-        this.createAndUpdateList();
+        // Sleep entry only when the notify service is set; a failed lookup just hides it.
+        return messageBuilder
+          .request({ method: "GET_CONFIG" })
+          .then((cfg) => {
+            this.state.sleepEnabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
+          })
+          .catch(() => {})
+          .then(() => this.createAndUpdateList());
       })
       .catch((res) => {
         this.drawError();
@@ -212,6 +220,22 @@ Page({
       radius: 20,
       click_func: () => {
         hmApp.gotoPage({ file: "page/energy/index.page" });
+      },
+    });
+    this.state.y += titleHeight + valueHeight + 15;
+  },
+  createSleepButton() {
+    const titleHeight = 35;
+    const valueHeight = 48;
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0, y: this.state.y, w: DEVICE_WIDTH, h: titleHeight,
+      text: t("Sleep"), text_size: 25, color: 0xFFFFFF, align_h: hmUI.align.CENTER_H,
+    });
+    this.createWidget(hmUI.widget.BUTTON, {
+      x: DEVICE_WIDTH / 4, y: this.state.y + titleHeight, w: DEVICE_WIDTH / 2, h: valueHeight,
+      text: t("Open"), normal_color: 0x18bcf2, press_color: 0x61cef2, radius: 20,
+      click_func: () => {
+        hmApp.gotoPage({ file: "page/sleep/index.page" });
       },
     });
     this.state.y += titleHeight + valueHeight + 15;
@@ -420,6 +444,7 @@ Page({
     this.createButton2();
     this.createButton3();
     this.createEnergyButton();
+    if (this.state.sleepEnabled) this.createSleepButton();
     this.createVersionFooter();
     this.createElement("end");
     this.state.rendered = true;

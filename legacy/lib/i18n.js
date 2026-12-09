@@ -6,6 +6,16 @@ const preferedLang = [
     "en-US"
 ];
 const strings = {
+  "sleep_as_android": { "en-US": "Sleep as Android", "pt-BR": "Sleep as Android", "es-ES": "Sleep as Android" },
+  "saa_not_configured": {
+      "en-US": "Set the Sleep as Android notify service in the phone app settings.",
+      "pt-BR": "Defina o serviço de notificação do Sleep as Android nas configurações do app no celular.",
+      "es-ES": "Define el servicio de notificación de Sleep as Android en los ajustes de la app del teléfono."
+  },
+  "start_tracking": { "en-US": "Start tracking", "pt-BR": "Iniciar sono", "es-ES": "Iniciar sueño" },
+  "stop_tracking": { "en-US": "Stop tracking", "pt-BR": "Parar sono", "es-ES": "Parar sueño" },
+  "tap_again_to_confirm": { "en-US": "Tap again to confirm", "pt-BR": "Toque de novo para confirmar", "es-ES": "Toca otra vez para confirmar" },
+  "Done": { "en-US": "Done", "pt-BR": "Pronto", "es-ES": "Hecho" },
   "favorites": {
       "en-US": "Favorites",
       "es-ES": "Favoritos",
