@@ -150,6 +150,20 @@ test("more than 8 rows are paged, 8 rows per page, with Prev and Next", async ()
   page.onDestroy();
 });
 
+test("a page that starts inside an area repeats that area's header before its entities", async () => {
+  const nine = Array.from({ length: 9 }, (_, i) => entity(`switch.e${i + 1}`, `E${i + 1}`, "off", "Kitchen"));
+  hm.respond({ GET_ENTITY_LIST: { result: nine } }); // 1 area header + 9 entities = 10 rows
+  const page = await openLegacy(PAGE);
+  hm.click(hm.widgets.find((w) => w.props.text === "Next"));
+  assert.ok(hm.findText("2 / 2"));
+  const texts = hm.texts();
+  assert.ok(texts.includes("Kitchen"), "the area header is repeated");
+  assert.equal(texts.indexOf("Kitchen"), texts.lastIndexOf("Kitchen"), "the header is drawn once on this page");
+  assert.ok(texts.indexOf("Kitchen") < texts.indexOf("E8"), "Kitchen comes before the first entity of page 2");
+  assert.ok(texts.includes("E9"));
+  page.onDestroy();
+});
+
 test("8 rows or fewer have no pagination controls", async () => {
   hm.respond({ GET_ENTITY_LIST: { result: [entity("switch.a", "A", "off", "Kitchen")] } });
   await openLegacy(PAGE);

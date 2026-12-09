@@ -6,6 +6,8 @@ import { areaRowsOf } from "../../setting/logic";
 
 const PAGE_SIZE = 8;
 
+const areaName = (group) => (group.area_id === "unassigned" ? t("No Area") : group.name);
+
 const { messageBuilder } = getApp()._options.globalData;
 
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-main");
@@ -177,9 +179,18 @@ Page({
     const rows = this.state.rows;
     const totalPages = Math.ceil(rows.length / PAGE_SIZE);
     const start = this.state.currentPage * PAGE_SIZE;
+    // a page that starts inside an area repeats that area's header (not counted in PAGE_SIZE)
+    if (rows[start] && rows[start].kind === "entity") {
+      for (let i = start - 1; i >= 0; i--) {
+        if (rows[i].kind === "area") {
+          this.createHeader(areaName(rows[i].group));
+          break;
+        }
+      }
+    }
     rows.slice(start, start + PAGE_SIZE).forEach((row) => {
       if (row.kind === "area") {
-        this.createHeader(row.group.area_id === "unassigned" ? t("No Area") : row.group.name);
+        this.createHeader(areaName(row.group));
       } else {
         this.createEntity(row.item);
       }
