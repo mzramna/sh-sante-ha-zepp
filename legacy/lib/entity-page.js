@@ -10,6 +10,12 @@ export const DEBOUNCE_MS = 600;
 export const CONFIRM_MS = 3000;
 export const ACCENT = 0x18bcf2;
 
+// Pages are laid out on a 480x480 grid; smaller screens shrink it (never grows), centred horizontally.
+const K = Math.min(1, DEVICE_WIDTH / 480, DEVICE_HEIGHT / 480);
+const OX = (DEVICE_WIDTH - 480 * K) / 2;
+const u = (n) => Math.round(n * K);
+const ux = (n) => OX + u(n);
+
 /**
  * @param {(this: any, item: any) => void} draw draws the controls of one entity; `this` is the page
  * @returns {Record<string, any>} a Page() definition
@@ -45,15 +51,15 @@ export function entityPage(draw) {
         },
         drawTextMessage(message) {
             this.clearWidgets();
-            this.text({ y: 0, h: DEVICE_HEIGHT, text: message, size: 18, color: 0xffffff, middle: true });
+            this.text({ y: 0, h: 480, text: message, size: 18, color: 0xffffff, middle: true });
         },
         drawError(message) {
             this.drawTextMessage("An error occurred" + (typeof message === "string" ? ":\n" + message : ""));
         },
         // Centred text over the full width unless x/w are given.
-        text({ x = 0, w = DEVICE_WIDTH, y, h = 36, text, size = 18, color = 0xffffff, middle = false }) {
+        text({ x, w, y, h = 36, text, size = 18, color = 0xffffff, middle = false }) {
             return this.createWidget(hmUI.widget.TEXT, {
-                x, y, w, h, text, text_size: size, color,
+                x: x == null ? 0 : ux(x), y: u(y), w: w == null ? DEVICE_WIDTH : u(w), h: u(h), text, text_size: u(size), color,
                 align_h: hmUI.align.CENTER_H, ...(middle ? { align_v: hmUI.align.CENTER_V } : {}),
             });
         },
@@ -62,7 +68,7 @@ export function entityPage(draw) {
         },
         button({ x, y, w, h = 56, text, color = 0x333333, onClick }) {
             return this.createWidget(hmUI.widget.BUTTON, {
-                x, y, w, h, radius: h / 2, text, text_size: 20, color: 0xffffff,
+                x: ux(x), y: u(y), w: u(w), h: u(h), radius: u(h) / 2, text, text_size: u(20), color: 0xffffff,
                 normal_color: color, press_color: 0x0986d4, click_func: onClick,
             });
         },
@@ -77,8 +83,8 @@ export function entityPage(draw) {
                 label.setProperty(hmUI.prop.MORE, { text: `${v}${unit}` });
                 onChange(v);
             };
-            this.button({ x: DEVICE_WIDTH / 2 - 130, y: y + 68, w: 120, text: "-", onClick: () => move(-1) });
-            this.button({ x: DEVICE_WIDTH / 2 + 10, y: y + 68, w: 120, text: "+", onClick: () => move(1) });
+            this.button({ x: 110, y: y + 68, w: 120, text: "-", onClick: () => move(-1) });
+            this.button({ x: 250, y: y + 68, w: 120, text: "+", onClick: () => move(1) });
         },
         load() {
             const s = this.state;

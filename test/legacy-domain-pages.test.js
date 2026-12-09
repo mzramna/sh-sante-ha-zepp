@@ -37,9 +37,9 @@ test("climate: modes, set_hvac_mode and one debounced set_temperature", async ()
   const page = await open("climate", entity("climate.hall", "heat", {
     hvac_modes: ["off", "heat", "cool", "auto", "dry"], temperature: 21, current_temperature: 19, min_temp: 7, max_temp: 22, target_temp_step: 0.5,
   }));
-  assert.ok(btn("heat") && btn("off") && !btn("dry"));
+  assert.ok(btn("Heat") && btn("Off") && !btn("Dry") && !btn("dry"));
   assert.ok(hm.findText("Current 19°"));
-  hm.click(btn("cool"));
+  hm.click(btn("Cool"));
   await flush();
   assert.deepEqual(sent()[0], { method: "CALL_SERVICE", domain: "climate", service: "set_hvac_mode", entity_id: "climate.hall", data: { hvac_mode: "cool" } });
 

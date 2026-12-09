@@ -1,5 +1,4 @@
-import { t } from "../../lib/i18n";
-import { DEVICE_WIDTH } from "../home/index.style";
+import { t, tState } from "../../lib/i18n";
 import { entityPage, ACCENT } from "../../lib/entity-page";
 import { pickHvacModes, rowX } from "../../lib/controls";
 
@@ -9,10 +8,10 @@ Page(
         this.title(item.title);
 
         const modes = pickHvacModes(a.hvac_modes, item.state);
-        const xs = rowX(modes.length, 104, 8, DEVICE_WIDTH / 2);
+        const xs = rowX(modes.length, 104, 8, 240);
         modes.forEach((mode, i) =>
             this.button({
-                x: xs[i], y: 76, w: 104, h: 48, text: mode, color: mode === item.state ? ACCENT : 0x333333,
+                x: xs[i], y: 76, w: 104, h: 48, text: tState(mode), color: mode === item.state ? ACCENT : 0x333333,
                 onClick: () => this.act("set_hvac_mode", { hvac_mode: mode }),
             })
         );

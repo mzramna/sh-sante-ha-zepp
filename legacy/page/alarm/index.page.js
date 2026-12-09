@@ -1,5 +1,4 @@
-import { t } from "../../lib/i18n";
-import { DEVICE_WIDTH } from "../home/index.style";
+import { t, tState } from "../../lib/i18n";
 import { entityPage } from "../../lib/entity-page";
 import { alarmPolicy } from "../../lib/controls";
 
@@ -8,7 +7,7 @@ Page(
     entityPage(function (item) {
         const policy = alarmPolicy(item.attributes);
         this.title(item.title);
-        this.text({ y: 76, h: 40, text: item.state });
+        this.text({ y: 76, h: 40, text: tState(item.state) });
         if (policy.needsCode) {
             this.text({ y: 116, h: 32, text: t("alarm_code_required"), size: 17, color: 0x8e8e93 });
         }
@@ -32,7 +31,7 @@ Page(
                 : []),
         ];
         buttons.forEach((b, i) =>
-            this.button({ x: DEVICE_WIDTH / 2 - 140, y: 168 + i * 76, w: 280, h: 64, ...b })
+            this.button({ x: 240 - 140, y: 168 + i * 76, w: 280, h: 64, ...b })
         );
     })
 );
