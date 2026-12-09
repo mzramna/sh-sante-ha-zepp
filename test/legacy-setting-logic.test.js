@@ -7,6 +7,7 @@ const {
   maskToken,
   tokenFromInput,
   urlFromInput,
+  isHttpUrl,
   parseList,
   isFavorite,
   filterEntities,
@@ -55,6 +56,16 @@ test("tokenFromInput: a value still holding the mask is ignored, never stored", 
 test("urlFromInput: a pasted address is trimmed", () => {
   assert.equal(urlFromInput(" https://ha.local:8123/ \n"), "https://ha.local:8123/");
   assert.equal(urlFromInput(undefined), "");
+});
+
+test("isHttpUrl: only http(s) with something after the scheme, as the modern page", () => {
+  assert.equal(isHttpUrl("http://a"), true);
+  assert.equal(isHttpUrl("https://a.b/c"), true);
+  assert.equal(isHttpUrl("https://"), false);
+  assert.equal(isHttpUrl("ws://a"), false);
+  assert.equal(isHttpUrl("ftp://no"), false);
+  assert.equal(isHttpUrl(""), false);
+  assert.equal(isHttpUrl(undefined), false);
 });
 
 test("tokenFromInput: a new value is trimmed and saved", () => {

@@ -343,6 +343,15 @@ test("sensor sync card: mode buttons save sensorMode, the old toggle shows as re
   assert.ok(texts(tree).includes("Zepp2hassUrl"));
   ofType(tree, "TextInput").filter((n) => n.props.value === "").forEach((n) => n.props.onChange(" https://z/h "));
   assert.equal(store.get("zepp2hassUrl"), "https://z/h");
+  // An address without http(s) is not saved; the warning shows until a valid one replaces it.
+  // The input that follows its label (other address fields also hold the same test value).
+  const zInput = () => { const all = nodes(build()); return all[all.findIndex((n) => n.type === "Text" && n.children === "Zepp2hassUrl") + 1]; };
+  zInput().props.onChange("ftp://no");
+  assert.equal(store.get("zepp2hassUrl"), "https://z/h", "invalid address not saved");
+  assert.ok(texts(build()).includes("Zepp2hassUrlInvalid"));
+  zInput().props.onChange("https://ok.example/");
+  assert.equal(store.get("zepp2hassUrl"), "https://ok.example/");
+  assert.equal(texts(build()).includes("Zepp2hassUrlInvalid"), false, "warning cleared");
   tree = await open({ sensorMode: "mobile_app", mobileApp: "{}", lastSync: JSON.stringify({ ok: false, error: "HTTP 500" }) });
   assert.ok(texts(tree).includes("RegisteredHA"));
   assert.ok(texts(tree).includes("HTTP 500"));

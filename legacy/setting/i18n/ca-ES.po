@@ -114,6 +114,9 @@ msgstr "App mòbil d'HA"
 msgid "Zepp2hassUrl"
 msgstr "URL del webhook de zepp2hass"
 
+msgid "Zepp2hassUrlInvalid"
+msgstr "Ha de començar per http:// o https://"
+
 msgid "RegisterHA"
 msgstr "Registra a Home Assistant"
 

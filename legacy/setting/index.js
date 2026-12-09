@@ -4,6 +4,7 @@ import {
   maskToken,
   tokenFromInput,
   urlFromInput,
+  isHttpUrl,
   parseList,
   isFavorite,
   filterEntities,
@@ -171,6 +172,8 @@ AppSettingsPage({
       marginBottom: "6px",
     };
 
+    const errorStyle = { fontSize: "13px", color: theme.dangerBtn, paddingLeft: "4px" };
+
     const textInputStyle = {
       backgroundColor: theme.inputBg,
       color: theme.inputText,
@@ -305,9 +308,16 @@ AppSettingsPage({
             Text({ style: labelStyle }, gettext('Zepp2hassUrl')),
             TextInput({
               value: props.settingsStorage.getItem("zepp2hassUrl") || "",
-              onChange: (raw) => props.settingsStorage.setItem("zepp2hassUrl", urlFromInput(raw)),
+              // Like the modern page: an address that is not http(s) is not saved, and the warning stays until a valid one.
+              onChange: (raw) => {
+                const url = urlFromInput(raw);
+                const valid = isHttpUrl(url);
+                if (valid) props.settingsStorage.setItem("zepp2hassUrl", url);
+                props.settingsStorage.setItem("zepp2hassUrlInvalid", valid ? "" : "true");
+              },
               subStyle: textInputStyle,
             }),
+            ...(props.settingsStorage.getItem("zepp2hassUrlInvalid") ? [Text({ style: errorStyle }, gettext('Zepp2hassUrlInvalid'))] : []),
           ]
         : []),
       ...(sensorModeNow === "mobile_app"

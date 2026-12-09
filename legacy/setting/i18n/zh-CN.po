@@ -114,6 +114,9 @@ msgstr "HA 移动应用"
 msgid "Zepp2hassUrl"
 msgstr "zepp2hass Webhook 地址"
 
+msgid "Zepp2hassUrlInvalid"
+msgstr "必须以 http:// 或 https:// 开头"
+
 msgid "RegisterHA"
 msgstr "在 Home Assistant 中注册"
 

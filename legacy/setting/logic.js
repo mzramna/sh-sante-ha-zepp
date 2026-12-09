@@ -30,6 +30,13 @@ export function urlFromInput(raw) {
   return String(raw || "").trim();
 }
 
+// Same rule as setting/logic.js (modern build): http or https with something after the scheme.
+/**
+ * @param {string} s the address to check
+ * @returns {boolean} true when it starts with http:// or https:// and has more characters
+ */
+export const isHttpUrl = (s) => /^https?:\/\/\S/.test(s);
+
 // A stored JSON array; missing, corrupt or non-array content is an empty list.
 export function parseList(raw) {
   try {
