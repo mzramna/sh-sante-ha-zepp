@@ -42,6 +42,8 @@ test("syncLines shows registration status and last sync together, never throws",
   assert.deepEqual(syncLines(null, JSON.stringify({ ok: false, message: "boom" })), ["boom"]);
   // Registration saved, but a sensor step failed: the error shows; a clean "Registered" stays on the button row.
   const failed = JSON.stringify({ ok: false, message: "register_sensor failed" });
+  const gone = JSON.stringify({ ok: false, message: "removed" });
+  assert.deepEqual(syncLines(JSON.stringify({ ok: false, error: "removed" }), gone), ["removed"]);
   assert.deepEqual(syncLines(null, failed, undefined, true), ["register_sensor failed"]);
   assert.deepEqual(syncLines(null, ok, undefined, true), []);
 });

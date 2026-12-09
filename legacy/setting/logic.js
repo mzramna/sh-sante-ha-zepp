@@ -137,6 +137,7 @@ export function syncLines(lastSync, status, tr = (k) => k, registered = false) {
   const lines = [];
   // A saved registration whose sensor step failed still shows its error here.
   if (st && st.message && (!registered || st.ok === false)) lines.push(st.message === "Registered" ? tr("RegisteredHA") : st.message);
-  if (last) lines.push(last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error"));
+  // The 410 path stores the same message in both; show it once.
+  if (last && !(st && !last.ok && last.error === st.message && lines.length)) lines.push(last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error"));
   return lines;
 }
