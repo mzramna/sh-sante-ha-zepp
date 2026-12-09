@@ -388,6 +388,32 @@ AppSideService({
           ctx.response({ data: { error: e.message } });
         }
       }
+      // Generic service call (also used by the sleep page): POST /api/services/<domain>/<service>
+      // with {entity_id, ...data}; entity_id is left out when empty.
+      if (payload.method === "CALL_SERVICE") {
+        try {
+          const name = /^[A-Za-z0-9_]+$/;
+          if (!name.test(payload.domain || "") || !name.test(payload.service || "")) {
+            throw new Error("Invalid domain or service");
+          }
+          const body = { ...(payload.data || {}) };
+          if (payload.entity_id) body.entity_id = payload.entity_id;
+          await request(`/api/services/${payload.domain}/${payload.service}`, {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          ctx.response({ data: { result: { ok: true } } });
+        } catch (e) {
+          ctx.response({ data: { error: e.message } });
+        }
+      }
+      // Sleep as Android settings for the watch page.
+      if (payload.method === "GET_CONFIG") {
+        const get = (key) => settings.settingsStorage.getItem(key) || "";
+        ctx.response({
+          data: { result: { saaNotifyService: get("saaNotifyService"), saaStatusEntity: get("saaStatusEntity") } },
+        });
+      }
       if (payload.method === "GET_UPDATE_SENSORS_STATE") {
         const state =
           (settings.settingsStorage.getItem("updateSensorsBool") === "true");
