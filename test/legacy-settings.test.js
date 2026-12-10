@@ -12,7 +12,7 @@ const ENTITIES = [
   { key: "switch.b", title: "B", value: false },
   { key: "sensor.s", title: "S", value: false },
   { key: "binary_sensor.d", title: "D", value: false },
-  { key: "climate.x", title: "X", value: false }, // unsupported domain, never listed
+  { key: "camera.x", title: "X", value: false }, // unsupported domain, never listed
 ];
 
 let store;

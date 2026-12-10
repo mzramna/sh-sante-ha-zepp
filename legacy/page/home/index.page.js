@@ -1,5 +1,6 @@
 // import { getScrollListDataConfig } from '../../utils'
 import {t, extendLocale} from "../../lib/i18n";
+import { DETAIL_PAGE } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 import { API_LEVEL, VERSION } from "../../config/build";
 
@@ -233,7 +234,9 @@ Page({
     const titleHeight = 32;
     const valueHeight = 32;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.type === "light" || item.type === "media_player" || DETAIL_PAGE[item.type];
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
       y: this.state.y,
@@ -255,19 +258,19 @@ Page({
       align_h: hmUI.align.CENTER_H,
     });
 
-    if ((item.type === "light") | (item.type === "media_player")) {
+    if (hasDetails) {
       const details_button = this.createWidget(hmUI.widget.BUTTON, {
         x: DEVICE_WIDTH / 4,
-        y: this.state.y + titleHeight,
+        y: this.state.y + titleHeight + valueHeight,
         w: DEVICE_WIDTH / 2,
-        h: valueHeight,
+        h: detailsHeight,
         text: t("details"),
         normal_color: 0x18bcf2,
         press_color: 0x61cef2,
         radius: 20,
         click_func: (button) => {
           hmApp.gotoPage({
-            file: `page/${item.type}/index.page`,
+            file: `page/${DETAIL_PAGE[item.type] || item.type}/index.page`,
             param: JSON.stringify(item),
           });
         },

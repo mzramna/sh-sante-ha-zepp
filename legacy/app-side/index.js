@@ -121,6 +121,15 @@ async function getEnergySensors() {
     .filter((item) => energyCategory(item) !== null);
 }
 
+const CONTROL_ATTRIBUTES = {
+  climate: ["hvac_modes", "temperature", "current_temperature", "min_temp", "max_temp", "target_temp_step"],
+  cover: ["current_position", "supported_features"],
+  fan: ["percentage", "percentage_step", "oscillating"],
+  vacuum: ["battery_level", "supported_features"],
+  alarm_control_panel: ["code_format", "code_arm_required"],
+  lock: [],
+};
+
 async function getEntityState(entity_id) {
   const { body } = await request(`/api/states/${entity_id}`);
   const entity = typeof body === "string" ? JSON.parse(body) : body;
@@ -193,6 +202,11 @@ async function getEntityState(entity_id) {
       entity.attributes.supported_features;
   }
 
+  // Attributes the control pages need (same lists as ENTITY_ATTRIBUTES in shared/protocol.js).
+  for (const key of CONTROL_ATTRIBUTES[actualEntity.type] || []) {
+    if (entity.attributes[key] !== undefined) actualEntity.attributes[key] = entity.attributes[key];
+  }
+
   console.log(actualEntity);
   return actualEntity;
 }
@@ -207,6 +221,12 @@ const SUPPORTED_DOMAINS = [
   "automation",
   "sensor",
   "binary_sensor",
+  "climate",
+  "cover",
+  "fan",
+  "lock",
+  "vacuum",
+  "alarm_control_panel",
 ];
 
 const isSupportedEntity = (entityId) =>
@@ -361,6 +381,18 @@ AppSideService({
             entity_id: payload.entity_id,
             ...JSON.parse(payload.value),
           }),
+        });
+        ctx.response({ data: { result: [] } });
+      }
+      if (payload.method === "CALL_SERVICE") {
+        // Only the control domains, and plain service names: the path comes from the watch.
+        if (!Object.prototype.hasOwnProperty.call(CONTROL_ATTRIBUTES, payload.domain) || typeof payload.service !== "string" || !/^[a-z_]+$/.test(payload.service)) {
+          ctx.response({ data: { error: "Invalid service" } });
+          return;
+        }
+        await request(`/api/services/${payload.domain}/${payload.service}`, {
+          method: "POST",
+          body: JSON.stringify({ ...payload.data, ...(payload.entity_id ? { entity_id: payload.entity_id } : {}) }),
         });
         ctx.response({ data: { result: [] } });
       }

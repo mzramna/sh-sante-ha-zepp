@@ -32,6 +32,12 @@ const PAGE_MAP = {
   "page/light/index": ["page/light/index.page"],
   "page/light/effect": ["page/light/effectPicker.page"],
   "page/media_player/index": ["page/media_player/index.page"],
+  "page/climate/index": ["page/climate/index.page"],
+  "page/cover/index": ["page/cover/index.page"],
+  "page/fan/index": ["page/fan/index.page"],
+  "page/lock/index": ["page/lock/index.page"],
+  "page/vacuum/index": ["page/vacuum/index.page"],
+  "page/alarm/index": ["page/alarm/index.page"],
 };
 
 // Modern-only pages, with the reason each one has no API 1.0 counterpart.
@@ -40,12 +46,6 @@ const MODERN_ONLY = {
   "page/sleep/index": "sleep-as-Android page, only when features.sleepAsAndroid is on",
   "page/sync/index": "sync page, no legacy counterpart",
   "page/areas/index": "not ported to API 1.0",
-  "page/climate/index": "not ported to API 1.0",
-  "page/cover/index": "not ported to API 1.0",
-  "page/fan/index": "not ported to API 1.0",
-  "page/lock/index": "not ported to API 1.0",
-  "page/vacuum/index": "not ported to API 1.0",
-  "page/alarm/index": "not ported to API 1.0",
 };
 
 // Legacy-only pages, with the reason each one has no modern counterpart.
