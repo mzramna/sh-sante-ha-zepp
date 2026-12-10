@@ -18,6 +18,9 @@ const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 const isEntityId = (id) => typeof id === "string" && ENTITY_ID.test(id);
 const isName = (s) => typeof s === "string" && NAME.test(s);
 
+/**
+ * @param {Record<string, any>} cfg
+ */
 export function saveDirectConfig(cfg) {
   if (!cfg || typeof cfg !== "object") return;
   try {
@@ -37,10 +40,17 @@ export function loadDirectConfig() {
   }
 }
 
+/**
+ * @param {string} base
+ * @param {string} path
+ */
 export function joinUrl(base, path) {
   return String(base || "").replace(/\/+$/, "") + "/" + String(path || "").replace(/^\/+/, "");
 }
 
+/**
+ * @param {Record<string, any>} [cfg]
+ */
 export function directBaseUrls(cfg = loadDirectConfig()) {
   return [cfg.localUrl, cfg.externalUrl]
     .filter((u) => typeof u === "string" && u.trim() !== "")
@@ -62,7 +72,7 @@ export function directUnavailableReason(method, cfg = loadDirectConfig()) {
   return directBaseUrls(cfg).length > 0 && cfg.token ? "" : "conn_no_credentials";
 }
 
-/** @param {any} [cfg] */
+/** @param {Record<string, any>} [cfg] */
 export function canDirectHa(cfg = loadDirectConfig()) {
   return !directUnavailableReason(METHOD.GET_ENTITY, cfg);
 }
@@ -96,6 +106,9 @@ export function resetDirectBackoff() {
   directDownUntil = 0;
 }
 
+/**
+ * @param {any} raw
+ */
 export function toEntity(raw) {
   const id = raw.entity_id;
   const a = Array.isArray(raw.attributes) ? Object.fromEntries(raw.attributes) : raw.attributes || {};
@@ -175,6 +188,10 @@ export async function directHaRequest(path, opts = {}, cfg = loadDirectConfig())
 
 const REST_SENSORS = ["heart_rate", "heart_rate_resting", "battery", "steps", "calories", "distance", "pai"];
 
+/**
+ * @param {any} payload
+ * @param {Record<string, any>} [cfg]
+ */
 export async function directSyncSensors(payload, cfg = loadDirectConfig()) {
   if (!payload || typeof payload !== "object") throw new Error("No sensor payload");
   const mode = cfg.sensorMode || "none";

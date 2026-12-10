@@ -151,3 +151,13 @@ test("leaving the page releases crown and gesture and sends the change still wai
   assert.deepEqual(JSON.parse(sent("LIGHT_SET")[0].value), { brightness_pct: 60 });
   assert.equal(hm.timers.size, 0, "the debounce timer is stopped");
 });
+
+test("lightLayout keeps every control on a 194x368 screen and keeps 480 px as before", async () => {
+  const { lightLayout } = await import("../legacy/lib/light-modes.js");
+  for (const [w, h] of [[194, 368], [336, 384], [480, 480]]) {
+    const l = lightLayout(w, h);
+    assert.ok(l.ringY + l.ring + 8 + 56 <= h, `buttons fit vertically ${w}x${h}`);
+    assert.ok(l.ring <= w - 40 && l.stepW * 2 + 20 <= w && l.btnW * 2 + 20 <= w, `fit horizontally ${w}x${h}`);
+  }
+  assert.deepEqual(lightLayout(480, 480), { ring: 220, ringY: 176, stepW: 120, btnW: 160 });
+});

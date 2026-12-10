@@ -1,10 +1,11 @@
 import { t, extendLocale } from "../../lib/i18n";
 import { categorizeEnergy } from "../../lib/energy";
+import { crownAccumulate } from "../../lib/crown";
 
 const { messageBuilder } = getApp()._options.globalData;
 
 extendLocale({
-  "Electricity": { "en-US": "Electricity", "pt-BR": "Elétrica", "es-ES": "Eléctrica" },
+  "Electricity": { "en-US": "Elec.", "pt-BR": "Elét.", "es-ES": "Eléc." },
   "Water": { "en-US": "Water", "pt-BR": "Água", "es-ES": "Agua" },
   "Gas": { "en-US": "Gas", "pt-BR": "Gás", "es-ES": "Gas" },
   "Other": { "en-US": "Other", "pt-BR": "Outros", "es-ES": "Otros" },
@@ -59,7 +60,10 @@ Page({
     hmApp.unregisterSpinEvent();
     hmApp.registerSpinEvent((key, degree) => {
       if (!s.alive || !degree) return false;
-      const target = s.pageIndex + (degree < 0 ? 1 : -1); // clockwise = next page
+      const turn = crownAccumulate(s.crownAcc || 0, degree);
+      s.crownAcc = turn.acc;
+      if (!turn.dir) return false;
+      const target = s.pageIndex + turn.dir; // clockwise = next page
       if (target < 0 || target >= this.pageCount()) return false;
       s.pageIndex = target;
       this.render();
@@ -155,8 +159,7 @@ Page({
     if (s.pageIndex >= pages) s.pageIndex = pages - 1;
     let y = TOP + 64;
     items.slice(s.pageIndex * PAGE_SIZE, (s.pageIndex + 1) * PAGE_SIZE).forEach((item) => {
-      const unit = (item.attributes || {}).unit_of_measurement;
-      const value = unit ? `${item.state} ${unit}` : `${item.state}`;
+      const value = String(item.state); // the app side already appends the unit
       this.add(hmUI.widget.TEXT, {
         x: MARGIN, y, w: DEVICE_WIDTH - MARGIN * 2, h: 26,
         text: item.title || item.key, text_size: 16, color: 0xaaaaaa, align_h: hmUI.align.CENTER_H,

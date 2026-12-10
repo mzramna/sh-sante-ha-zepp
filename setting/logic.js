@@ -5,6 +5,9 @@ import { isInteractive, isSensor, energyCategory } from "../utils/groups.js";
 
 export const SETTINGS_TABS = ["access", "favorites", "entities", "areas", "energy"];
 
+/**
+ * @param {any} tab
+ */
 export function normalizeTab(tab) {
   return SETTINGS_TABS.includes(tab) ? tab : "access";
 }
@@ -41,6 +44,10 @@ export function normalizeStatusEntity(raw) {
 export const readEntities = (text) => readList(text).filter((item) => item && typeof item.key === "string");
 
 // Filter entities by text, type (interactive, sensors, all), and optional favorite constraint.
+/**
+ * @param {any[]} list
+ * @param {Record<string, any>} [opts]
+ */
 export function filterEntities(list, { search = "", type = "all", onlyFavorites = false, favorites = [] } = {}) {
   const safeList = Array.isArray(list) ? list : [];
   const query = (search || "").toLowerCase().trim();
@@ -65,6 +72,11 @@ export function filterEntities(list, { search = "", type = "all", onlyFavorites 
 }
 
 // Entities the page lists: a supported domain, and the id contains the search text.
+/**
+ * @param {any[]} list
+ * @param {any} filter
+ * @param {string} [type]
+ */
 export function visibleEntities(list, filter, type = "all") {
   return filterEntities(list, { search: filter, type });
 }
@@ -85,6 +97,11 @@ export function moveToTop(list, key) {
 }
 
 // Moves a favorite entity id up (-1), down (+1), or to the top (0) of the favorites list.
+/**
+ * @param {string[]} favorites
+ * @param {string} id
+ * @param {number} step
+ */
 export function moveFavorite(favorites, id, step) {
   const index = favorites.indexOf(id);
   if (index < 0) return favorites.slice();
@@ -103,6 +120,11 @@ export function moveFavorite(favorites, id, step) {
 export const PAGE_SIZE = 25;
 
 // Slices a list into pages and clamps the page index.
+/**
+ * @param {any[]} list
+ * @param {number} [page]
+ * @param {number} [pageSize]
+ */
 export function paginate(list, page = 0, pageSize = PAGE_SIZE) {
   const safeList = Array.isArray(list) ? list : [];
   const total = safeList.length;
@@ -115,6 +137,9 @@ export function paginate(list, page = 0, pageSize = PAGE_SIZE) {
 }
 
 // Groups entities by their area_id. Unassigned entities are put into 'unassigned' group at the end.
+/**
+ * @param {any[]} entities
+ */
 export function groupByArea(entities) {
   const safeList = Array.isArray(entities) ? entities : [];
   const groups = new Map();
@@ -147,6 +172,9 @@ export function groupByArea(entities) {
 }
 
 // Groups sensors by energy categories: electricity, water, gas, other.
+/**
+ * @param {any[]} entities
+ */
 export function groupByEnergy(entities) {
   const safeList = Array.isArray(entities) ? entities : [];
   const groups = {
@@ -170,6 +198,7 @@ export const groupByEnergyCategory = groupByEnergy;
 
 // Token field: only the last 4 characters are ever shown. A token of 4 characters or fewer shows
 // no characters at all (showing its tail would be showing all of it).
+/** @param {any} token stored token */
 export const maskSecret = (token) => {
   const t = String(token || "");
   if (!t) return "";
@@ -179,6 +208,11 @@ export const maskSecret = (token) => {
 // What to store when the token field changes, or null to keep the current token. The field opens
 // with the mask, so a pasted token can arrive with the mask in front of it (or with line breaks
 // from a copy): those inputs must never reach storage, or every Home Assistant call fails with 401.
+/**
+ * @param {any} raw typed or pasted token
+ * @param {any} current stored token
+ * @returns {string|null}
+ */
 export function tokenFromInput(raw, current) {
   const v = String(raw || "").replace(/\s+/g, "");
   if (!v || v.includes("•") || v === maskSecret(current)) return null;

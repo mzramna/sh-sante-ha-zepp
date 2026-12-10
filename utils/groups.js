@@ -52,10 +52,16 @@ const domainOfEntity = (entity) => {
   return domainOf(id);
 };
 
+/**
+ * @param {any} entity
+ */
 export function isInteractive(entity) {
   return INTERACTIVE_DOMAINS.includes(domainOfEntity(entity));
 }
 
+/**
+ * @param {any} entity
+ */
 export function isSensor(entity) {
   return SENSOR_DOMAINS.includes(domainOfEntity(entity));
 }
@@ -64,6 +70,9 @@ export function isSensor(entity) {
 // thermometer with state_class "measurement" too, so without this it would land in "other".
 const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
 
+/**
+ * @param {any} entity
+ */
 export function energyCategory(entity) {
   if (!entity) return null;
   const domain = domainOfEntity(entity);
@@ -118,6 +127,9 @@ export function energyCategory(entity) {
   return null;
 }
 
+/**
+ * @param {any[]} entities
+ */
 export function filterEnergy(entities) {
   if (!Array.isArray(entities)) return [];
   return entities.filter((e) => energyCategory(e) !== null);
@@ -126,6 +138,10 @@ export function filterEnergy(entities) {
 // Buckets sensors into the energy page's tabs (electricity / water / gas / other) with the same
 // rules as energyCategory, so the watch page and the phone settings never disagree. Sensors that
 // are not about energy at all (a temperature, a door) are left out instead of landing in "other".
+/**
+ * @param {any} entities entity list
+ * @returns {{electricity: any[], water: any[], gas: any[], other: any[]}}
+ */
 export function categorizeEnergy(entities) {
   const result = { electricity: [], water: [], gas: [], other: [] };
   for (const entity of Array.isArray(entities) ? entities : []) {

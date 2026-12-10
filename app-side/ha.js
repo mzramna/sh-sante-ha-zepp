@@ -172,6 +172,7 @@ const SUPPORTED = new Set(Object.keys(DOMAINS));
 
 // Unit and sensor classes of a live state, stored on its list item so the settings Energy and
 // Areas tabs can classify it without asking Home Assistant again.
+/** @param {{ attributes?: Record<string, any> } | null | undefined} state */
 function metaOf(state) {
   const a = (state && state.attributes) || {};
   return {
