@@ -99,3 +99,30 @@ msgstr "Supprimer"
 
 msgid "OnlyFavorites"
 msgstr "Favoris uniquement"
+
+msgid "ModeNone"
+msgstr "Désactivé"
+
+msgid "ModeRest"
+msgstr "REST (un capteur à la fois)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "Appli mobile HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL du webhook zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Doit commencer par http:// ou https://"
+
+msgid "RegisterHA"
+msgstr "Enregistrer dans Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Enregistré dans Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Pas encore enregistré"

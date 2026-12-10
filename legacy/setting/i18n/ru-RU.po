@@ -99,3 +99,30 @@ msgstr "Удалить"
 
 msgid "OnlyFavorites"
 msgstr "Только избранное"
+
+msgid "ModeNone"
+msgstr "Выкл."
+
+msgid "ModeRest"
+msgstr "REST (по одному датчику)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "Мобильное приложение HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL вебхука zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Должно начинаться с http:// или https://"
+
+msgid "RegisterHA"
+msgstr "Зарегистрировать в Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Зарегистрировано в Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Ещё не зарегистрировано"

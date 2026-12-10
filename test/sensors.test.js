@@ -136,6 +136,7 @@ test("webhook 410 clears the stored registration and asks for re-registration", 
 
   await assert.rejects(webhook("fire_event", {}), /press Register in the settings again/);
   assert.equal(store.mobileApp, undefined);
+  assert.equal(JSON.parse(store.status).ok, false);
 });
 
 test("webhook without a registration throws a clear error", async () => {

@@ -1,5 +1,6 @@
 import { MessageBuilder } from "../shared/message";
 import { energyCategory } from "../lib/energy";
+import { createMobileApp, sensorMode } from "../lib/mobile-app";
 
 const messageBuilder = new MessageBuilder();
 
@@ -305,6 +306,114 @@ async function refreshEntityList() {
   return merged;
 }
 
+// --- Sensor sync modes (zepp2hass / mobile_app / rest); the watch only sends its readings. ---
+const getSetting = (key) => settings.settingsStorage.getItem(key);
+const setJson = (key, value) => settings.settingsStorage.setItem(key, JSON.stringify(value));
+
+// POST JSON and parse the answer. An HTTP error carries .status so callers can tell it from a network error.
+/** @param {string} url @param {object} body @param {object} [headers] @returns {Promise<any>} */
+async function postJson(url, body, headers) {
+  const res = await fetch({
+    url,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  if (!res || !res.status) throw new Error("No response from " + url);
+  if (res.status < 200 || res.status >= 300) {
+    const err = new Error("HTTP " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  try {
+    return typeof res.body === "string" && res.body !== "" ? JSON.parse(res.body) : res.body;
+  } catch (e) {
+    return res.body;
+  }
+}
+
+const haBaseUrls = () =>
+  [getSetting("localHAIP"), getSetting("externalHAIP")].filter((u) => typeof u === "string" && u.trim() !== "").map((u) => u.trim());
+
+const joinHaUrl = (base, path) => base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
+
+// Local address first, then external; an HTTP error means HA answered, so it is not retried.
+/** @param {string} path @param {object} body @returns {Promise<any>} */
+async function haPost(path, body) {
+  const bases = haBaseUrls();
+  if (!bases.length) throw new Error("Home Assistant address not set");
+  const token = getSetting("HAToken");
+  if (!token) throw new Error("Home Assistant token not set");
+  let lastError;
+  for (const base of bases) {
+    try {
+      return await postJson(joinHaUrl(base, path), body, { Authorization: `Bearer ${token}` });
+    } catch (e) {
+      if (e && e.status) throw e;
+      lastError = e;
+    }
+  }
+  throw new Error("Connection error: " + ((lastError && lastError.message) || lastError));
+}
+
+const mobileApp = createMobileApp({
+  post: postJson,
+  ha: haPost,
+  urls: haBaseUrls,
+  load() {
+    try {
+      return JSON.parse(getSetting("mobileApp"));
+    } catch (e) {
+      return null;
+    }
+  },
+  save: (reg) => setJson("mobileApp", reg),
+  // A removed registration must not keep the "Registered" status on the settings page.
+  clear: () => {
+    settings.settingsStorage.removeItem("mobileApp");
+    setJson("status", { ok: false, message: "Home Assistant removed this watch: press Register in the settings again" });
+  },
+});
+
+/** @param {object} payload @returns {Promise<void>} */
+async function sendZepp2hass(payload) {
+  const url = (getSetting("zepp2hassUrl") || "").trim();
+  if (!url) throw new Error("zepp2hass webhook URL not set");
+  const res = await postJson(url, payload);
+  if (!res || res.status !== "ok") throw new Error("Unexpected response from zepp2hass");
+}
+
+const currentSensorMode = () => sensorMode(getSetting("sensorMode"), getSetting("updateSensorsBool"));
+
+// Returns what the watch needs: {disabled}, {mode: "rest"} (it then posts one sensor at a time via
+// UPDATE_SENSORS) or {mode} once sent. A failure is saved in lastSync, without the token, and rethrown.
+/** @param {object} payload @returns {Promise<object>} */
+async function syncSensors(payload) {
+  const mode = currentSensorMode();
+  if (mode === "none") return { disabled: true };
+  if (mode === "rest") return { mode: "rest" };
+  try {
+    if (!payload || typeof payload !== "object") throw new Error("No sensor payload");
+    if (mode === "zepp2hass") await sendZepp2hass(payload);
+    else await mobileApp.updateSensors(payload);
+    setJson("lastSync", { time: Date.now(), ok: true });
+  } catch (e) {
+    setJson("lastSync", { time: Date.now(), ok: false, error: (e && e.message) || String(e) });
+    throw e;
+  }
+  return { mode };
+}
+
+/** @returns {Promise<void>} */
+async function registerMobileApp() {
+  try {
+    await mobileApp.register();
+    setJson("status", { ok: true, message: "Registered" });
+  } catch (e) {
+    setJson("status", { ok: false, message: (e && e.message) || String(e) });
+  }
+}
+
 AppSideService({
   onInit() {
     console.log("onInit");
@@ -319,6 +428,7 @@ AppSideService({
             value: enabledEntities,
           });
         }
+        if (key === "mobileAppRegisterRequest") await registerMobileApp();
         if (key === "listFetchRandom") {
           try {
             await refreshEntityList();
@@ -421,9 +531,14 @@ AppSideService({
         }
       }
       if (payload.method === "GET_UPDATE_SENSORS_STATE") {
-        const state =
-          (settings.settingsStorage.getItem("updateSensorsBool") === "true");
-        ctx.response({ data: { result: state } });
+        ctx.response({ data: { result: currentSensorMode() !== "none" } });
+      }
+      if (payload.method === "SYNC_SENSORS") {
+        try {
+          ctx.response({ data: { result: await syncSensors(payload.payload) } });
+        } catch (e) {
+          ctx.response({ data: { error: e.message } });
+        }
       }
       if (payload.method === "UPDATE_SENSORS") {
         const attributes = payload.attributes;

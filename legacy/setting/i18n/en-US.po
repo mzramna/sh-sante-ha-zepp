@@ -99,3 +99,30 @@ msgstr "No areas yet. Use Refresh entities on the Access tab."
 
 msgid "NoEnergySensors"
 msgstr "No energy sensors yet. Use Refresh entities on the Access tab."
+
+msgid "ModeNone"
+msgstr "Off"
+
+msgid "ModeRest"
+msgstr "REST (one sensor at a time)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "HA mobile app"
+
+msgid "Zepp2hassUrl"
+msgstr "zepp2hass webhook URL"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Must start with http:// or https://"
+
+msgid "RegisterHA"
+msgstr "Register in Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registered in Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Not registered yet"

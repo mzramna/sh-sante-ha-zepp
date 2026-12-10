@@ -98,3 +98,30 @@ msgstr "削除"
 
 msgid "OnlyFavorites"
 msgstr "お気に入りのみ"
+
+msgid "ModeNone"
+msgstr "オフ"
+
+msgid "ModeRest"
+msgstr "REST（センサーを1つずつ）"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "HAモバイルアプリ"
+
+msgid "Zepp2hassUrl"
+msgstr "zepp2hass Webhook URL"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "http:// または https:// で始まる必要があります"
+
+msgid "RegisterHA"
+msgstr "Home Assistantに登録"
+
+msgid "RegisteredHA"
+msgstr "Home Assistantに登録済み"
+
+msgid "NotRegisteredHA"
+msgstr "未登録"

@@ -98,3 +98,30 @@ msgstr "移除"
 
 msgid "OnlyFavorites"
 msgstr "仅收藏"
+
+msgid "ModeNone"
+msgstr "关闭"
+
+msgid "ModeRest"
+msgstr "REST（一次一个传感器）"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "HA 移动应用"
+
+msgid "Zepp2hassUrl"
+msgstr "zepp2hass Webhook 地址"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "必须以 http:// 或 https:// 开头"
+
+msgid "RegisterHA"
+msgstr "在 Home Assistant 中注册"
+
+msgid "RegisteredHA"
+msgstr "已在 Home Assistant 中注册"
+
+msgid "NotRegisteredHA"
+msgstr "尚未注册"
