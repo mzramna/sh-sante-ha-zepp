@@ -57,6 +57,7 @@ export function directBaseUrls(cfg = loadDirectConfig()) {
     .map((u) => u.trim());
 }
 
+/** @param {any} cfg */
 const REST_SENSORS_OK = (cfg) => cfg.sensorMode === "rest" && directBaseUrls(cfg).length > 0 && Boolean(cfg.token);
 
 // "" when `method` can run over the watch Wi-Fi, else the i18n key explaining why not.
@@ -295,12 +296,15 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
   throw new Error(`Method ${method} requires phone bridge`);
 }
 
+/** @param {any} requester @param {{method: string, params?: any}} req @param {any} [opts] */
 const callPhone = (requester, req, opts) => (opts !== undefined ? requester.request(req, opts) : requester.request(req));
-// The phone side service forwards only e.message, so an HA error from it reads "HTTP 500".
-const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /^HTTP \d{3}$/.test(String(e.message !== undefined ? e.message : e)));
+// The phone side service forwards only e.message, so an HA error from it reads "HTTP 500" (format: HttpError in app-side/http.js).
+/** @param {any} e */
+const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /\bHTTP \d{3}\b/.test(String(e.message !== undefined ? e.message : e)));
 
 // GET_CONFIG asks the phone (that is where the settings live) and caches the answer. With a Wi-Fi mode
 // cached, a missing or failing phone falls back to that cache (no cache means mode "phone": plain request).
+/** @param {any} requester @param {{method: string, params?: any}} req @param {any} [opts] */
 async function requestConfig(requester, req, opts) {
   const cached = loadDirectConfig();
   const wifiMode = normalizeConnectionMode(cached.connectionMode) !== "phone";
