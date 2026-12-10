@@ -98,8 +98,9 @@ async function getEnabledEntities() {
   return enabledEntities;
 }
 
-// Energy, water and gas sensors for the energy page; same classification as the modern build.
+// Enabled energy, water and gas sensors for the energy page; same rule as the modern build.
 async function getEnergySensors() {
+  const enabled = getEntityList().filter((i) => i && i.value).map((i) => i.key);
   const { body } = await request("/api/states");
   const entities = typeof body === "string" ? JSON.parse(body) : body;
   return entities
@@ -118,7 +119,7 @@ async function getEnergySensors() {
         },
       };
     })
-    .filter((item) => energyCategory(item) !== null);
+    .filter((item) => enabled.includes(item.key) && energyCategory(item) !== null);
 }
 
 async function getEntityState(entity_id) {
