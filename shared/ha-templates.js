@@ -1,6 +1,7 @@
 // Jinja templates shared by the phone side service and the watch Wi-Fi route (pure, no I/O).
 
 // Areas that hold at least one of the given entities, with those entities only.
+/** @param {string[]} ids */
 export function areasTemplate(ids) {
   return (
     `{% set enabled = ${JSON.stringify(ids)} %}{% set ns = namespace(out=[]) %}` +
