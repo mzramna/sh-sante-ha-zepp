@@ -12,6 +12,10 @@ export const supportsColor = (colorModes, attrs = {}) =>
   (colorModes || []).some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m)) ||
   Boolean(attrs && (attrs.hs_color != null || attrs.rgb_color != null));
 
+/**
+ * @param {any} colorModes supported_color_modes of the light
+ * @param {any} [attrs] light attributes
+ */
 export function lightModes(colorModes, attrs = {}) {
   if (colorModes && colorModes.length === 1 && colorModes[0] === "onoff") return [];
   const modes = [];
@@ -22,6 +26,11 @@ export function lightModes(colorModes, attrs = {}) {
   return modes;
 }
 
+/**
+ * @param {number} h hue 0-360
+ * @param {number} [s] saturation 0-100
+ * @param {number} [v] value 0-100
+ */
 export function hsvToHex(h, s = 100, v = 100) {
   h = ((h % 360) + 360) % 360;
   s = Math.max(0, Math.min(100, s)) / 100;
@@ -53,6 +62,13 @@ export function hsvToHex(h, s = 100, v = 100) {
 }
 
 // Next value on the step grid in the given direction (+1 / -1), clamped to [min, max].
+/**
+ * @param {number} current current value
+ * @param {number} step step size
+ * @param {number} direction +1 or -1
+ * @param {number} [min]
+ * @param {number} [max]
+ */
 export function stepValue(current, step, direction, min = 0, max = 100) {
   let target;
   const eps = step * 1e-6;
@@ -69,6 +85,10 @@ export function stepValue(current, step, direction, min = 0, max = 100) {
 }
 
 // Range, step, unit and current value of a mode. Brightness comes as a percent from the app-side.
+/**
+ * @param {string} mode brightness, color_temp or color
+ * @param {any} [attrs] light attributes
+ */
 export function modeSpec(mode, attrs = {}) {
   if (mode === "brightness") {
     return { min: 0, max: 100, step: 10, unit: "%", value: attrs.brightness || 0 };
@@ -83,6 +103,10 @@ export function modeSpec(mode, attrs = {}) {
 }
 
 // Ring colour for a value: fixed per mode, except colour mode where the hue is the colour.
+/**
+ * @param {string} mode brightness, color_temp or color
+ * @param {number} value current value
+ */
 export function modeColor(mode, value) {
   if (mode === "brightness") return 0xffc107;
   if (mode === "color_temp") return 0xffb14e;
@@ -90,9 +114,30 @@ export function modeColor(mode, value) {
 }
 
 // Body of the LIGHT_SET value (the app-side spreads it into light.turn_on).
+/**
+ * @param {string} mode brightness, color_temp or color
+ * @param {number} value value to send
+ * @param {any} attrs light attributes
+ */
 export function modePayload(mode, value, attrs) {
   if (mode === "brightness") return { brightness_pct: value };
   if (mode === "color_temp") return { color_temp_kelvin: value };
   const sat = attrs && attrs.hs_color && attrs.hs_color[1] != null ? attrs.hs_color[1] : 100;
   return { hs_color: [value, sat] };
+}
+
+/**
+ * Light screen geometry scaled to the screen (Band 7 is 194x368, the others up to 480 wide).
+ * @param {number} width screen width
+ * @param {number} height screen height
+ * @returns {{ring: number, ringY: number, stepW: number, btnW: number}} ring size/top, -/+ and toggle/effect button widths
+ */
+export function lightLayout(width, height) {
+  const ringY = 176;
+  return {
+    ring: Math.max(60, Math.min(220, width - 40, height - ringY - 64)),
+    ringY,
+    stepW: Math.min(120, width / 2 - 20),
+    btnW: Math.min(160, width / 2 - 20),
+  };
 }
