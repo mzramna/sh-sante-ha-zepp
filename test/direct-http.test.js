@@ -451,3 +451,54 @@ test("flag off: GET_CONFIG clears a token cached by an earlier build with the fl
   await requestOrDirect(requester, { method: METHOD.GET_CONFIG });
   assert.deepEqual(loadDirectConfig(), {}, "stale token removed from the watch");
 });
+
+const CALL = { method: METHOD.CALL_SERVICE, params: { domain: "light", service: "toggle", entity_id: "light.a" } };
+
+test("writes are not repeated on the other route after a transport error", async () => {
+  saveDirectConfig(cfgOf("watch_first"));
+  const log = [];
+  globalThis.fetch = async (o) => { log.push(o.url); throw new Error("timeout"); };
+  const phone = mkPhone();
+  await assert.rejects(() => requestOrDirect(phone, CALL), /timeout/);
+  assert.equal(phone.asked.length, 0, "Wi-Fi may have delivered it: the phone does not repeat it");
+  saveDirectConfig(cfgOf("phone_first"));
+  globalThis.fetch = okFetch(log);
+  const before = log.length;
+  await assert.rejects(() => requestOrDirect(mkPhone(true), CALL), /ble down/);
+  assert.equal(log.length, before, "the phone may have delivered it: Wi-Fi does not repeat it");
+});
+
+test("a write is not retried on the external URL after a transport error, a read is", async () => {
+  const urls = [];
+  globalThis.fetch = async (o) => { urls.push(o.url); throw new Error("timeout"); };
+  const cfg = { localUrl: "http://l", externalUrl: "http://e", token: "t" };
+  await assert.rejects(() => directHaRequest("/api/x", { method: "POST", write: true }, cfg), /timeout/);
+  assert.deepEqual(urls, ["http://l/api/x"]);
+  await assert.rejects(() => directHaRequest("/api/x", {}, cfg), /timeout/);
+  assert.equal(urls.length, 3);
+});
+
+test("a write falls back when the first route certainly sent nothing (local validation error)", async () => {
+  saveDirectConfig(cfgOf("watch_first"));
+  globalThis.fetch = okFetch();
+  const phone = mkPhone();
+  const bad = { method: METHOD.CALL_SERVICE, params: { domain: "light", service: "bad service", entity_id: "light.a" } };
+  assert.equal((await requestOrDirect(phone, bad)).name, "BLE");
+});
+
+test("local validation errors do not start the Wi-Fi backoff", async () => {
+  saveDirectConfig(cfgOf("watch_first"));
+  globalThis.fetch = okFetch();
+  const bad = { method: METHOD.GET_ENTITY, params: { entity_id: "nope" } };
+  await requestOrDirect(mkPhone(), bad);
+  assert.equal((await requestOrDirect(mkPhone(), GET)).state, "on", "Wi-Fi still tried");
+});
+
+test("phone_first: when both fail, the phone (preferred route) error is shown; an HTTP answer wins", async () => {
+  saveDirectConfig(cfgOf("phone_first"));
+  globalThis.fetch = async () => { throw new Error("wifi down"); };
+  await assert.rejects(() => requestOrDirect(mkPhone(true), GET), /ble down/);
+  resetDirectBackoff();
+  globalThis.fetch = async () => ({ status: 401, body: "no" });
+  await assert.rejects(() => requestOrDirect(mkPhone(true), GET), /HTTP 401/);
+});

@@ -18,6 +18,14 @@ const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 const isEntityId = (id) => typeof id === "string" && ENTITY_ID.test(id);
 const isName = (s) => typeof s === "string" && NAME.test(s);
 
+// An error raised by local checks, outside any network transport: nothing was sent (or the answer was
+// malformed), so it neither proves the Wi-Fi is down nor that a write might have reached HA.
+/** @param {string} msg */
+const localError = (msg) => Object.assign(new Error(msg), { local: true });
+// Methods that change state in HA and are not idempotent (a repeated toggle undoes the first one).
+// SYNC_SENSORS only sets states, so repeating it is harmless and keeps its fallback.
+const WRITE_METHODS = [METHOD.CALL_SERVICE];
+
 /**
  * @param {Record<string, any>} cfg
  */
@@ -168,10 +176,11 @@ export async function directFetch(url, { method = "GET", headers = {}, body, tim
   return data;
 }
 
-/** @param {string} path @param {{method?: string, headers?: Record<string, string>, body?: any}} [opts] @param {any} [cfg] */
-export async function directHaRequest(path, opts = {}, cfg = loadDirectConfig()) {
+// `write`: the request is not idempotent, so after a transport error (it may have reached HA) the next URL is not tried.
+/** @param {string} path @param {{method?: string, headers?: Record<string, string>, body?: any, write?: boolean}} [opts] @param {any} [cfg] */
+export async function directHaRequest(path, { write = false, ...opts } = {}, cfg = loadDirectConfig()) {
   const urls = directBaseUrls(cfg);
-  if (!urls.length || !cfg.token) throw new Error("Direct HA credentials not available");
+  if (!urls.length || !cfg.token) throw localError("Direct HA credentials not available");
   let lastErr;
   for (const base of urls) {
     try {
@@ -180,7 +189,7 @@ export async function directHaRequest(path, opts = {}, cfg = loadDirectConfig())
         headers: { Authorization: `Bearer ${cfg.token}`, ...opts.headers },
       });
     } catch (e) {
-      if (e && typeof /** @type {any} */ (e).status === "number") throw e;
+      if (write || (e && typeof /** @type {any} */ (e).status === "number")) throw e;
       lastErr = e;
     }
   }
@@ -194,15 +203,15 @@ const REST_SENSORS = ["heart_rate", "heart_rate_resting", "battery", "steps", "c
  * @param {Record<string, any>} [cfg]
  */
 export async function directSyncSensors(payload, cfg = loadDirectConfig()) {
-  if (!payload || typeof payload !== "object") throw new Error("No sensor payload");
+  if (!payload || typeof payload !== "object") throw localError("No sensor payload");
   const mode = cfg.sensorMode || "none";
   if (mode === "none") return { disabled: true };
   const interval = Number(cfg.syncInterval) || 5;
 
   if (mode === "zepp2hass") {
-    if (!cfg.zepp2hassUrl) throw new Error("zepp2hass webhook URL not set");
+    if (!cfg.zepp2hassUrl) throw localError("zepp2hass webhook URL not set");
     const res = await directFetch(cfg.zepp2hassUrl, { method: "POST", body: payload });
-    if (!res || res.status !== "ok") throw new Error("Unexpected response from zepp2hass");
+    if (!res || res.status !== "ok") throw localError("Unexpected response from zepp2hass");
     return { interval };
   }
 
@@ -235,13 +244,13 @@ export async function directSyncSensors(payload, cfg = loadDirectConfig()) {
     return { interval };
   }
 
-  throw new Error(`Direct sync not supported for mode: ${mode}`);
+  throw localError(`Direct sync not supported for mode: ${mode}`);
 }
 
 /** @param {string} method @param {Record<string, any>} [params] @param {any} [cfg] */
 export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfig()) {
   if (method === METHOD.SYNC_SENSORS) {
-    if (typeof globalThis.fetch !== "function") throw new Error("No watch fetch");
+    if (typeof globalThis.fetch !== "function") throw localError("No watch fetch");
     const mode = cfg.sensorMode;
     if (!mode || mode === "none") return { disabled: true };
     if (mode === "zepp2hass" && cfg.zepp2hassUrl) {
@@ -250,24 +259,24 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
     if (mode === "rest" && canDirectHa(cfg)) {
       return directSyncSensors(params.payload, cfg);
     }
-    throw new Error("Direct sensor sync unavailable");
+    throw localError("Direct sensor sync unavailable");
   }
 
-  if (!canDirectHa(cfg)) throw new Error("Direct HA unavailable");
+  if (!canDirectHa(cfg)) throw localError("Direct HA unavailable");
 
   if (method === METHOD.GET_ENTITY) {
     const { entity_id } = params;
-    if (!isEntityId(entity_id)) throw new Error("Invalid entity_id");
+    if (!isEntityId(entity_id)) throw localError("Invalid entity_id");
     const raw = await directHaRequest(`/api/states/${entity_id}`, {}, cfg);
     return toEntity(raw);
   }
 
   if (method === METHOD.CALL_SERVICE) {
     const { domain, service, entity_id, data = {} } = params;
-    if (!isName(domain) || !isName(service)) throw new Error("Invalid service");
+    if (!isName(domain) || !isName(service)) throw localError("Invalid service");
     await directHaRequest(
       `/api/services/${domain}/${service}`,
-      { method: "POST", body: { entity_id, ...data } },
+      { method: "POST", body: { entity_id, ...data }, write: true },
       cfg
     );
     return { ok: true };
@@ -293,7 +302,7 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
     return wanted.filter((id) => byId.has(id)).map((id) => toEntity(byId.get(id)));
   }
 
-  throw new Error(`Method ${method} requires phone bridge`);
+  throw localError(`Method ${method} requires phone bridge`);
 }
 
 /** @param {any} requester @param {{method: string, params?: any}} req @param {any} [opts] */
@@ -336,15 +345,19 @@ export async function requestOrDirect(requester, req, opts) {
   const reason = directUnavailableReason(method, cfg);
   const order = routeOrder(mode, { phone: phoneAvailable(), wifi: !reason && (mode === "watch" || Date.now() >= directDownUntil) });
   if (!order.length) throw new Error(getText(reason || "conn_watch_no_wifi"));
-  let lastErr;
+  const write = WRITE_METHODS.includes(method);
+  let firstErr;
   for (const route of order) {
     try {
       return route === "phone" ? await callPhone(requester, req, opts) : await tryDirectMethod(method, params, cfg);
     } catch (e) {
-      lastErr = e;
+      if (firstErr === undefined) firstErr = e; // the preferred route's error is the one shown
       if (hasStatus(e)) throw e; // the other side answered: do not repeat the action
-      if (route === "direct" && mode !== "watch") directDownUntil = Date.now() + DIRECT_BACKOFF_MS;
+      const local = Boolean(e) && /** @type {any} */ (e).local === true;
+      // A write that failed in transport may have arrived: repeating it on the other route could undo it.
+      if (write && !local) throw firstErr;
+      if (route === "direct" && mode !== "watch" && !local) directDownUntil = Date.now() + DIRECT_BACKOFF_MS;
     }
   }
-  throw lastErr;
+  throw firstErr;
 }
