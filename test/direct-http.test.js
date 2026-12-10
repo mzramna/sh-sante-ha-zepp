@@ -438,8 +438,16 @@ test("flag off: requestOrDirect always uses the phone and does not cache GET_CON
   await requestOrDirect(requester, { method: METHOD.GET_CONFIG });
   assert.equal(direct, 0, "no request leaves the watch");
   assert.deepEqual(asked.map((a) => a[0]), [METHOD.GET_ENTITY, METHOD.GET_CONFIG]);
-  assert.equal(loadDirectConfig().token, "tok", "GET_CONFIG answer was not saved over the stored config");
+  assert.deepEqual(loadDirectConfig(), {}, "GET_CONFIG clears the cache and never stores the phone answer");
 
   await requestOrDirect(requester, { method: METHOD.GET_ENTITY, params: {} }, { timeout: 5 });
   assert.deepEqual(asked.at(-1)[1], { timeout: 5 }, "options still reach the phone request");
+});
+
+test("flag off: GET_CONFIG clears a token cached by an earlier build with the flag on", async () => {
+  saveDirectConfig({ localUrl: "http://ha:8123", token: "stale" });
+  FEATURES.directWifi = false;
+  const requester = { request: async () => ({ favorites: [] }) };
+  await requestOrDirect(requester, { method: METHOD.GET_CONFIG });
+  assert.deepEqual(loadDirectConfig(), {}, "stale token removed from the watch");
 });

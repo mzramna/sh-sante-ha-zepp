@@ -33,6 +33,7 @@ msgstr "エンティティのID（例：light.bulb）、ドメイン（例：lig
 
 msgid "Top"
 msgstr "トップ"
+
 msgid "Connection"
 msgstr "接続"
 

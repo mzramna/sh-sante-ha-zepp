@@ -33,6 +33,7 @@ msgstr "您可以搜索实体的ID（例如，light.bulb）、域（例如，lig
 
 msgid "Top"
 msgstr "顶部"
+
 msgid "Connection"
 msgstr "连接"
 

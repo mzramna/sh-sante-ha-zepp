@@ -303,7 +303,11 @@ async function requestConfig(requester, req, opts) {
 export async function requestOrDirect(requester, req, opts) {
   const { method, params = {} } = req || {};
   // Kill switch: always the phone, and never cache credentials on the watch.
-  if (!FEATURES.directWifi) return callPhone(requester, req, opts);
+  if (!FEATURES.directWifi) {
+    // A token cached by a build with the flag on must not outlive it: saveDirectConfig({}) empties the cache.
+    if (method === METHOD.GET_CONFIG) saveDirectConfig({});
+    return callPhone(requester, req, opts);
+  }
   if (method === METHOD.GET_CONFIG) return requestConfig(requester, req, opts);
 
   const cfg = loadDirectConfig();
