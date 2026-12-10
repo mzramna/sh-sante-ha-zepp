@@ -62,6 +62,3 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 
 Localizado em `utils/direct-http.js`:
 - Todas as telas chamam `requestOrDirect(this, req, opts)`; a ordem das rotas vem de `routeOrder(modo, {phone, wifi})` (puro). Celular disponível = `connectStatus()` (`@zos/ble`); Wi-Fi disponível = `fetch` global + credenciais em cache (não há API de detecção de Wi-Fi). Falha de transporte direta liga um backoff de 30 s; erro com status HTTP não repete na outra rota. Câmera e sync `mobile_app` exigem o celular (`conn_needs_phone`).
-- Ao despachar um comando ou sincronização, o relógio verifica se possui credenciais válidas e conectividade HTTP direta com a URL configurada do Home Assistant.
-- Se disponível, executa a requisição `fetch` diretamente pelo relógio, reduzindo drasticamente a latência e contornando engasgos de processamento ou Bluetooth no celular.
-- Caso ocorra falha de rede ou timeout, o sistema imediatamente repassa a requisição via BLE para o `app-side` do smartphone realizar a chamada e devolver o resultado.
