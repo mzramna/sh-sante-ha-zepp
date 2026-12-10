@@ -34,7 +34,12 @@ Some models appear in both lists (for example the Balance). Install the 3.6/4.0 
 | Light modes, swipe, tap and crown | yes | yes |
 | Energy dashboard | yes | yes |
 | Settings: tabs, filters, masked token, Refresh entities | 5 tabs: Access, Favorites, Entities, Areas, Energy | 5 tabs, same as 3.6/4.0 |
-| Cameras, Sleep as Android, mobile_app, zepp2hass, background sync | yes | no |
+| Domain pages: climate, cover (curtain), fan, lock, vacuum, alarm panel | yes | yes (alarm: no code keypad; arm only when no code is required, disarm hidden when a code is required) |
+| Areas page (enabled entities grouped by Home Assistant area, read-only; lights and media players open their details) | yes | yes |
+| Sleep as Android (start/stop sleep tracking) | yes | yes |
+| Sensor sync to Home Assistant: zepp2hass and mobile_app | yes | yes, without stress, SpO2 or body temperature |
+| Background sync | every N minutes (Sync interval setting) | fixed 1 hour, no interval setting |
+| Cameras | experimental (`--feature camera=true`) | no (API 1.0 has no HTTP/JPEG on the watch) |
 | Direct watch Wi-Fi to Home Assistant (experimental, off) | flag only | **impossible** (API 1.0 has no HTTP on the watch) |
 
 **None of the modern builds has been tested on hardware yet.**
@@ -103,6 +108,8 @@ A step-by-step guide in Spanish: [general steps](https://aguacatec.es/instalar-h
 - Camera snapshots are experimental.
 - Direct watch Wi-Fi (`--feature directWifi=true`) is experimental and **off by default**: the Zepp OS documentation has no HTTP API on the watch (`fetch` exists only in the phone's side service), so it is unconfirmed. When on, the Home Assistant address and token are also sent to the watch and stored there; when off, everything goes through the phone and the token never leaves it.
 - Modern builds are not yet tested on hardware.
+- Legacy (API 1.0, e.g. Band 7): the new screens (climate, cover, fan, lock, vacuum, alarm, Areas, Sleep as Android) are small on the watch's display and use small text.
+- Legacy alarm panel has no code keypad: it arms only when arming needs no code and disarms only when the panel has no code.
 
 ## 🧪 Development
 ```sh
@@ -132,7 +139,7 @@ Project layout:
 - `utils/`: shared watch UI and theme tokens.
 - `shared/`: watch-to-phone protocol, used by both sides.
 - `setting/`: Zepp App settings page and translations.
-- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
+- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it also has the domain pages (climate, cover, fan, lock, vacuum, alarm panel), the Areas page and Sleep as Android. Sensor sync to zepp2hass and mobile_app works on 1.0 with a fixed hourly interval and without stress, SpO2 or body temperature. It does not get cameras (API 1.0 has no HTTP/JPEG on the watch) or direct Wi-Fi.
 - `scripts/`: build, i18n and icon generator scripts.
 - `test/`: automated tests and the Zepp OS/ZML mocks.
 - `docs/`: notes.
