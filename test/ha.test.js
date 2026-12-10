@@ -245,3 +245,46 @@ test("getConfig applies defaults and survives bad JSON", () => {
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
   assert.deepEqual(ha.getConfig(), { favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
 });
+
+function twoUrls() {
+  setStore({
+    [SETTING.LOCAL_URL]: "http://local:8123",
+    [SETTING.EXTERNAL_URL]: "https://ext.example",
+    [SETTING.TOKEN]: "t",
+  });
+}
+
+test("haRequest falls back to the external URL on a gateway 530 from local", async () => {
+  twoUrls();
+  stubFetch((o) => (o.url.startsWith("http://local") ? json(530, "") : json(200, { ok: 1 })));
+  assert.deepEqual(await haRequest("/api/states"), { ok: 1 });
+  assert.equal(calls.length, 2);
+});
+
+test("haRequest: gateway 530 does not make the URL lastGood; the next URL does", async () => {
+  twoUrls();
+  stubFetch((o) => (o.url.startsWith("http://local") ? json(200, {}) : json(530, "")));
+  await haRequest("/api/states"); // local ok -> lastGood = local
+  stubFetch((o) => (o.url.startsWith("http://local") ? json(530, "") : json(200, {})));
+  await haRequest("/api/states"); // local 530 -> external ok -> lastGood = external
+  stubFetch((o) => (o.url.startsWith("https://ext") ? json(530, "") : json(200, {})));
+  await haRequest("/api/states"); // external first, 530 -> local ok
+  assert.deepEqual(calls.map((c) => c.url), ["https://ext.example/api/states", "http://local:8123/api/states"]);
+  stubFetch(() => json(200, {}));
+  await haRequest("/api/states");
+  assert.equal(calls[0].url, "http://local:8123/api/states");
+});
+
+test("haRequest with every URL on 530 reports HTTP 530", async () => {
+  twoUrls();
+  stubFetch(() => json(530, ""));
+  await assert.rejects(() => haRequest("/api/states"), /HTTP 530/);
+  assert.equal(calls.length, 2);
+});
+
+test("haRequest does not fall back on 504 (HA may have run the call)", async () => {
+  twoUrls();
+  stubFetch(() => json(504, ""));
+  await assert.rejects(() => haRequest("/api/services/light/turn_on", { method: "POST" }), (e) => e.status === 504);
+  assert.equal(calls.length, 1);
+});

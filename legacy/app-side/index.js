@@ -1,4 +1,5 @@
 import { MessageBuilder } from "../shared/message";
+import { request } from "./http";
 
 const messageBuilder = new MessageBuilder();
 
@@ -6,53 +7,6 @@ function getEntityList() {
   return settings.settingsStorage.getItem("entityList")
     ? JSON.parse(settings.settingsStorage.getItem("entityList"))
     : [];
-}
-
-async function fetchRequest(url, path, fetchParams = {}) {
-  const token = settings.settingsStorage.getItem("HAToken");
-  const res = await fetch({
-    // Keep a base path such as https://host/ha behind a reverse proxy.
-    url: url.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
-    method: "GET",
-    ...fetchParams,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...fetchParams.headers,
-    },
-  });
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error("HTTP response code: " + res.status);
-  }
-  return res;
-}
-
-async function request(path, fetchParams) {
-  const localHAIP = settings.settingsStorage.getItem("localHAIP");
-  const externalHAIP = settings.settingsStorage.getItem("externalHAIP");
-  const hasLocalIP = typeof localHAIP === "string";
-  const hasExternalIP = typeof externalHAIP === "string";
-  if (!hasLocalIP && !hasExternalIP) {
-    throw new Error("No addresses to requests");
-  }
-  let error = "";
-  if (hasLocalIP) {
-    try {
-      const res = await fetchRequest(localHAIP, path, fetchParams);
-      return res;
-    } catch (e) {
-      error = e;
-    }
-  }
-  if (hasExternalIP) {
-    try {
-      const res = await fetchRequest(externalHAIP, path, fetchParams);
-      return res;
-    } catch (e) {
-      error = e;
-    }
-  }
-  throw new Error("Connection error:\n" + error);
 }
 
 async function getEnabledEntities() {
