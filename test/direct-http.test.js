@@ -502,3 +502,31 @@ test("phone_first: when both fail, the phone (preferred route) error is shown; a
   globalThis.fetch = async () => ({ status: 401, body: "no" });
   await assert.rejects(() => requestOrDirect(mkPhone(true), GET), /HTTP 401/);
 });
+
+test("after a read answered on the external URL, a write goes straight to it", async () => {
+  resetDirectBackoff();
+  const urls = [];
+  globalThis.fetch = async (o) => {
+    urls.push(o.url);
+    if (o.url.startsWith("http://l")) throw new Error("timeout");
+    return { status: 200, body: "{}" };
+  };
+  const cfg = { localUrl: "http://l", externalUrl: "http://e", token: "t" };
+  await directHaRequest("/api/states", {}, cfg);
+  urls.length = 0;
+  await directHaRequest("/api/services/light/toggle", { method: "POST", write: true }, cfg);
+  assert.deepEqual(urls, ["http://e/api/services/light/toggle"]);
+  resetDirectBackoff();
+});
+
+test("a failed direct write still starts the Wi-Fi backoff", async () => {
+  resetDirectBackoff();
+  saveDirectConfig(cfgOf("watch_first"));
+  const log = [];
+  globalThis.fetch = async (o) => { log.push(o.url); throw new Error("timeout"); };
+  await assert.rejects(() => requestOrDirect(mkPhone(), CALL), /timeout/);
+  const n = log.length;
+  await requestOrDirect(mkPhone(), CALL); // Wi-Fi in backoff: goes to the phone
+  assert.equal(log.length, n, "second tap skips the dead Wi-Fi");
+  resetDirectBackoff();
+});

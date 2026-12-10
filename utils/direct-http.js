@@ -109,10 +109,13 @@ export function routeOrder(mode, { phone, wifi }) {
 // After a direct transport failure (no HTTP status) skip Wi-Fi for a while: each try costs up to 2 x timeout.
 const DIRECT_BACKOFF_MS = 30000;
 let directDownUntil = 0;
+// Base URL that answered last (like app-side lastGood): tried first, so a write away from home does not stop at the dead LAN URL.
+let lastGoodBase = "";
 
 /** Forget a past direct failure (tests only). */
 export function resetDirectBackoff() {
   directDownUntil = 0;
+  lastGoodBase = "";
 }
 
 /**
@@ -179,16 +182,20 @@ export async function directFetch(url, { method = "GET", headers = {}, body, tim
 // `write`: the request is not idempotent, so after a transport error (it may have reached HA) the next URL is not tried.
 /** @param {string} path @param {{method?: string, headers?: Record<string, string>, body?: any, write?: boolean}} [opts] @param {any} [cfg] */
 export async function directHaRequest(path, { write = false, ...opts } = {}, cfg = loadDirectConfig()) {
-  const urls = directBaseUrls(cfg);
-  if (!urls.length || !cfg.token) throw localError("Direct HA credentials not available");
+  const all = directBaseUrls(cfg);
+  if (!all.length || !cfg.token) throw localError("Direct HA credentials not available");
+  const urls = all.includes(lastGoodBase) ? [lastGoodBase, ...all.filter((u) => u !== lastGoodBase)] : all;
   let lastErr;
   for (const base of urls) {
     try {
-      return await directFetch(joinUrl(base, path), {
+      const data = await directFetch(joinUrl(base, path), {
         ...opts,
         headers: { Authorization: `Bearer ${cfg.token}`, ...opts.headers },
       });
+      lastGoodBase = base;
+      return data;
     } catch (e) {
+      if (e && typeof /** @type {any} */ (e).status === "number") lastGoodBase = base; // HTTP error: this URL did answer
       if (write || (e && typeof /** @type {any} */ (e).status === "number")) throw e;
       lastErr = e;
     }
@@ -355,8 +362,8 @@ export async function requestOrDirect(requester, req, opts) {
       if (hasStatus(e)) throw e; // the other side answered: do not repeat the action
       const local = Boolean(e) && /** @type {any} */ (e).local === true;
       // A write that failed in transport may have arrived: repeating it on the other route could undo it.
-      if (write && !local) throw firstErr;
       if (route === "direct" && mode !== "watch" && !local) directDownUntil = Date.now() + DIRECT_BACKOFF_MS;
+      if (write && !local) throw firstErr;
     }
   }
   throw firstErr;
