@@ -1,4 +1,4 @@
-# Handoff — sh-sante-ha-zepp (PR #3 empilhado, PR #4 em cima)
+# Estado do projeto
 
 Estado em 2026-12-08. O PR #3 (moderno) é a base do PR #4 (legado e correções); o que falta está no fim.
 

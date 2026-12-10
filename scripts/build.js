@@ -22,6 +22,7 @@ const SKIP = new Set([
   ".git", ".github", ".claude", "build", "dist", "node_modules", "legacy",
   "scripts", "test", "docs", "images", "types", "i18n-src", "jsconfig.json", "build.config.js", "app.template.json",
   "app.json", "package.json", "package-lock.json", "README.md",
+  "CLAUDE.md", "AGENTS.md", "HANDOFF.md",
 ]);
 const SHAPES = { r: { st: "r", dw: 480 }, s: { st: "s", dw: 390 } };
 const VARIANT = /\.api-(\d+(?:\.\d+)?)\.js$/;
