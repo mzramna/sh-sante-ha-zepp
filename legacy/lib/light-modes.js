@@ -2,12 +2,21 @@
 // and utils/ui.js (roundStep), copied because legacy/ cannot import from the modern tree.
 // Pure: no hm* globals, so tests run in Node.
 
+/** @param {string[] | undefined} colorModes */
 export const supportsBrightness = (colorModes) => (colorModes || []).some((m) => m !== "onoff");
 
+/**
+ * @param {string[] | undefined} colorModes
+ * @param {Record<string, any>} [attrs]
+ */
 export const supportsColorTemp = (colorModes, attrs = {}) =>
   (colorModes || []).some((m) => ["color_temp", "rgbww", "xy"].includes(m)) ||
   Boolean(attrs && (attrs.color_temp != null || attrs.color_temp_kelvin != null || attrs.min_color_temp_kelvin != null || attrs.min_mireds != null));
 
+/**
+ * @param {string[] | undefined} colorModes
+ * @param {Record<string, any>} [attrs]
+ */
 export const supportsColor = (colorModes, attrs = {}) =>
   (colorModes || []).some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m)) ||
   Boolean(attrs && (attrs.hs_color != null || attrs.rgb_color != null));

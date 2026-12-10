@@ -3,6 +3,7 @@
 // the modern tree, so both builds put a sensor in the same tab.
 // Accepts a Home Assistant state ({ entity_id, attributes }) or a GET_ENERGY item ({ key, title, attributes }).
 
+/** @param {{ entity_id?: string, key?: string }} entity */
 const domainOfEntity = (entity) => {
   if (!entity) return "";
   if (typeof entity === "string") return entity.split(".")[0];

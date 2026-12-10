@@ -52,10 +52,16 @@ const domainOfEntity = (entity) => {
   return domainOf(id);
 };
 
+/**
+ * @param {any} entity
+ */
 export function isInteractive(entity) {
   return INTERACTIVE_DOMAINS.includes(domainOfEntity(entity));
 }
 
+/**
+ * @param {any} entity
+ */
 export function isSensor(entity) {
   return SENSOR_DOMAINS.includes(domainOfEntity(entity));
 }
@@ -64,6 +70,9 @@ export function isSensor(entity) {
 // thermometer with state_class "measurement" too, so without this it would land in "other".
 const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
 
+/**
+ * @param {any} entity
+ */
 export function energyCategory(entity) {
   if (!entity) return null;
   const domain = domainOfEntity(entity);
@@ -118,6 +127,9 @@ export function energyCategory(entity) {
   return null;
 }
 
+/**
+ * @param {any[]} entities
+ */
 export function filterEnergy(entities) {
   if (!Array.isArray(entities)) return [];
   return entities.filter((e) => energyCategory(e) !== null);

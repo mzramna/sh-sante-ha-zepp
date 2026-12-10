@@ -113,7 +113,7 @@ Page({
     drawRing(mode, spec) {
         const x = DEVICE_WIDTH / 2 - RING_SIZE / 2;
         this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: 45, color: 0x3a3a3c, line_width: 20 });
-        const fg = this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: -225, color: spec.color, line_width: 20 });
+        const fg = this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: -225, color: modeColor(mode, spec.value), line_width: 20 });
         const label = this.createWidget(hmUI.widget.TEXT, {
             x, y: RING_Y + RING_SIZE / 2 - 30, w: RING_SIZE, h: 60, text: "", text_size: 40, color: 0xffffff,
             align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,

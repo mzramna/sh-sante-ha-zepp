@@ -51,6 +51,11 @@ export const DOMAINS = {
 export const domainOf = (entityId) => entityId.split(".")[0];
 export const domainMeta = (entityId) => DOMAINS[domainOf(entityId)] || DOMAINS.sensor;
 
+/**
+ * @param {number} h
+ * @param {number} [s]
+ * @param {number} [v]
+ */
 export function hsvToHex(h, s = 100, v = 100) {
   h = ((h % 360) + 360) % 360;
   s = Math.max(0, Math.min(100, s)) / 100;

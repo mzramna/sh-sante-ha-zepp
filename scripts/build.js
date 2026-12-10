@@ -224,6 +224,10 @@ function resolveZeusBin() {
   return process.env.ZEUS_BIN || "zeus";
 }
 
+/**
+ * @param {string} [level]
+ * @param {Record<string, any>} [args]
+ */
 // Writes app.json and config/build.js into the project root for `zeus preview` (args.root: another
 // folder, used by the tests so they never touch the real root). config/build.js is tracked: after a
 // preview, `git checkout config/build.js` restores the editor default.

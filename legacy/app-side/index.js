@@ -210,6 +210,7 @@ const SUPPORTED_DOMAINS = [
   "binary_sensor",
 ];
 
+/** @param {string} entityId */
 const isSupportedEntity = (entityId) =>
   SUPPORTED_DOMAINS.indexOf(String(entityId || "").split(".")[0]) !== -1;
 

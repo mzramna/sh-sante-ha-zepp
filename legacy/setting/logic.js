@@ -73,6 +73,7 @@ export function paginate(list, page, pageSize = PAGE_SIZE) {
   return { items: list.slice(start, start + pageSize), page: current, totalPages, total: list.length };
 }
 
+/** @param {string} key */
 const hasSupportedDomain = (key) => DOMAINS.some((d) => key.startsWith(d));
 
 // Entities grouped by their Home Assistant area; entities without one go to a final "No Area" group.

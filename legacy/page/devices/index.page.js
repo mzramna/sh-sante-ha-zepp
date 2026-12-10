@@ -322,7 +322,7 @@ Page({
     this.state.rendered = false;
 
     const items = (this.state.dataList || []).filter(
-      (item) => item && ["light", "switch", "automation"].includes(item.type) && item.state !== "unavailable"
+      (item) => item && !["sensor", "binary_sensor", "media_player", "script"].includes(item.type)
     );
     const PAGE_SIZE = 8;
     const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
