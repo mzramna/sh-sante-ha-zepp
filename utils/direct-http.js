@@ -56,6 +56,7 @@ export function directUnavailableReason(method, cfg = loadDirectConfig()) {
   if (typeof globalThis.fetch !== "function") return "conn_watch_no_wifi";
   if (method === METHOD.SYNC_SENSORS) {
     // mobile_app needs the registration webhook, which stays on the phone.
+    if (!cfg.sensorMode || cfg.sensorMode === "none") return ""; // direct answers {disabled:true}
     return (cfg.sensorMode === "zepp2hass" && cfg.zepp2hassUrl) || REST_SENSORS_OK(cfg) ? "" : "conn_needs_phone";
   }
   return directBaseUrls(cfg).length > 0 && cfg.token ? "" : "conn_no_credentials";
@@ -224,6 +225,7 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
   if (method === METHOD.SYNC_SENSORS) {
     if (typeof globalThis.fetch !== "function") throw new Error("No watch fetch");
     const mode = cfg.sensorMode;
+    if (!mode || mode === "none") return { disabled: true };
     if (mode === "zepp2hass" && cfg.zepp2hassUrl) {
       return directSyncSensors(params.payload, cfg);
     }
@@ -278,7 +280,7 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
 
 const callPhone = (requester, req, opts) => (opts !== undefined ? requester.request(req, opts) : requester.request(req));
 // The phone side service forwards only e.message, so an HA error from it reads "HTTP 500".
-const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /^HTTP \d{3}$/.test(String(e.message)));
+const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /^HTTP \d{3}$/.test(String(e.message !== undefined ? e.message : e)));
 
 // GET_CONFIG asks the phone (that is where the settings live) and caches the answer. With a Wi-Fi mode
 // cached, a missing or failing phone falls back to that cache (no cache means mode "phone": plain request).

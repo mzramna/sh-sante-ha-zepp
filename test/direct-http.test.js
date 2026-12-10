@@ -252,7 +252,12 @@ test("watch mode: GET_ENTITIES without enabled ids is an empty list; phone_first
   saveDirectConfig(cfgOf("phone_first"));
   const haErr = { request: async () => { throw new Error("HTTP 500"); } };
   await assert.rejects(() => requestOrDirect(haErr, GET), /HTTP 500/);
+  const zmlErr = { request: async () => { throw "HTTP 500"; } }; // ZML rejects with the raw string
+  await assert.rejects(() => requestOrDirect(zmlErr, GET), /HTTP 500/);
   assert.equal(log.length, 0);
+  assert.equal(directUnavailableReason(METHOD.SYNC_SENSORS, { sensorMode: "none" }), "");
+  assert.deepEqual(await tryDirectMethod(METHOD.SYNC_SENSORS, { payload: {} }, { sensorMode: "none" }), { disabled: true });
+  await assert.rejects(() => tryDirectMethod("bogus", {}, cfgOf("watch")), /requires phone bridge/);
 });
 
 test("mode phone: never touches fetch", async () => {
