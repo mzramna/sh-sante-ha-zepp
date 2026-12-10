@@ -52,14 +52,23 @@ const domainOfEntity = (entity) => {
   return domainOf(id);
 };
 
+/**
+ * @param {any} entity
+ */
 export function isInteractive(entity) {
   return INTERACTIVE_DOMAINS.includes(domainOfEntity(entity));
 }
 
+/**
+ * @param {any} entity
+ */
 export function isSensor(entity) {
   return SENSOR_DOMAINS.includes(domainOfEntity(entity));
 }
 
+/**
+ * @param {any} entity
+ */
 export function energyCategory(entity) {
   if (!entity) return null;
   const domain = domainOfEntity(entity);
@@ -112,6 +121,9 @@ export function energyCategory(entity) {
   return null;
 }
 
+/**
+ * @param {any[]} entities
+ */
 export function filterEnergy(entities) {
   if (!Array.isArray(entities)) return [];
   return entities.filter((e) => energyCategory(e) !== null);

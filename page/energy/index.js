@@ -16,6 +16,9 @@ export const TABS = [
   { id: "other", icon: "📊", label: "Outros" },
 ];
 
+/**
+ * @param {any[]} [entities]
+ */
 export function categorizeEnergy(entities = []) {
   const result = { electricity: [], water: [], gas: [], other: [] };
   for (const en of entities) {

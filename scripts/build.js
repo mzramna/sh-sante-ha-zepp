@@ -254,6 +254,10 @@ function resolveZeusBin() {
   return "zeus";
 }
 
+/**
+ * @param {string} [level]
+ * @param {Record<string, any>} [args]
+ */
 function prepareRoot(level = config.default, args = {}) {
   const profile = config.profiles[level];
   if (!profile) throw new Error(`Unknown API profile "${level}". Known: ${Object.keys(config.profiles).join(", ")}`);
