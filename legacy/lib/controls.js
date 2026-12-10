@@ -65,3 +65,9 @@ export const DETAIL_PAGE = {
   vacuum: "vacuum",
   alarm_control_panel: "alarm",
 };
+
+/**
+ * @param {string} type entity domain
+ * @returns {boolean} true if the domain has its own detail page (own key only, not Object.prototype)
+ */
+export const hasDetailPage = (type) => Object.prototype.hasOwnProperty.call(DETAIL_PAGE, type);

@@ -8,10 +8,12 @@ Page(
         this.title(item.title);
 
         const modes = pickHvacModes(a.hvac_modes, item.state);
-        const xs = rowX(modes.length, 104, 8, 240);
+        // 4 buttons of 82 span x=67..413: the chord of a round 480 screen at y=76 is ~65..415.
+        const bw = modes.length > 3 ? 82 : 104;
+        const xs = rowX(modes.length, bw, modes.length > 3 ? 6 : 8, 240);
         modes.forEach((mode, i) =>
             this.button({
-                x: xs[i], y: 76, w: 104, h: 48, text: tState(mode), color: mode === item.state ? ACCENT : 0x333333,
+                x: xs[i], y: 76, w: bw, h: 48, text: tState(mode), color: mode === item.state ? ACCENT : 0x333333,
                 onClick: () => this.act("set_hvac_mode", { hvac_mode: mode }),
             })
         );

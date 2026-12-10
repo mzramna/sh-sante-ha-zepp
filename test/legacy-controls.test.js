@@ -20,3 +20,10 @@ test("every control domain has a detail page, alarm_control_panel opens page/ala
   assert.deepEqual(Object.keys(legacy.DETAIL_PAGE).sort(), ["alarm_control_panel", "climate", "cover", "fan", "lock", "vacuum"]);
   assert.equal(legacy.DETAIL_PAGE.alarm_control_panel, "alarm");
 });
+
+test("hasDetailPage only trusts own keys of DETAIL_PAGE", async () => {
+  const { hasDetailPage } = await import("../legacy/lib/controls.js");
+  assert.equal(hasDetailPage("climate"), true);
+  assert.equal(hasDetailPage("constructor"), false);
+  assert.equal(hasDetailPage("toString"), false);
+});

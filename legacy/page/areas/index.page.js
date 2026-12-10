@@ -1,6 +1,6 @@
 // Areas (API 1.0): the enabled entities grouped by Home Assistant area, read-only. Tapping a light or
 // media player opens its details, as the devices list does; the other rows only show the state.
-import { t } from "../../lib/i18n";
+import { t, tState } from "../../lib/i18n";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "../home/index.style";
 import { areaRowsOf } from "../../setting/logic";
 
@@ -90,7 +90,7 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: stateHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,

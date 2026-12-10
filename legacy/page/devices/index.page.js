@@ -1,6 +1,6 @@
 // import { getScrollListDataConfig } from '../../utils'
 import {t, tState, extendLocale} from "../../lib/i18n";
-import { DETAIL_PAGE } from "../../lib/controls";
+import { DETAIL_PAGE, hasDetailPage } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 
 const {
@@ -12,9 +12,13 @@ const {
 const SWITCHABLE = ["light", "switch", "automation", "input_boolean"];
 const HIDDEN = ["sensor", "binary_sensor", "media_player", "script"];
 // What createElement can draw; the list filters with it so every counted item is drawn (no gaps in a page).
+/**
+ * @param {any} item entity of the list
+ * @returns {boolean} true if the list can draw a row for it
+ */
 const drawable = (item) =>
   !!item && typeof item.type === "string" && !HIDDEN.includes(item.type) &&
-  (item.state === "unavailable" || SWITCHABLE.includes(item.type) || !!DETAIL_PAGE[item.type]);
+  (item.state === "unavailable" || SWITCHABLE.includes(item.type) || hasDetailPage(item.type));
 
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-main");
 
@@ -110,7 +114,7 @@ Page({
     const titleHeight = 32;
     const valueHeight = 35;
     const entitiesGap = 10;
-    const hasDetails = item.state !== "unavailable" && (item.type === "light" || item.type === "media_player" || DETAIL_PAGE[item.type]);
+    const hasDetails = item.state !== "unavailable" && (item.type === "light" || item.type === "media_player" || hasDetailPage(item.type));
     const detailsHeight = hasDetails ? 36 : 0;
     const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
@@ -147,7 +151,7 @@ Page({
             radius: 20,
             click_func: (button) => {
                 hmApp.gotoPage({
-                    file: `page/${DETAIL_PAGE[item.type] || item.type}/index.page`,
+                    file: `page/${hasDetailPage(item.type) ? DETAIL_PAGE[item.type] : item.type}/index.page`,
                     param: JSON.stringify(item),
                 });
             },

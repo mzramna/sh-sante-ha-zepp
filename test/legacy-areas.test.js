@@ -189,3 +189,9 @@ test("the page ends with a spacer of the top and bottom offset", async () => {
   assert.equal(spacer.props.h, 46, "TOP_BOTTOM_OFFSET");
   assert.equal(spacer.props.text, undefined, "no text");
 });
+
+test("raw states are translated (unavailable included)", async () => {
+  hm.respond({ GET_ENTITY_LIST: { result: [entity("light.a", "Lamp", "unavailable", "Kitchen"), entity("switch.b", "Fan", "off", "Kitchen")] } });
+  await openLegacy(PAGE);
+  assert.ok(!hm.texts().includes("unavailable") && !hm.texts().includes("off"));
+});

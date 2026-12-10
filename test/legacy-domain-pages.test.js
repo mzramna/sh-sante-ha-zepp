@@ -237,3 +237,15 @@ test("home opens a favourite control domain from its details button", async () =
   assert.equal(hm.routes.at(-1).file, "page/alarm/index.page");
   page.onDestroy();
 });
+
+// Pages are laid out on a 480 grid and scaled uniformly (entity-page K), so the 480 circle also covers 466/454 and square screens.
+test("climate: with 4 modes every button stays inside the chord of a round 480 screen", async () => {
+  const page = await open("climate", entity("climate.hall", "heat", { hvac_modes: ["off", "heat", "cool", "auto"], temperature: 21 }));
+  const row = hm.widgets.filter((w) => w.type === "BUTTON" && ["Off", "Heat", "Cool", "Auto"].includes(w.props.text));
+  assert.equal(row.length, 4);
+  for (const { props: p } of row) {
+    const half = Math.sqrt(240 * 240 - Math.max(Math.abs(p.y - 240), Math.abs(p.y + p.h - 240)) ** 2);
+    assert.ok(p.x >= 240 - half && p.x + p.w <= 240 + half, `button at x=${p.x} is cut off`);
+  }
+  page.onDestroy();
+});

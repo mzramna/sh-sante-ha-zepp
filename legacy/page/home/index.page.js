@@ -1,6 +1,6 @@
 // import { getScrollListDataConfig } from '../../utils'
-import {t, extendLocale} from "../../lib/i18n";
-import { DETAIL_PAGE } from "../../lib/controls";
+import {t, tState, extendLocale} from "../../lib/i18n";
+import { DETAIL_PAGE, hasDetailPage } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 import { API_LEVEL, VERSION } from "../../config/build";
 
@@ -269,7 +269,7 @@ Page({
     const titleHeight = 32;
     const valueHeight = 32;
     const entitiesGap = 10;
-    const hasDetails = item.type === "light" || item.type === "media_player" || DETAIL_PAGE[item.type];
+    const hasDetails = item.type === "light" || item.type === "media_player" || hasDetailPage(item.type);
     const detailsHeight = hasDetails ? 36 : 0;
     const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
@@ -287,7 +287,7 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: valueHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,
@@ -305,7 +305,7 @@ Page({
         radius: 20,
         click_func: (button) => {
           hmApp.gotoPage({
-            file: `page/${DETAIL_PAGE[item.type] || item.type}/index.page`,
+            file: `page/${hasDetailPage(item.type) ? DETAIL_PAGE[item.type] : item.type}/index.page`,
             param: JSON.stringify(item),
           });
         },
