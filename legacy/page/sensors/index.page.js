@@ -296,7 +296,7 @@ Page({
     this.state.rendered = false;
 
     const items = (this.state.dataList || []).filter(
-      (item) => item && (item.type === "sensor" || item.type === "binary_sensor" || item.type === "media_player") && item.state !== "unavailable"
+      (item) => item && (item.type === "sensor" || item.type === "binary_sensor" || item.type === "media_player")
     );
     items.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
     const PAGE_SIZE = 8;
