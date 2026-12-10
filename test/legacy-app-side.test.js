@@ -103,6 +103,13 @@ test("GET_ENERGY returns only energy, water and gas sensors in the contract shap
     { entity_id: "sensor.kitchen_temp", state: "21", attributes: { friendly_name: "Kitchen", unit_of_measurement: "°C" } },
     { entity_id: "light.lamp", state: "on", attributes: { friendly_name: "Lamp" } },
   ];
+  installSettings({
+    localHAIP: BASE,
+    HAToken: "token",
+    entityList: JSON.stringify(
+      ["sensor.house_power", "sensor.water", "sensor.gas_meter", "sensor.kitchen_temp"].map((key) => ({ key, value: true })),
+    ),
+  });
   const { replies } = await call({ method: "GET_ENERGY" }, [[`${BASE}/api/states`, json(states)]]);
   assert.equal(replies.length, 1);
   const result = replies[0].data.result;
@@ -114,6 +121,13 @@ test("GET_ENERGY returns only energy, water and gas sensors in the contract shap
     type: "sensor",
     attributes: { device_class: "power", unit_of_measurement: "W", state_class: undefined },
   });
+});
+
+test("GET_ENERGY leaves out sensors disabled in the settings", async () => {
+  installSettings({ localHAIP: BASE, HAToken: "token", entityList: JSON.stringify([{ key: "sensor.house_power", value: false }]) });
+  const states = [{ entity_id: "sensor.house_power", state: "1", attributes: { unit_of_measurement: "W", device_class: "power" } }];
+  const { replies } = await call({ method: "GET_ENERGY" }, [[`${BASE}/api/states`, json(states)]]);
+  assert.deepEqual(replies[0].data.result, []);
 });
 
 test("GET_ENERGY turns an HTTP failure into an error reply", async () => {

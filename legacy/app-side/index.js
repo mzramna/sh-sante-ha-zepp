@@ -101,8 +101,9 @@ async function getEnabledEntities() {
   return enabledEntities;
 }
 
-// Energy, water and gas sensors for the energy page; same classification as the modern build.
+// Enabled energy, water and gas sensors for the energy page; same rule as the modern build.
 async function getEnergySensors() {
+  const enabled = getEntityList().filter((i) => i && i.value).map((i) => i.key);
   const { body } = await request("/api/states");
   const entities = typeof body === "string" ? JSON.parse(body) : body;
   return entities
@@ -121,7 +122,7 @@ async function getEnergySensors() {
         },
       };
     })
-    .filter((item) => energyCategory(item) !== null);
+    .filter((item) => enabled.includes(item.key) && energyCategory(item) !== null);
 }
 
 const CONTROL_ATTRIBUTES = {
@@ -234,6 +235,7 @@ const SUPPORTED_DOMAINS = [
   "alarm_control_panel",
 ];
 
+/** @param {string} entityId */
 const isSupportedEntity = (entityId) =>
   SUPPORTED_DOMAINS.indexOf(String(entityId || "").split(".")[0]) !== -1;
 
@@ -264,6 +266,11 @@ async function getAreaMap() {
   return map;
 }
 
+/**
+ * @param {any} state HA state object
+ * @param {any} previous previous list item, if any
+ * @param {Record<string, any>} areas entity_id to area
+ */
 function entityListItem(state, previous, areas) {
   const attrs = state.attributes || {};
   const area = areas[state.entity_id] || {};
@@ -284,6 +291,7 @@ function entityListItem(state, previous, areas) {
 // Rebuilds the settings entity list from Home Assistant: known entities keep their order, their
 // enabled flag and their favorite flag; new supported entities are appended disabled; vanished
 // ones are dropped. Unit and area come along so the Energy and Areas tabs can group them.
+/** @returns {Promise<any[]>} the merged list */
 async function refreshEntityList() {
   const { body } = await request("/api/states");
   const states = typeof body === "string" ? JSON.parse(body) : body;

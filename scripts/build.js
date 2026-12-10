@@ -110,6 +110,12 @@ function appJson(profile, args, features) {
 const templateVersion = () => JSON.parse(fs.readFileSync(path.join(ROOT, "app.template.json"), "utf8")).app.version.name;
 
 // config/build.js of a stage: API level and app version always, feature flags for the modern tree.
+/**
+ * @param {string} dir stage directory
+ * @param {string} level API level
+ * @param {string} version app version
+ * @param {any} [features] feature flags (modern tree only)
+ */
 function writeBuildInfo(dir, level, version, features) {
   fs.mkdirSync(path.join(dir, "config"), { recursive: true });
   const flags = features ? `export const FEATURES = ${JSON.stringify(features, null, 2)};\n` : "";
@@ -219,6 +225,10 @@ function resolveZeusBin() {
   return process.env.ZEUS_BIN || "zeus";
 }
 
+/**
+ * @param {string} [level]
+ * @param {Record<string, any>} [args]
+ */
 // Writes app.json and config/build.js into the project root for `zeus preview` (args.root: another
 // folder, used by the tests so they never touch the real root). config/build.js is tracked: after a
 // preview, `git checkout config/build.js` restores the editor default.

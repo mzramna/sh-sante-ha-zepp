@@ -13,7 +13,9 @@ export const ACCENT = 0x18bcf2;
 // Pages are laid out on a 480x480 grid; smaller screens shrink it (never grows), centred horizontally.
 const K = Math.min(1, DEVICE_WIDTH / 480, DEVICE_HEIGHT / 480);
 const OX = (DEVICE_WIDTH - 480 * K) / 2;
+/** @param {number} n design units */
 const u = (n) => Math.round(n * K);
+/** @param {number} n design units */
 const ux = (n) => OX + u(n);
 
 /**
@@ -62,7 +64,7 @@ export function entityPage(draw) {
          */
         drawTextMessage(message) {
             this.clearWidgets();
-            this.text({ y: 0, h: 480, text: message, size: 18, color: 0xffffff, middle: true });
+            this.text({ y: 0, h: DEVICE_HEIGHT / K, text: message, size: 18, color: 0xffffff, middle: true });
         },
         /**
          * @param {unknown} message error text; non-strings only show the heading

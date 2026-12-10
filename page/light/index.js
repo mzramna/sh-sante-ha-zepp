@@ -7,9 +7,9 @@ import { entityPage } from "../../utils/entity-page.js";
 import { actionButton, createTracked, formatState, title, valueRing } from "../../utils/ui.js";
 import { lightModes } from "../../utils/features.js";
 
-// Named so the object is not an inline literal: entityPage's JSDoc type has no onResume key.
 // Registers the swipe handler. Zepp keeps one gesture listener, so release the old one first;
 // a page pushed on top may have taken the slot while this page was below it.
+/** @param {any} page the entityPage instance (state + render) */
 function listenGesture(page) {
   const s = page.state;
   s.gestureRegistered = true;
@@ -36,6 +36,7 @@ function listenGesture(page) {
   onGesture(s.gestureHandler);
 }
 
+// Named so the object is not an inline literal: entityPage's JSDoc type has no onResume key.
 const options = {
   domain: "light",
   draw(entity, w) {

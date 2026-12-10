@@ -1041,7 +1041,11 @@ export function t(key) {
   return key;
 }
 
-// Label for an entity state / HVAC mode; the raw value when there is no translation.
+/**
+ * Label for an entity state / HVAC mode; the raw value when there is no translation.
+ * @param {string} value entity state or HVAC mode
+ * @returns {string} translated label, or the raw value
+ */
 export function tState(value) {
   const label = t("state_" + value);
   return label === "state_" + value ? value : label;

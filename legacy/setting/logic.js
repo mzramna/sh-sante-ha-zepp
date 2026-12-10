@@ -11,6 +11,7 @@ const DOMAINS = [...INTERACTIVE, ...SENSORS];
 const MASK = "••••••••";
 
 // Only the last 4 characters show. A token of 4 or fewer characters shows the mask alone, never itself.
+/** @param {any} token stored token */
 export function maskToken(token) {
   const t = String(token || "");
   if (!t) return "";
@@ -19,6 +20,7 @@ export function maskToken(token) {
 
 // The token to save for a typed value, or null to keep the stored one: empty, or any value that still holds the
 // mask (the masked value shown back, pasted with the new token). Spaces and line breaks from a paste are dropped.
+/** @param {any} raw typed or pasted token */
 export function tokenFromInput(raw) {
   const v = String(raw || "").replace(/\s+/g, "");
   if (!v || v.includes("•")) return null;
@@ -26,6 +28,7 @@ export function tokenFromInput(raw) {
 }
 
 // A typed Home Assistant address, without the spaces a paste brings.
+/** @param {string} raw */
 export function urlFromInput(raw) {
   return String(raw || "").trim();
 }
@@ -38,6 +41,7 @@ export function urlFromInput(raw) {
 export const isHttpUrl = (s) => /^https?:\/\/\S/.test(s);
 
 // A stored JSON array; missing, corrupt or non-array content is an empty list.
+/** @param {string} raw */
 export function parseList(raw) {
   try {
     const value = JSON.parse(raw);
@@ -48,9 +52,11 @@ export function parseList(raw) {
 }
 
 // An entity is a favorite when it is in the favorites list or flagged on its own entry.
+/** @param {{key: string, favorite?: boolean}} item @param {string[]} favorites */
 export const isFavorite = (item, favorites) => favorites.includes(item.key) || !!item.favorite;
 
 // Entities the page lists: a supported domain, the type filter, the text (id or title), and favorites only if asked.
+/** @param {any[]} list @param {{type?: string, search?: string, onlyFavorites?: boolean, favorites?: string[]}} [opts] */
 export function filterEntities(list, { type = "all", search = "", onlyFavorites = false, favorites = [] } = {}) {
   const query = String(search || "").toLowerCase().trim();
   const typeDomains = type === "interactive" ? INTERACTIVE : type === "sensors" ? SENSORS : DOMAINS;
@@ -65,6 +71,7 @@ export function filterEntities(list, { type = "all", search = "", onlyFavorites 
 }
 
 // One page of a list. The page number is clamped to the pages that exist; a missing or bad number is page 1.
+/** @param {any[]} list @param {any} page @param {number} [pageSize] */
 export function paginate(list, page, pageSize = PAGE_SIZE) {
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   const n = parseInt(page, 10);
@@ -73,9 +80,11 @@ export function paginate(list, page, pageSize = PAGE_SIZE) {
   return { items: list.slice(start, start + pageSize), page: current, totalPages, total: list.length };
 }
 
+/** @param {string} key */
 const hasSupportedDomain = (key) => DOMAINS.some((d) => key.startsWith(d));
 
 // Entities grouped by their Home Assistant area; entities without one go to a final "No Area" group.
+/** @param {any[]} entities */
 export function groupByArea(entities) {
   const list = Array.isArray(entities) ? entities : [];
   const groups = {};
@@ -103,6 +112,7 @@ export function groupByArea(entities) {
 
 // Flattens the area groups into rows (an area name, then one row per entity) so the tab can page
 // them instead of building one huge settings page.
+/** @param {any[]} entities */
 export function areaRowsOf(entities) {
   const rows = [];
   groupByArea(entities).forEach((group) => {
@@ -113,6 +123,7 @@ export function areaRowsOf(entities) {
 }
 
 // Sensors grouped by the energy tabs, with the same classifier as the energy page and the modern tree.
+/** @param {any[]} entities */
 export function groupByEnergy(entities) {
   const groups = { electricity: [], water: [], gas: [], other: [] };
   for (const item of Array.isArray(entities) ? entities : []) {

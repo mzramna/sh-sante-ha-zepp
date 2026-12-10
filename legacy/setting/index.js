@@ -601,8 +601,7 @@ AppSettingsPage({
       }, [
         View({ style: { flex: 1 } }, [
           TextInput({
-            // value/onChange is the documented TextInput contract; a settingsKey prop is not part
-            // of the settings API, so the field never saved what was typed.
+            // Controlled via value/onChange, the documented TextInput contract.
             value: props.settingsStorage.getItem("filter") || "",
             onChange: (raw) => {
               props.settingsStorage.setItem("filter", String(raw || ""));

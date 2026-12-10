@@ -21,6 +21,10 @@ export const supportsColor = (colorModes, attrs = {}) =>
   (colorModes || []).some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m)) ||
   Boolean(attrs && (attrs.hs_color != null || attrs.rgb_color != null));
 
+/**
+ * @param {string[]} colorModes
+ * @param {Record<string, any>} [attrs]
+ */
 export function lightModes(colorModes, attrs = {}) {
   if (colorModes && colorModes.length === 1 && colorModes[0] === "onoff") {
     return [];
