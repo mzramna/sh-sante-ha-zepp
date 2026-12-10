@@ -1,12 +1,11 @@
 import {t, extendLocale} from "../../lib/i18n";
 import { DEVICE_HEIGHT, DEVICE_WIDTH } from "../home/index.style";
-import { lightModes, modeSpec, modeColor, modePayload, stepValue } from "../../lib/light-modes";
+import { lightLayout, lightModes, modeSpec, modeColor, modePayload, stepValue } from "../../lib/light-modes";
 const { messageBuilder } = getApp()._options.globalData;
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-light");
 
 const SEND_DELAY_MS = 600;
-const RING_SIZE = 220;
-const RING_Y = 176;
+const { ring: RING_SIZE, ringY: RING_Y, stepW: STEP_W, btnW: BTN_W } = lightLayout(DEVICE_WIDTH, DEVICE_HEIGHT);
 
 extendLocale({
     "Mode brightness": { "en-US": "Brightness", "pt-BR": "Potência", "es-ES": "Brillo" },
@@ -114,7 +113,7 @@ Page({
     drawRing(mode, spec) {
         const x = DEVICE_WIDTH / 2 - RING_SIZE / 2;
         this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: 45, color: 0x3a3a3c, line_width: 20 });
-        const fg = this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: -225, color: spec.color, line_width: 20 });
+        const fg = this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: -225, color: modeColor(mode, spec.value), line_width: 20 });
         const label = this.createWidget(hmUI.widget.TEXT, {
             x, y: RING_Y + RING_SIZE / 2 - 30, w: RING_SIZE, h: 60, text: "", text_size: 40, color: 0xffffff,
             align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
@@ -126,8 +125,8 @@ Page({
         };
         set(spec.value);
         label.addEventListener(hmUI.event.CLICK_UP, () => this.toggle());
-        this.button({ x: DEVICE_WIDTH / 2 - 130, y: RING_Y + RING_SIZE + 8, w: 120, h: 56, text: "-", onClick: () => this.step(-1) });
-        this.button({ x: DEVICE_WIDTH / 2 + 10, y: RING_Y + RING_SIZE + 8, w: 120, h: 56, text: "+", onClick: () => this.step(1) });
+        this.button({ x: DEVICE_WIDTH / 2 - STEP_W - 10, y: RING_Y + RING_SIZE + 8, w: STEP_W, h: 56, text: "-", onClick: () => this.step(-1) });
+        this.button({ x: DEVICE_WIDTH / 2 + 10, y: RING_Y + RING_SIZE + 8, w: STEP_W, h: 56, text: "+", onClick: () => this.step(1) });
         return { set };
     },
     toggle() {
@@ -226,12 +225,12 @@ Page({
         const on = s.item.state === "on";
         const withEffect = effects.length > 0;
         this.button({
-            x: withEffect ? DEVICE_WIDTH / 2 - 170 : DEVICE_WIDTH / 2 - 80, y: 70, w: 160, h: 56,
+            x: withEffect ? DEVICE_WIDTH / 2 - BTN_W - 10 : DEVICE_WIDTH / 2 - BTN_W / 2, y: 70, w: BTN_W, h: 56,
             text: t(on ? "Light on" : "Light off"), color: on ? 0xffc107 : 0x333333, onClick: () => this.toggle(),
         });
         if (withEffect) {
             this.button({
-                x: DEVICE_WIDTH / 2 + 10, y: 70, w: 160, h: 56, text: attrs.effect || t("Effect"),
+                x: DEVICE_WIDTH / 2 + 10, y: 70, w: BTN_W, h: 56, text: attrs.effect || t("Effect"),
                 onClick: () => hmApp.gotoPage({ file: `page/light/effectPicker.page`, param: JSON.stringify(s.item) }),
             });
         }

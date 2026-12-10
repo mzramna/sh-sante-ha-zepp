@@ -104,6 +104,13 @@ export function actionButton(list, { x, y, w = 160, h = 72, text, color = COLOR.
 }
 
 // Rounds target jump to multiple of step in the given direction (+1 or -1).
+/**
+ * @param {number} current
+ * @param {number} step
+ * @param {number} direction
+ * @param {number} [min]
+ * @param {number} [max]
+ */
 export function roundStep(current, step, direction, min = 0, max = 100) {
   let target;
   const eps = step * 1e-6;
