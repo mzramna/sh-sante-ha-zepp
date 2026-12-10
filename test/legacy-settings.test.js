@@ -238,6 +238,39 @@ test("the address fields save the trimmed address", async () => {
   assert.equal(store.get("externalHAIP"), "https://ha.example/");
 });
 
+test("Sleep as Android fields save the service without notify. and the trimmed entity", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const [svc, ent] = nodes(tree).slice(idx).filter((n) => n.type === "TextInput");
+  svc.props.onChange("  notify.mobile_app_x ");
+  ent.props.onChange(" sensor.saa ");
+  assert.equal(store.get("saaNotifyService"), "mobile_app_x");
+  assert.equal(store.get("saaStatusEntity"), "sensor.saa");
+});
+
+test("invalid Sleep as Android service is not saved and shows the error", async () => {
+  let tree = await open({ settingsActiveTab: "access", saaNotifyService: "keep" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const input = nodes(tree).slice(idx).find((n) => n.type === "TextInput");
+  input.props.onChange("bad name!");
+  assert.equal(store.get("saaNotifyService"), "keep");
+  assert.equal(store.get("saaNotifyError"), "SaaNotifyInvalid");
+  tree = await open({ settingsActiveTab: "access", saaNotifyError: "SaaNotifyInvalid" });
+  assert.ok(texts(tree).includes("SaaNotifyInvalid"));
+  nodes(tree).slice(idx).find((n) => n.type === "TextInput").props.onChange("ok_1");
+  assert.equal(store.get("saaNotifyError"), "");
+});
+
+test("Sleep as Android validation matches the modern one (no uppercase service, digits in entity domain)", async () => {
+  const tree = await open({ settingsActiveTab: "access" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaNotifyService");
+  const [svc, ent] = nodes(tree).slice(idx).filter((n) => n.type === "TextInput");
+  svc.props.onChange("Mobile_App");
+  assert.equal(store.get("saaNotifyError"), "SaaNotifyInvalid");
+  ent.props.onChange("sensor2.saa");
+  assert.equal(store.get("saaStatusEntity"), "sensor2.saa");
+});
+
 test("access tab: Refresh entities writes the key the phone side listens to", async () => {
   const tree = await open({ settingsActiveTab: "access" });
   const before = Date.now();
@@ -360,4 +393,20 @@ test("sensor sync card: mode buttons save sensorMode, the old toggle shows as re
   tree = await open({ sensorMode: "mobile_app" });
   assert.ok(texts(tree).includes("NotRegisteredHA"));
   checkChildren([tree], "page");
+});
+
+test("invalid Sleep as Android status entity is not saved and shows the error", async () => {
+  let tree = await open({ settingsActiveTab: "access", saaStatusEntity: "sensor.keep" });
+  const idx = nodes(tree).findIndex((n) => n.children === "SaaStatusEntity");
+  const input = () => nodes(tree).slice(idx).find((n) => n.type === "TextInput");
+  input().props.onChange("Sensor Bad!");
+  assert.equal(store.get("saaStatusEntity"), "sensor.keep");
+  assert.equal(store.get("saaStatusError"), "SaaStatusInvalid");
+  tree = await open({ settingsActiveTab: "access", saaStatusError: "SaaStatusInvalid" });
+  assert.ok(texts(tree).includes("SaaStatusInvalid"));
+  input().props.onChange("");
+  assert.equal(store.get("saaStatusEntity"), "");
+  assert.equal(store.get("saaStatusError"), "");
+  input().props.onChange(" sensor.sleep_as_android ");
+  assert.equal(store.get("saaStatusEntity"), "sensor.sleep_as_android");
 });

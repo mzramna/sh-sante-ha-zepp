@@ -257,3 +257,26 @@ test("GET_ENTITY copies the control attributes of climate, cover, fan, vacuum an
   const { replies } = await call({ method: "GET_ENTITY", entity_id: "lock.door" }, [[`${BASE}/api/states/lock.door`, json({ entity_id: "lock.door", state: "locked", attributes: { x: 1 } })]]);
   assert.deepEqual(replies[0].data.result.attributes, {});
 });
+
+test("CALL_SERVICE posts {entity_id, ...data} and omits an empty entity_id", async () => {
+  const route = [`${BASE}/api/services/notify/mobile_app_x`, json([])];
+  let r = await call({ method: "CALL_SERVICE", domain: "notify", service: "mobile_app_x", entity_id: "", data: { message: "m" } }, [route]);
+  assert.deepEqual(JSON.parse(r.calls[0].body), { message: "m" });
+  assert.deepEqual(r.replies, [{ data: { result: [] } }]);
+  r = await call({ method: "CALL_SERVICE", domain: "notify", service: "mobile_app_x", entity_id: "light.a" }, [route]);
+  assert.deepEqual(JSON.parse(r.calls[0].body), { entity_id: "light.a" });
+});
+
+test("CALL_SERVICE rejects unknown domains (even inherited keys) and bad service names", async () => {
+  for (const [domain, service] of [["notify", "../x"], ["a", "b"], ["__proto__", "x"], ["toString", "x"]]) {
+    const r = await call({ method: "CALL_SERVICE", domain, service });
+    assert.equal(r.calls.length, 0);
+    assert.deepEqual(r.replies, [{ data: { error: "Invalid service" } }]);
+  }
+});
+
+test("GET_CONFIG returns the Sleep as Android settings", async () => {
+  installSettings({ localHAIP: BASE, HAToken: "token", saaNotifyService: "svc" });
+  const { replies } = await call({ method: "GET_CONFIG" });
+  assert.deepEqual(replies[0], { data: { result: { saaNotifyService: "svc", saaStatusEntity: "" } } });
+});

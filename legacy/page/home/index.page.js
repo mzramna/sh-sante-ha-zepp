@@ -7,6 +7,10 @@ import { API_LEVEL, VERSION } from "../../config/build";
 extendLocale({
   energy: { "en-US": "Energy", "pt-BR": "Energia", "es-ES": "Energía" },
   Open: { "en-US": "Open", "pt-BR": "Abrir", "es-ES": "Abrir" },
+  Sleep: {
+    "en-US": "Sleep", "pt-BR": "Sono", "es-ES": "Sueño", "ca-ES": "Son", "it-IT": "Sonno", "fr-FR": "Sommeil",
+    "pt-PT": "Sono", "zh-CN": "睡眠", "ru-RU": "Сон", "ja-JP": "睡眠",
+  },
 });
 
 const {
@@ -29,6 +33,7 @@ Page({
   },
   build() {
     logger.debug("page build invoked");
+    this.state.destroyed = false;
     this.drawWait();
 
     if (hmBle.connectStatus() === true) {
@@ -68,14 +73,28 @@ Page({
     messageBuilder
       .request({ method: "GET_ENTITY_LIST" })
       .then(({ result, error }) => {
+        if (this.state.destroyed) return;
         if (error) {
           this.drawError(error);
           return;
         }
         this.state.dataList = result;
         this.createAndUpdateList();
+        // Sleep entry only when the notify service is set; a failed lookup just hides it.
+        // Asked after drawing so a slow GET_CONFIG never delays the list.
+        messageBuilder
+          .request({ method: "GET_CONFIG" })
+          .then((cfg) => {
+            const enabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
+            if (this.state.rendered && enabled !== !!this.state.sleepEnabled) {
+              this.state.sleepEnabled = enabled;
+              this.createAndUpdateList();
+            }
+          })
+          .catch(() => {});
       })
       .catch((res) => {
+        if (this.state.destroyed) return;
         this.drawError();
         console.log(res);
       });
@@ -213,6 +232,22 @@ Page({
       radius: 20,
       click_func: () => {
         hmApp.gotoPage({ file: "page/energy/index.page" });
+      },
+    });
+    this.state.y += titleHeight + valueHeight + 15;
+  },
+  createSleepButton() {
+    const titleHeight = 35;
+    const valueHeight = 48;
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0, y: this.state.y, w: DEVICE_WIDTH, h: titleHeight,
+      text: t("Sleep"), text_size: 25, color: 0xFFFFFF, align_h: hmUI.align.CENTER_H,
+    });
+    this.createWidget(hmUI.widget.BUTTON, {
+      x: DEVICE_WIDTH / 4, y: this.state.y + titleHeight, w: DEVICE_WIDTH / 2, h: valueHeight,
+      text: t("Open"), normal_color: 0x18bcf2, press_color: 0x61cef2, radius: 20,
+      click_func: () => {
+        hmApp.gotoPage({ file: "page/sleep/index.page" });
       },
     });
     this.state.y += titleHeight + valueHeight + 15;
@@ -423,6 +458,7 @@ Page({
     this.createButton2();
     this.createButton3();
     this.createEnergyButton();
+    if (this.state.sleepEnabled) this.createSleepButton();
     this.createVersionFooter();
     this.createElement("end");
     this.state.rendered = true;
@@ -507,6 +543,9 @@ Page({
   },
 
   onDestroy() {
+    // Late replies (GET_ENTITY_LIST / GET_CONFIG) must not redraw a destroyed page.
+    this.state.destroyed = true;
+    this.state.rendered = false;
     hmUI.setStatusBarVisible(false);
     messageBuilder.off("call", this.onAppMessage);
     logger.debug("page onDestroy invoked");

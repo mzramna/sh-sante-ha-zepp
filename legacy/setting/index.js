@@ -271,6 +271,36 @@ AppSettingsPage({
         },
       }),
 
+      Text({ style: sectionTitleStyle }, gettext('SleepAsAndroid')),
+      Text({ style: labelStyle }, gettext('SaaNotifyService')),
+      TextInput({
+        value: props.settingsStorage.getItem("saaNotifyService") || "",
+        onChange: (raw) => {
+          const service = String(raw || "").trim().replace(/^notify\./, "");
+          const ok = /^[a-z0-9_]*$/.test(service);
+          if (ok) props.settingsStorage.setItem("saaNotifyService", service);
+          props.settingsStorage.setItem("saaNotifyError", ok ? "" : gettext('SaaNotifyInvalid'));
+        },
+        subStyle: textInputStyle,
+      }),
+      ...(props.settingsStorage.getItem("saaNotifyError")
+        ? [Text({ style: { ...hintStyle, color: "#d32f2f" } }, props.settingsStorage.getItem("saaNotifyError"))]
+        : []),
+      Text({ style: labelStyle }, gettext('SaaStatusEntity')),
+      TextInput({
+        value: props.settingsStorage.getItem("saaStatusEntity") || "",
+        onChange: (raw) => {
+          const entity = String(raw || "").trim();
+          const ok = /^([a-z0-9_]+\.[a-z0-9_]+)?$/.test(entity);
+          if (ok) props.settingsStorage.setItem("saaStatusEntity", entity);
+          props.settingsStorage.setItem("saaStatusError", ok ? "" : gettext('SaaStatusInvalid'));
+        },
+        subStyle: textInputStyle,
+      }),
+      ...(props.settingsStorage.getItem("saaStatusError")
+        ? [Text({ style: { ...hintStyle, color: "#d32f2f" } }, props.settingsStorage.getItem("saaStatusError"))]
+        : []),
+
       // The phone side listens to this key and rebuilds entityList from Home Assistant.
       Button({
         label: gettext('RefreshEntities'),

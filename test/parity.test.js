@@ -29,6 +29,7 @@ const PAGE_MAP = {
   "page/home/index": ["page/home/index.page"],
   "page/entities/index": ["page/devices/index.page", "page/scripts/index.page", "page/sensors/index.page"],
   "page/energy/index": ["page/energy/index.page"],
+  "page/sleep/index": ["page/sleep/index.page"],
   "page/light/index": ["page/light/index.page"],
   "page/light/effect": ["page/light/effectPicker.page"],
   "page/media_player/index": ["page/media_player/index.page"],
@@ -43,7 +44,6 @@ const PAGE_MAP = {
 // Modern-only pages, with the reason each one has no API 1.0 counterpart.
 const MODERN_ONLY = {
   "page/camera/index": "experimental: the camera feature is off (features.camera)",
-  "page/sleep/index": "sleep-as-Android page, only when features.sleepAsAndroid is on",
   "page/sync/index": "sync page, no legacy counterpart",
   "page/areas/index": "not ported to API 1.0",
 };

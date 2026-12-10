@@ -130,6 +130,8 @@ const CONTROL_ATTRIBUTES = {
   alarm_control_panel: ["code_format", "code_arm_required"],
   lock: [],
 };
+// Domains the watch may call: the control domains plus notify (Sleep as Android).
+const SERVICE_DOMAINS = [...Object.keys(CONTROL_ATTRIBUTES), "notify"];
 
 async function getEntityState(entity_id) {
   const { body } = await request(`/api/states/${entity_id}`);
@@ -495,8 +497,8 @@ AppSideService({
         ctx.response({ data: { result: [] } });
       }
       if (payload.method === "CALL_SERVICE") {
-        // Only the control domains, and plain service names: the path comes from the watch.
-        if (!Object.prototype.hasOwnProperty.call(CONTROL_ATTRIBUTES, payload.domain) || typeof payload.service !== "string" || !/^[a-z_]+$/.test(payload.service)) {
+        // Only known domains, and plain service names: the path comes from the watch.
+        if (!SERVICE_DOMAINS.includes(payload.domain) || typeof payload.service !== "string" || !/^[a-z0-9_]+$/.test(payload.service)) {
           ctx.response({ data: { error: "Invalid service" } });
           return;
         }
@@ -529,6 +531,13 @@ AppSideService({
         } catch (e) {
           ctx.response({ data: { error: e.message } });
         }
+      }
+      // Sleep as Android settings for the watch page.
+      if (payload.method === "GET_CONFIG") {
+        const get = (key) => settings.settingsStorage.getItem(key) || "";
+        ctx.response({
+          data: { result: { saaNotifyService: get("saaNotifyService"), saaStatusEntity: get("saaStatusEntity") } },
+        });
       }
       if (payload.method === "GET_UPDATE_SENSORS_STATE") {
         ctx.response({ data: { result: currentSensorMode() !== "none" } });

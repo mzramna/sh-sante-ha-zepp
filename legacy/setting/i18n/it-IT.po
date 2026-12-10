@@ -125,3 +125,18 @@ msgstr "Registrato in Home Assistant"
 
 msgid "NotRegisteredHA"
 msgstr "Non ancora registrato"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Servizio notify dell'app Companion (es. mobile_app_pixel_8); vuoto lo disattiva"
+
+msgid "SaaStatusEntity"
+msgstr "Entità di stato (es. sensor.sleep_as_android), facoltativa"
+
+msgid "SaaNotifyInvalid"
+msgstr "Solo lettere minuscole, cifre e _, es. mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "ID entità come sensor.sleep_as_android, o vuoto"

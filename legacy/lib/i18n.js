@@ -6,6 +6,90 @@ const preferedLang = [
     "en-US"
 ];
 const strings = {
+  "sleep_as_android": {
+      "en-US": "Sleep as Android",
+      "es-ES": "Sleep as Android",
+      "ca-ES": "Sleep as Android",
+      "it-IT": "Sleep as Android",
+      "fr-FR": "Sleep as Android",
+      "pt-PT": "Sleep as Android",
+      "pt-BR": "Sleep as Android",
+      "zh-CN": "Sleep as Android",
+      "ru-RU": "Sleep as Android",
+      "ja-JP": "Sleep as Android"
+  },
+  "saa_not_configured": {
+      "en-US": "Set the Sleep as Android notify service in the phone app settings.",
+      "es-ES": "Define el servicio de notificación de Sleep as Android en los ajustes de la app del teléfono.",
+      "ca-ES": "Configura el servei de notificació de Sleep as Android a la configuració de l'app del mòbil.",
+      "it-IT": "Imposta il servizio di notifica di Sleep as Android nelle impostazioni dell'app sul telefono.",
+      "fr-FR": "Définissez le service de notification de Sleep as Android dans les réglages de l'app du téléphone.",
+      "pt-PT": "Defina o serviço de notificação do Sleep as Android nas definições da app no telemóvel.",
+      "pt-BR": "Defina o serviço de notificação do Sleep as Android nas configurações do app no celular.",
+      "zh-CN": "请在手机应用设置中配置 Sleep as Android 的通知服务。",
+      "ru-RU": "Укажите сервис уведомлений Sleep as Android в настройках приложения на телефоне.",
+      "ja-JP": "スマートフォンのアプリ設定で Sleep as Android の通知サービスを設定してください。"
+  },
+  "start_tracking": {
+      "en-US": "Start tracking",
+      "es-ES": "Iniciar sueño",
+      "ca-ES": "Iniciar son",
+      "it-IT": "Avvia monitoraggio",
+      "fr-FR": "Démarrer le suivi",
+      "pt-PT": "Iniciar sono",
+      "pt-BR": "Iniciar sono",
+      "zh-CN": "开始记录",
+      "ru-RU": "Начать отслеживание",
+      "ja-JP": "記録を開始"
+  },
+  "stop_tracking": {
+      "en-US": "Stop tracking",
+      "es-ES": "Parar sueño",
+      "ca-ES": "Aturar son",
+      "it-IT": "Interrompi monitoraggio",
+      "fr-FR": "Arrêter le suivi",
+      "pt-PT": "Parar sono",
+      "pt-BR": "Parar sono",
+      "zh-CN": "停止记录",
+      "ru-RU": "Остановить отслеживание",
+      "ja-JP": "記録を停止"
+  },
+  "sleep_busy": {
+      "en-US": "Command in progress, tap Stop again shortly",
+      "es-ES": "Comando en curso, toca Detener de nuevo en un momento",
+      "ca-ES": "Ordre en curs, torna a tocar Aturar d'aquí a un moment",
+      "it-IT": "Comando in corso, tocca di nuovo Stop tra poco",
+      "fr-FR": "Commande en cours, appuyez à nouveau sur Arrêter dans un instant",
+      "pt-PT": "Comando em curso, toque em Parar de novo daqui a pouco",
+      "pt-BR": "Comando em andamento, toque em Parar de novo em instantes",
+      "zh-CN": "命令执行中，请稍后再次点击停止",
+      "ru-RU": "Команда выполняется, нажмите «Стоп» чуть позже",
+      "ja-JP": "コマンド実行中です。しばらくしてから再度停止をタップしてください"
+  },
+  "tap_again_to_confirm": {
+      "en-US": "Tap again to confirm",
+      "es-ES": "Toca otra vez para confirmar",
+      "ca-ES": "Toca de nou per confirmar",
+      "it-IT": "Tocca di nuovo per confermare",
+      "fr-FR": "Appuyez à nouveau pour confirmer",
+      "pt-PT": "Toque novamente para confirmar",
+      "pt-BR": "Toque de novo para confirmar",
+      "zh-CN": "再次点击以确认",
+      "ru-RU": "Нажмите ещё раз для подтверждения",
+      "ja-JP": "もう一度タップして確認"
+  },
+  "Done": {
+      "en-US": "Done",
+      "es-ES": "Hecho",
+      "ca-ES": "Fet",
+      "it-IT": "Fatto",
+      "fr-FR": "Terminé",
+      "pt-PT": "Concluído",
+      "pt-BR": "Pronto",
+      "zh-CN": "完成",
+      "ru-RU": "Готово",
+      "ja-JP": "完了"
+  },
   "favorites": {
       "en-US": "Favorites",
       "es-ES": "Favoritos",
