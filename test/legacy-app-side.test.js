@@ -74,6 +74,27 @@ test("GET_ENTITY keeps the old light attributes and adds the colour-mode ones", 
   assert.equal("color_temp" in attrs, false, "absent attributes are left out");
 });
 
+test("GET_ENTITY_LIST carries the stored area of each enabled entity, empty when it has none", async () => {
+  installSettings({
+    localHAIP: BASE,
+    HAToken: "token",
+    entityList: JSON.stringify([
+      { key: "light.kept", title: "Kept", value: true, area_id: "living", area_name: "Living Room" },
+      { key: "switch.loose", title: "Loose", value: true },
+    ]),
+  });
+  const states = [
+    { entity_id: "light.kept", state: "on", attributes: { friendly_name: "Kept" } },
+    { entity_id: "switch.loose", state: "off", attributes: { friendly_name: "Loose" } },
+  ];
+  const { replies } = await call({ method: "GET_ENTITY_LIST" }, [[`${BASE}/api/states`, json(states)]]);
+  const result = replies[0].data.result;
+  assert.equal(result[0].area_name, "Living Room");
+  assert.equal(result[0].area_id, "living");
+  assert.equal(result[1].area_name, "");
+  assert.equal(result[1].area_id, "");
+});
+
 test("GET_ENERGY returns only energy, water and gas sensors in the contract shape", async () => {
   const states = [
     { entity_id: "sensor.house_power", state: "1200", attributes: { friendly_name: "House power", unit_of_measurement: "W", device_class: "power" } },
