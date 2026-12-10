@@ -1,5 +1,5 @@
 // import { getScrollListDataConfig } from '../../utils'
-import {t, extendLocale} from "../../lib/i18n";
+import {t, tState, extendLocale} from "../../lib/i18n";
 import { DETAIL_PAGE } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 
@@ -8,6 +8,13 @@ const {
     FS_REF_SENSORS_UPDATE_ALARM_ID,
     FS_REF_SENSORS_UPDATE_STATE,
 } = getApp()._options.globalData;
+
+const SWITCHABLE = ["light", "switch", "automation", "input_boolean"];
+const HIDDEN = ["sensor", "binary_sensor", "media_player", "script"];
+// What createElement can draw; the list filters with it so every counted item is drawn (no gaps in a page).
+const drawable = (item) =>
+  !!item && typeof item.type === "string" && !HIDDEN.includes(item.type) &&
+  (item.state === "unavailable" || SWITCHABLE.includes(item.type) || !!DETAIL_PAGE[item.type]);
 
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-main");
 
@@ -103,7 +110,7 @@ Page({
     const titleHeight = 32;
     const valueHeight = 35;
     const entitiesGap = 10;
-    const hasDetails = item.type === "light" || item.type === "media_player" || DETAIL_PAGE[item.type];
+    const hasDetails = item.state !== "unavailable" && (item.type === "light" || item.type === "media_player" || DETAIL_PAGE[item.type]);
     const detailsHeight = hasDetails ? 36 : 0;
     const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
@@ -121,7 +128,7 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: valueHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,
@@ -254,14 +261,10 @@ Page({
       });
     }
     if (typeof item !== "object" || typeof item.type !== "string") return;
-    if (
-      ["light", "switch", "automation"].includes(item.type) &&
-      item.state !== "unavailable"
-    ) {
+    if (SWITCHABLE.includes(item.type) && item.state !== "unavailable") {
       return this.createSwitchable(item);
     }
-    if (DETAIL_PAGE[item.type]) return this.createEntity(item);
-
+    return this.createEntity(item);
   },
   createPaginationControls(totalPages) {
     const btnWidth = Math.floor(DEVICE_WIDTH / 3);
@@ -325,9 +328,7 @@ Page({
     this.clearWidgets();
     this.state.rendered = false;
 
-    const items = (this.state.dataList || []).filter(
-      (item) => item && !["sensor", "binary_sensor", "media_player", "script"].includes(item.type)
-    );
+    const items = (this.state.dataList || []).filter(drawable);
     const PAGE_SIZE = 8;
     const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
     if (this.state.currentPage >= totalPages) {

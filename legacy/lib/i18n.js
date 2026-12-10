@@ -558,6 +558,18 @@ const strings = {
       "ru-RU": "Нажмите ещё раз",
       "ja-JP": "もう一度タップして確認"
   },
+  "state_unavailable": {
+      "en-US": "Unavailable",
+      "es-ES": "No disponible",
+      "ca-ES": "No disponible",
+      "it-IT": "Non disponibile",
+      "fr-FR": "Indisponible",
+      "pt-PT": "Indisponível",
+      "pt-BR": "Indisponível",
+      "zh-CN": "不可用",
+      "ru-RU": "Недоступно",
+      "ja-JP": "利用できません"
+  },
   "state_off": {
       "en-US": "Off",
       "es-ES": "Apagado",
