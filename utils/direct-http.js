@@ -90,7 +90,7 @@ export function routeOrder(mode, { phone, wifi }) {
 const DIRECT_BACKOFF_MS = 30000;
 let directDownUntil = 0;
 
-/** Forget a past direct failure (used when the settings change and by tests). */
+/** Forget a past direct failure (tests only). */
 export function resetDirectBackoff() {
   directDownUntil = 0;
 }
@@ -267,7 +267,7 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
 
   if (method === METHOD.GET_ENTITIES) {
     const wanted = Array.isArray(params.ids) ? params.ids.filter(isEntityId) : (cfg.enabledIds || []).filter(isEntityId);
-    if (!wanted.length) throw new Error("No entity ids cached for direct fetch");
+    if (!wanted.length) return []; // like the phone
     const states = await directHaRequest("/api/states", {}, cfg);
     const byId = new Map((Array.isArray(states) ? states : []).map((s) => [s.entity_id, s]));
     return wanted.filter((id) => byId.has(id)).map((id) => toEntity(byId.get(id)));
@@ -277,7 +277,8 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
 }
 
 const callPhone = (requester, req, opts) => (opts !== undefined ? requester.request(req, opts) : requester.request(req));
-const hasStatus = (e) => Boolean(e) && typeof (/** @type {any} */ (e).status) === "number";
+// The phone side service forwards only e.message, so an HA error from it reads "HTTP 500".
+const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /^HTTP \d{3}$/.test(String(e.message)));
 
 // GET_CONFIG asks the phone (that is where the settings live) and caches the answer. With a Wi-Fi mode
 // cached, a missing or failing phone falls back to that cache (no cache means mode "phone": plain request).

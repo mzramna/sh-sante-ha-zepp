@@ -239,6 +239,20 @@ test("phoneAvailable follows the BLE link", () => {
   assert.equal(phoneAvailable(), true);
   state.bleConnected = false;
   assert.equal(phoneAvailable(), false);
+  Object.defineProperty(state, "bleConnected", { get() { throw new Error("no ble"); }, configurable: true });
+  assert.equal(phoneAvailable(), true, "no BLE API: assume up");
+  delete state.bleConnected;
+});
+
+test("watch mode: GET_ENTITIES without enabled ids is an empty list; phone_first does not repeat an HA error", async () => {
+  const log = [];
+  globalThis.fetch = okFetch(log);
+  saveDirectConfig(cfgOf("watch", { enabledIds: [] }));
+  assert.deepEqual(await requestOrDirect(mkPhone(), { method: METHOD.GET_ENTITIES, params: {} }), []);
+  saveDirectConfig(cfgOf("phone_first"));
+  const haErr = { request: async () => { throw new Error("HTTP 500"); } };
+  await assert.rejects(() => requestOrDirect(haErr, GET), /HTTP 500/);
+  assert.equal(log.length, 0);
 });
 
 test("mode phone: never touches fetch", async () => {
