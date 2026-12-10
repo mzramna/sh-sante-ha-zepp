@@ -239,6 +239,11 @@ async function getAreaMap() {
   return map;
 }
 
+/**
+ * @param {any} state HA state object
+ * @param {any} previous previous list item, if any
+ * @param {Record<string, any>} areas entity_id to area
+ */
 function entityListItem(state, previous, areas) {
   const attrs = state.attributes || {};
   const area = areas[state.entity_id] || {};
@@ -259,6 +264,7 @@ function entityListItem(state, previous, areas) {
 // Rebuilds the settings entity list from Home Assistant: known entities keep their order, their
 // enabled flag and their favorite flag; new supported entities are appended disabled; vanished
 // ones are dropped. Unit and area come along so the Energy and Areas tabs can group them.
+/** @returns {Promise<any[]>} the merged list */
 async function refreshEntityList() {
   const { body } = await request("/api/states");
   const states = typeof body === "string" ? JSON.parse(body) : body;

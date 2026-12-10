@@ -126,6 +126,10 @@ export function filterEnergy(entities) {
 // Buckets sensors into the energy page's tabs (electricity / water / gas / other) with the same
 // rules as energyCategory, so the watch page and the phone settings never disagree. Sensors that
 // are not about energy at all (a temperature, a door) are left out instead of landing in "other".
+/**
+ * @param {any} entities entity list
+ * @returns {{electricity: any[], water: any[], gas: any[], other: any[]}}
+ */
 export function categorizeEnergy(entities) {
   const result = { electricity: [], water: [], gas: [], other: [] };
   for (const entity of Array.isArray(entities) ? entities : []) {

@@ -11,6 +11,7 @@ const DOMAINS = [...INTERACTIVE, ...SENSORS];
 const MASK = "••••••••";
 
 // Only the last 4 characters show. A token of 4 or fewer characters shows the mask alone, never itself.
+/** @param {any} token stored token */
 export function maskToken(token) {
   const t = String(token || "");
   if (!t) return "";
@@ -19,6 +20,7 @@ export function maskToken(token) {
 
 // The token to save for a typed value, or null to keep the stored one: empty, or any value that still holds the
 // mask (the masked value shown back, pasted with the new token). Spaces and line breaks from a paste are dropped.
+/** @param {any} raw typed or pasted token */
 export function tokenFromInput(raw) {
   const v = String(raw || "").replace(/\s+/g, "");
   if (!v || v.includes("•")) return null;

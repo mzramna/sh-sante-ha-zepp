@@ -109,6 +109,12 @@ function appJson(profile, args, features) {
 const templateVersion = () => JSON.parse(fs.readFileSync(path.join(ROOT, "app.template.json"), "utf8")).app.version.name;
 
 // config/build.js of a stage: API level and app version always, feature flags for the modern tree.
+/**
+ * @param {string} dir stage directory
+ * @param {string} level API level
+ * @param {string} version app version
+ * @param {any} [features] feature flags (modern tree only)
+ */
 function writeBuildInfo(dir, level, version, features) {
   fs.mkdirSync(path.join(dir, "config"), { recursive: true });
   const flags = features ? `export const FEATURES = ${JSON.stringify(features, null, 2)};\n` : "";

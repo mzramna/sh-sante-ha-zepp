@@ -14,6 +14,9 @@ const domainOfEntity = (entity) => {
 // thermometer state_class "measurement" too, so without this it would land in "other".
 const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
 
+/**
+ * @param {any} entity entity from the app side
+ */
 export function energyCategory(entity) {
   if (!entity) return null;
   if (domainOfEntity(entity) !== "sensor") return null;
@@ -54,6 +57,9 @@ export function energyCategory(entity) {
 // as energyCategory. The app-side filters GET_ENERGY with energyCategory and this groups the result,
 // so using one rule set keeps the two from disagreeing (a sensor that passes the filter also lands
 // in a real tab; a temperature sensor does not show up under "other").
+/**
+ * @param {any[]} [entities] entity list
+ */
 export function categorizeEnergy(entities = []) {
   const result = { electricity: [], water: [], gas: [], other: [] };
   for (const en of entities || []) {
