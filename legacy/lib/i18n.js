@@ -66,18 +66,6 @@ const strings = {
       "ru-RU": "Команда выполняется, нажмите «Стоп» чуть позже",
       "ja-JP": "コマンド実行中です。しばらくしてから再度停止をタップしてください"
   },
-  "tap_again_to_confirm": {
-      "en-US": "Tap again to confirm",
-      "es-ES": "Toca otra vez para confirmar",
-      "ca-ES": "Toca de nou per confirmar",
-      "it-IT": "Tocca di nuovo per confermare",
-      "fr-FR": "Appuyez à nouveau pour confirmer",
-      "pt-PT": "Toque novamente para confirmar",
-      "pt-BR": "Toque de novo para confirmar",
-      "zh-CN": "再次点击以确认",
-      "ru-RU": "Нажмите ещё раз для подтверждения",
-      "ja-JP": "もう一度タップして確認"
-  },
   "Done": {
       "en-US": "Done",
       "es-ES": "Hecho",
