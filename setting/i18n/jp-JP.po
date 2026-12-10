@@ -33,3 +33,30 @@ msgstr "エンティティのID（例：light.bulb）、ドメイン（例：lig
 
 msgid "Top"
 msgstr "トップ"
+msgid "Connection"
+msgstr "接続"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Home Assistantへのリクエストの経路"
+
+msgid "Phone only"
+msgstr "スマートフォンのみ"
+
+msgid "Watch Wi-Fi only"
+msgstr "ウォッチのWi-Fiのみ"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "スマートフォン優先、予備にウォッチのWi-Fi"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "ウォッチのWi-Fi優先、予備にスマートフォン"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Wi-Fiモードでは、Home Assistantのアドレスとトークンがウォッチにコピーされます。"
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "ZeppはウォッチでのWi-Fiリクエストを公式にドキュメント化していません。失敗する場合は「スマートフォンのみ」を選んでください。"
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "変更は、スマートフォンを接続した状態で次にアプリを開いたときにウォッチに反映されます。"
+

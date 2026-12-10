@@ -1,12 +1,14 @@
-// Direct watch Wi-Fi HTTP requests to Home Assistant with transparent BLE fallback.
-// When the watch has an active Wi-Fi connection (`globalThis.fetch` available) and
-// cached Home Assistant credentials in `localStorage`, requests go straight from the
-// watch to Home Assistant (LAN URL first, then external URL) for lower latency.
-// If Wi-Fi is unavailable or fails, `requestOrDirect` falls back to `page.request(...)` (BLE).
+// The single router of watch -> Home Assistant requests: the phone (`requester.request`, BLE) or
+// directly over the watch Wi-Fi (`globalThis.fetch`, LAN URL first, then external URL), as chosen by
+// the user's `connectionMode` (phone | watch | phone_first | watch_first, see routeOrder).
+// Every screen calls `requestOrDirect`; credentials come from `localStorage` (filled by GET_CONFIG).
 import { localStorage } from "@zos/storage";
+import { getText } from "@zos/i18n";
+import { connectStatus } from "@zos/ble";
 import { FEATURES } from "../config/build.js";
 import { METHOD, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
-import { ENTITY_ID, NAME } from "../shared/validate.js";
+import { ENTITY_ID, NAME, normalizeConnectionMode } from "../shared/validate.js";
+import { areasTemplate } from "../shared/ha-templates.js";
 import { SENSOR_DEFS, getPath } from "../shared/zepp2hass.js";
 
 const KEY_HA_CONFIG = "ha_direct_config";
@@ -19,9 +21,8 @@ const isName = (s) => typeof s === "string" && NAME.test(s);
 export function saveDirectConfig(cfg) {
   if (!cfg || typeof cfg !== "object") return;
   try {
-    const prev = loadDirectConfig();
-    const merged = { ...prev, ...cfg };
-    localStorage.setItem(KEY_HA_CONFIG, JSON.stringify(merged));
+    // Replace, not merge: every GET_CONFIG carries the full set, so going back to "phone" drops the token.
+    localStorage.setItem(KEY_HA_CONFIG, JSON.stringify(cfg));
   } catch (e) {
     // Ignore storage block
   }
@@ -46,10 +47,52 @@ export function directBaseUrls(cfg = loadDirectConfig()) {
     .map((u) => u.trim());
 }
 
+const REST_SENSORS_OK = (cfg) => cfg.sensorMode === "rest" && directBaseUrls(cfg).length > 0 && Boolean(cfg.token);
+
+// "" when `method` can run over the watch Wi-Fi, else the i18n key explaining why not.
+/** @param {string} method @param {any} [cfg] */
+export function directUnavailableReason(method, cfg = loadDirectConfig()) {
+  if (!FEATURES.directWifi || method === METHOD.CAMERA_SNAPSHOT) return "conn_needs_phone";
+  if (typeof globalThis.fetch !== "function") return "conn_watch_no_wifi";
+  if (method === METHOD.SYNC_SENSORS) {
+    // mobile_app needs the registration webhook, which stays on the phone.
+    return (cfg.sensorMode === "zepp2hass" && cfg.zepp2hassUrl) || REST_SENSORS_OK(cfg) ? "" : "conn_needs_phone";
+  }
+  return directBaseUrls(cfg).length > 0 && cfg.token ? "" : "conn_no_credentials";
+}
+
+/** @param {any} [cfg] */
 export function canDirectHa(cfg = loadDirectConfig()) {
-  if (!FEATURES.directWifi) return false; // experimental, off by default (build.config.js)
-  if (typeof globalThis.fetch !== "function") return false;
-  return directBaseUrls(cfg).length > 0 && Boolean(cfg.token);
+  return !directUnavailableReason(METHOD.GET_ENTITY, cfg);
+}
+
+// Is the phone link up? Without the API, assume yes and let the request fail.
+export function phoneAvailable() {
+  try {
+    return connectStatus() !== false;
+  } catch (e) {
+    return true;
+  }
+}
+
+// Routes to try, in order, for a mode. `phone`/`wifi` say whether each is currently usable.
+// "phone" is the last resort when nothing is usable (the request then fails with its own error),
+// except in "watch" mode, which never touches the phone.
+/** @param {string} mode @param {{phone: boolean, wifi: boolean}} avail */
+export function routeOrder(mode, { phone, wifi }) {
+  if (mode === "watch") return wifi ? ["direct"] : [];
+  if (mode === "phone_first") return phone ? (wifi ? ["phone", "direct"] : ["phone"]) : wifi ? ["direct"] : ["phone"];
+  if (mode === "watch_first") return wifi ? ["direct", "phone"] : ["phone"];
+  return ["phone"];
+}
+
+// After a direct transport failure (no HTTP status) skip Wi-Fi for a while: each try costs up to 2 x timeout.
+const DIRECT_BACKOFF_MS = 30000;
+let directDownUntil = 0;
+
+/** Forget a past direct failure (used when the settings change and by tests). */
+export function resetDirectBackoff() {
+  directDownUntil = 0;
 }
 
 export function toEntity(raw) {
@@ -210,6 +253,18 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
     return { ok: true };
   }
 
+  if (method === METHOD.GET_AREAS) {
+    const ids = (cfg.enabledIds || []).filter(isEntityId);
+    if (!ids.length) return [];
+    try {
+      return await directHaRequest("/api/template", { method: "POST", body: { template: areasTemplate(ids) } }, cfg);
+    } catch (e) {
+      // Like the phone: an HA without /api/template just has no areas.
+      if (e && typeof (/** @type {any} */ (e).status) === "number") return [];
+      throw e;
+    }
+  }
+
   if (method === METHOD.GET_ENTITIES) {
     const wanted = Array.isArray(params.ids) ? params.ids.filter(isEntityId) : (cfg.enabledIds || []).filter(isEntityId);
     if (!wanted.length) throw new Error("No entity ids cached for direct fetch");
@@ -221,27 +276,47 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
   throw new Error(`Method ${method} requires phone bridge`);
 }
 
-// Attempts direct Wi-Fi execution on the watch first when credentials are cached in localStorage,
-// falling back transparently to the ZML phone BLE bridge (`requester.request`).
-// Also caches credentials whenever `GET_CONFIG` answers with them.
+const callPhone = (requester, req, opts) => (opts !== undefined ? requester.request(req, opts) : requester.request(req));
+const hasStatus = (e) => Boolean(e) && typeof (/** @type {any} */ (e).status) === "number";
+
+// GET_CONFIG asks the phone (that is where the settings live) and caches the answer. With a Wi-Fi mode
+// cached, a missing or failing phone falls back to that cache (no cache means mode "phone": plain request).
+async function requestConfig(requester, req, opts) {
+  const cached = loadDirectConfig();
+  const wifiMode = normalizeConnectionMode(cached.connectionMode) !== "phone";
+  if (wifiMode && !phoneAvailable()) return cached;
+  try {
+    const res = await callPhone(requester, req, opts);
+    if (res && typeof res === "object") saveDirectConfig(res);
+    return res;
+  } catch (e) {
+    if (wifiMode) return cached;
+    throw e;
+  }
+}
+
+// The one entry point for requests to Home Assistant; same signature as `requester.request`.
 /** @param {any} requester @param {{method: string, params?: any}} req @param {any} [opts] */
 export async function requestOrDirect(requester, req, opts) {
   const { method, params = {} } = req || {};
-  // Feature off: always the phone, and never cache credentials on the watch.
-  if (!FEATURES.directWifi) return opts !== undefined ? requester.request(req, opts) : requester.request(req);
-  if (method !== METHOD.GET_CONFIG && method !== METHOD.CAMERA_SNAPSHOT) {
-    const cfg = loadDirectConfig();
-    if (canDirectHa(cfg) || (method === METHOD.SYNC_SENSORS && typeof globalThis.fetch === "function" && cfg.zepp2hassUrl)) {
-      try {
-        return await tryDirectMethod(method, params, cfg);
-      } catch (e) {
-        // Wi-Fi failed or unavailable — fall back to phone BLE bridge
-      }
+  // Kill switch: always the phone, and never cache credentials on the watch.
+  if (!FEATURES.directWifi) return callPhone(requester, req, opts);
+  if (method === METHOD.GET_CONFIG) return requestConfig(requester, req, opts);
+
+  const cfg = loadDirectConfig();
+  const mode = normalizeConnectionMode(cfg.connectionMode);
+  const reason = directUnavailableReason(method, cfg);
+  const order = routeOrder(mode, { phone: phoneAvailable(), wifi: !reason && (mode === "watch" || Date.now() >= directDownUntil) });
+  if (!order.length) throw new Error(getText(reason || "conn_watch_no_wifi"));
+  let lastErr;
+  for (const route of order) {
+    try {
+      return route === "phone" ? await callPhone(requester, req, opts) : await tryDirectMethod(method, params, cfg);
+    } catch (e) {
+      lastErr = e;
+      if (hasStatus(e)) throw e; // the other side answered: do not repeat the action
+      if (route === "direct" && mode !== "watch") directDownUntil = Date.now() + DIRECT_BACKOFF_MS;
     }
   }
-  const res = opts !== undefined ? await requester.request(req, opts) : await requester.request(req);
-  if (method === METHOD.GET_CONFIG && res && typeof res === "object") {
-    saveDirectConfig(res);
-  }
-  return res;
+  throw lastErr;
 }

@@ -179,3 +179,31 @@ msgid "Energy and resource sensors"
 msgstr "Energy and resource sensors"
 
 
+
+msgid "Connection"
+msgstr "Connection"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Requests to Home Assistant go through"
+
+msgid "Phone only"
+msgstr "Phone only"
+
+msgid "Watch Wi-Fi only"
+msgstr "Watch Wi-Fi only"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Phone first, watch Wi-Fi as fallback"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Watch Wi-Fi first, phone as fallback"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Wi-Fi modes copy the Home Assistant address and token to the watch."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "The watch applies the change the next time the app opens with the phone connected."
+

@@ -720,3 +720,17 @@ test("areas page: onResume takes the gesture and crown back after a page pushed 
   assert.ok(texts().includes("1/2"));
   page.onDestroy();
 });
+
+test("areas page in watch mode reads the areas over Wi-Fi, not through the phone", async () => {
+  setup();
+  state.storage.set("ha_direct_config", JSON.stringify({ connectionMode: "watch", localUrl: "http://ha:8123", token: "tok", enabledIds: ["light.a"] }));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ status: 200, body: JSON.stringify(AREAS) });
+  try {
+    await open("page/areas/index.js");
+    assert.ok(texts().includes("Kitchen"));
+    assert.deepEqual(state.requests, []);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

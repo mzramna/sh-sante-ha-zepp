@@ -340,18 +340,18 @@ test("getEntity rejects a malformed entity_id before any request", async () => {
 
 test("getConfig applies defaults and survives bad JSON", () => {
   setStore({ [SETTING.FAVORITES]: "not json" });
-  assert.deepEqual(ha.getConfig(), { favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
 
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
-  assert.deepEqual(ha.getConfig(), { favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
 });
 
-// ---- direct Wi-Fi credentials only travel to the watch with the experimental flag on ----
+// ---- HA address and token only travel to the watch when a Wi-Fi connection mode is chosen ----
 import { FEATURES } from "../config/build.js";
 
-test("getConfig never sends the HA address or token to the watch while directWifi is off", () => {
+test("getConfig never sends the HA address or token to the watch in phone mode (the default)", () => {
   setStore({ [SETTING.LOCAL_URL]: "http://ha:8123", [SETTING.EXTERNAL_URL]: "https://ha.example", [SETTING.TOKEN]: "secret-token" });
-  assert.equal(FEATURES.directWifi, false);
+  assert.equal(ha.getConfig().connectionMode, "phone");
   const cfg = ha.getConfig();
   assert.equal("token" in cfg, false);
   assert.equal("localUrl" in cfg, false);
@@ -359,10 +359,9 @@ test("getConfig never sends the HA address or token to the watch while directWif
   assert.equal(JSON.stringify(cfg).includes("secret-token"), false);
 });
 
-test("getConfig sends trimmed credentials for direct Wi-Fi only when directWifi is on", () => {
-  setStore({ [SETTING.LOCAL_URL]: " http://ha:8123 ", [SETTING.EXTERNAL_URL]: "", [SETTING.TOKEN]: " tok " });
-  FEATURES.directWifi = true;
-  try {
+test("getConfig sends trimmed credentials for a Wi-Fi connection mode", () => {
+  setStore({ [SETTING.LOCAL_URL]: " http://ha:8123 ", [SETTING.EXTERNAL_URL]: "", [SETTING.TOKEN]: " tok ", [SETTING.CONNECTION_MODE]: "watch" });
+  {
     const cfg = ha.getConfig();
     assert.equal(cfg.localUrl, "http://ha:8123");
     assert.equal(cfg.externalUrl, "");
@@ -370,7 +369,22 @@ test("getConfig sends trimmed credentials for direct Wi-Fi only when directWifi 
     assert.equal(cfg.sensorMode, "none", "the usual fields are still there");
     assert.equal(cfg.zepp2hassUrl, "", "the watch needs the webhook to sync sensors directly");
     assert.deepEqual(cfg.enabledIds, [], "GET_ENTITIES without params reads these");
+    assert.equal(cfg.connectionMode, "watch");
+  }
+});
+
+test("getConfig: an invalid mode means phone; the build flag off forces phone", () => {
+  setStore({ [SETTING.TOKEN]: "tok", [SETTING.CONNECTION_MODE]: "bogus" });
+  assert.equal(ha.getConfig().connectionMode, "phone");
+  assert.equal("token" in ha.getConfig(), false);
+  setStore({ [SETTING.TOKEN]: "tok", [SETTING.CONNECTION_MODE]: "watch_first" });
+  assert.equal(ha.getConfig().token, "tok");
+  FEATURES.directWifi = false;
+  try {
+    const cfg = ha.getConfig();
+    assert.equal(cfg.connectionMode, "phone");
+    assert.equal("token" in cfg, false);
   } finally {
-    FEATURES.directWifi = false;
+    FEATURES.directWifi = true;
   }
 });

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { load } from "./helpers/watch.js";
 import { installSettings } from "./helpers/phone.js";
 import { SETTING } from "../shared/protocol.js";
+import { FEATURES } from "../config/build.js";
 import * as logic from "../setting/logic.js";
 
 const ERRORS_KEY = "settingsErrors";
@@ -173,7 +174,7 @@ test("Health data: default mode is off, no sync or URL fields", async () => {
     mode.props.options.map((o) => o.value),
     ["none", "zepp2hass", "mobile_app", "rest"]
   );
-  assert.equal(ofType(tree, "Select").filter((s) => s.props.label !== "Theme").length, 1);
+  assert.equal(ofType(tree, "Select").filter((s) => !["Theme", "Requests to Home Assistant go through"].includes(s.props.label)).length, 1);
   assert.equal(ofType(tree, "TextInput").some((n) => n.props.label === "zepp2hass webhook URL"), false);
 });
 
@@ -609,3 +610,25 @@ test("paginate slices lists and clamps bounds safely", () => {
   assert.deepEqual(logic.paginate(null, 0, 10), { items: [], page: 0, totalPages: 1, total: 0 });
 });
 
+
+test("Connection: four routes, default phone, saved and normalised", async () => {
+  const tree = await open();
+  const sel = one(tree, "Select", "Requests to Home Assistant go through");
+  assert.equal(sel.props.value, "phone");
+  assert.deepEqual(sel.props.options.map((o) => o.value), ["phone", "watch", "phone_first", "watch_first"]);
+  sel.props.onChange("watch_first");
+  assert.equal(store.get(SETTING.CONNECTION_MODE), "watch_first");
+  assert.equal(one(build(), "Select", "Requests to Home Assistant go through").props.value, "watch_first");
+  sel.props.onChange("bogus");
+  assert.equal(store.get(SETTING.CONNECTION_MODE), "phone");
+});
+
+test("Connection: the card is hidden when the build flag is off", async () => {
+  FEATURES.directWifi = false;
+  try {
+    const tree = await open();
+    assert.equal(ofType(tree, "Select").some((s) => s.props.label === "Requests to Home Assistant go through"), false);
+  } finally {
+    FEATURES.directWifi = true;
+  }
+});

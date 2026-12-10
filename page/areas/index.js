@@ -5,6 +5,7 @@ import { crownAccumulate } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import * as hmUI from "@zos/ui";
 import { METHOD } from "../../shared/protocol.js";
+import { requestOrDirect } from "../../utils/direct-http.js";
 import { TOP, COLOR, W, MARGIN, FONT } from "../../utils/theme.js";
 import { clear, title, message, loading, entityCard, createTracked } from "../../utils/ui.js";
 
@@ -26,7 +27,7 @@ Page(
       loading(this.state.widgets);
       this.setupControls();
       this.bindInputs();
-      this.request({ method: METHOD.GET_AREAS, params: {} })
+      requestOrDirect(this, { method: METHOD.GET_AREAS, params: {} })
         .then((areas) => {
           if (!this.state.alive) return;
           this.state.areas = areas || [];

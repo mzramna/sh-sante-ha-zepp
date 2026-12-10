@@ -1,7 +1,7 @@
 // shared/validate.js: the parsing and name checks shared by the phone side and the settings page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
+import { ENTITY_ID, NAME, parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
 
 test("ENTITY_ID and NAME accept only Home Assistant's format", () => {
   assert.equal(ENTITY_ID.test("light.kitchen_1"), true);
@@ -25,4 +25,9 @@ test("readList returns arrays only and [] for anything else", () => {
   assert.deepEqual(readList('{"a":1}'), []);
   assert.deepEqual(readList(""), []);
   assert.deepEqual(readList(null), []);
+});
+
+test("normalizeConnectionMode keeps the four modes and falls back to phone", () => {
+  for (const m of ["phone", "watch", "phone_first", "watch_first"]) assert.equal(normalizeConnectionMode(m), m);
+  for (const v of ["", "WATCH", undefined, null, 3]) assert.equal(normalizeConnectionMode(v), "phone");
 });

@@ -35,7 +35,7 @@ Some models appear in both lists (for example the Balance). Install the 3.6/4.0 
 | Energy dashboard | yes | yes |
 | Settings: tabs, filters, masked token, Refresh entities | 5 tabs: Access, Favorites, Entities, Areas, Energy | 5 tabs, same as 3.6/4.0 |
 | Cameras, Sleep as Android, mobile_app, zepp2hass, background sync | yes | no |
-| Direct watch Wi-Fi to Home Assistant (experimental, off) | flag only | **impossible** (API 1.0 has no HTTP on the watch) |
+| Request route (phone / watch Wi-Fi / fallbacks, chosen in settings) | yes (watch Wi-Fi is not documented by Zepp) | **impossible** (API 1.0 has no HTTP on the watch; always the phone) |
 
 **None of the modern builds has been tested on hardware yet.**
 
@@ -101,7 +101,7 @@ A step-by-step guide in Spanish: [general steps](https://aguacatec.es/instalar-h
 - Home Assistant to watch updates are polled while the app is open. Home Assistant notifications reach the watch through Zepp's phone-notification mirroring, for example `notify.mobile_app_<phone>`.
 - Modern builds need API level 3.6 or newer.
 - Camera snapshots are experimental.
-- Direct watch Wi-Fi (`--feature directWifi=true`) is experimental and **off by default**: the Zepp OS documentation has no HTTP API on the watch (`fetch` exists only in the phone's side service), so it is unconfirmed. When on, the Home Assistant address and token are also sent to the watch and stored there; when off, everything goes through the phone and the token never leaves it.
+- Request route: the **Connection** setting picks how the watch reaches Home Assistant: *Phone only* (default), *Watch Wi-Fi only*, *Phone first, watch Wi-Fi as fallback*, or *Watch Wi-Fi first, phone as fallback*. The Zepp OS documentation has no HTTP API on the watch (`fetch` exists only in the phone's side service), so Wi-Fi is unconfirmed on hardware: in *Watch Wi-Fi only* the watch shows a clear error, the other modes fall back. Wi-Fi modes copy the Home Assistant address and token to the watch (stored there); in *Phone only* the token is removed from the watch and never leaves the phone. `--feature directWifi=false` removes the setting and forces the phone. Camera snapshots and `mobile_app` sync always need the phone. Legacy (API 1.0) is **impossible**: no HTTP on the watch, always the phone.
 - Modern builds are not yet tested on hardware.
 
 ## 🧪 Development
@@ -132,7 +132,7 @@ Project layout:
 - `utils/`: shared watch UI and theme tokens.
 - `shared/`: watch-to-phone protocol, used by both sides.
 - `setting/`: Zepp App settings page and translations.
-- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
+- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, watch Wi-Fi route).
 - `scripts/`: build, i18n and icon generator scripts.
 - `test/`: automated tests and the Zepp OS/ZML mocks.
 - `docs/`: notes.

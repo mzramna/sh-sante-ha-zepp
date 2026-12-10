@@ -33,3 +33,30 @@ msgstr "Pots buscar l'ID de l'entitat (p. ex., light.bulb), el domini (p. ex., l
 
 msgid "Top"
 msgstr "Pujar"
+msgid "Connection"
+msgstr "Connexió"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Les sol·licituds a Home Assistant passen per"
+
+msgid "Phone only"
+msgstr "Només el telèfon"
+
+msgid "Watch Wi-Fi only"
+msgstr "Només el Wi-Fi del rellotge"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Telèfon primer, Wi-Fi del rellotge com a reserva"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Wi-Fi del rellotge primer, telèfon com a reserva"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Els modes amb Wi-Fi copien l'adreça i el token de Home Assistant al rellotge."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "Zepp no documenta sol·licituds Wi-Fi al rellotge; si fallen, tria Només el telèfon."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "El rellotge aplica el canvi la propera vegada que l'app s'obri amb el telèfon connectat."
+

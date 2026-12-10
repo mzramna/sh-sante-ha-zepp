@@ -33,3 +33,30 @@ msgstr "您可以搜索实体的ID（例如，light.bulb）、域（例如，lig
 
 msgid "Top"
 msgstr "顶部"
+msgid "Connection"
+msgstr "连接"
+
+msgid "Requests to Home Assistant go through"
+msgstr "对 Home Assistant 的请求经由"
+
+msgid "Phone only"
+msgstr "仅手机"
+
+msgid "Watch Wi-Fi only"
+msgstr "仅手表 Wi-Fi"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "优先手机，手表 Wi-Fi 作备用"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "优先手表 Wi-Fi，手机作备用"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Wi-Fi 模式会将 Home Assistant 地址和令牌复制到手表。"
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "Zepp 未公开手表上的 Wi-Fi 请求文档；如果失败，请选择“仅手机”。"
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "手表将在下次连接手机并打开应用时应用更改。"
+

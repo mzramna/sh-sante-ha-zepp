@@ -182,12 +182,13 @@ test("shared settings keys are present in both the modern and the legacy setting
   }
 });
 
-test("direct Wi-Fi is off by default and never reaches legacy/", () => {
-  assert.equal(profile.features.directWifi, false);
+test("the connection route (directWifi, direct-http, connectionMode) never reaches legacy/", () => {
+  assert.equal(profile.features.directWifi, true);
   for (const file of walk(LEGACY)) {
     const source = fs.readFileSync(file, "utf8");
     const rel = path.relative(ROOT, file);
     assert.ok(!source.includes("directWifi"), `${rel} mentions directWifi`);
     assert.ok(!source.includes("direct-http"), `${rel} mentions direct-http`);
+    assert.ok(!source.includes("connectionMode"), `${rel} mentions connectionMode`);
   }
 });

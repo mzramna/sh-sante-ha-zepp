@@ -15,6 +15,10 @@ import {
   directSyncSensors,
   tryDirectMethod,
   requestOrDirect,
+  routeOrder,
+  resetDirectBackoff,
+  directUnavailableReason,
+  phoneAvailable,
 } from "../utils/direct-http.js";
 
 const realFetch = globalThis.fetch;
@@ -23,6 +27,7 @@ const realDirectWifi = FEATURES.directWifi;
 // Direct Wi-Fi is experimental and off in the build; these tests exercise the feature itself.
 beforeEach(() => {
   reset();
+  resetDirectBackoff();
   delete globalThis.fetch;
   FEATURES.directWifi = true;
 });
@@ -33,7 +38,7 @@ afterEach(() => {
   reset();
 });
 
-test("saveDirectConfig and loadDirectConfig persist and merge config in localStorage", () => {
+test("saveDirectConfig and loadDirectConfig persist and replace config in localStorage", () => {
   assert.deepEqual(loadDirectConfig(), {});
   saveDirectConfig(null);
   assert.deepEqual(loadDirectConfig(), {});
@@ -41,12 +46,9 @@ test("saveDirectConfig and loadDirectConfig persist and merge config in localSto
   saveDirectConfig({ localUrl: "http://192.168.1.10:8123", token: "tok123" });
   assert.deepEqual(loadDirectConfig(), { localUrl: "http://192.168.1.10:8123", token: "tok123" });
 
-  saveDirectConfig({ externalUrl: "https://ha.example.com" });
-  assert.deepEqual(loadDirectConfig(), {
-    localUrl: "http://192.168.1.10:8123",
-    externalUrl: "https://ha.example.com",
-    token: "tok123",
-  });
+  // replaced, not merged: going back to "phone" drops the token from the watch
+  saveDirectConfig({ externalUrl: "https://ha.example.com", connectionMode: "phone" });
+  assert.deepEqual(loadDirectConfig(), { externalUrl: "https://ha.example.com", connectionMode: "phone" });
 });
 
 test("canDirectHa requires both fetch and cached credentials", () => {
@@ -153,7 +155,7 @@ test("directSyncSensors supports zepp2hass webhook and REST sensor modes directl
 });
 
 test("requestOrDirect uses watch Wi-Fi first when configured and falls back to BLE on failure", async () => {
-  saveDirectConfig({ localUrl: "http://ha.local:8123", token: "tok" });
+  saveDirectConfig({ localUrl: "http://ha.local:8123", token: "tok", connectionMode: "watch_first" });
   let wifiShouldFail = false;
   globalThis.fetch = async (opts) => {
     if (wifiShouldFail) throw new Error("Wi-Fi dropped");
@@ -188,6 +190,193 @@ test("requestOrDirect uses watch Wi-Fi first when configured and falls back to B
   assert.equal(loadDirectConfig().token, "tok2");
 });
 
+// A GET_CONFIG answer for the next test round.
+const cfgOf = (mode, extra = {}) => ({ connectionMode: mode, localUrl: "http://ha:8123", token: "tok", enabledIds: ["light.a"], ...extra });
+const okFetch = (log = []) => async (o) => (log.push(o.url), { status: 200, body: JSON.stringify({ entity_id: "light.a", state: "on", attributes: {} }) });
+const mkPhone = (fail = false) => {
+  const asked = [];
+  return {
+    asked,
+    request: async (req, opts) => {
+      asked.push([req.method, opts]);
+      if (fail) throw new Error("ble down");
+      return { entity_id: "light.a", state: "off", name: "BLE" };
+    },
+  };
+};
+const GET = { method: METHOD.GET_ENTITY, params: { entity_id: "light.a" } };
+
+test("routeOrder: 4 modes x phone x wifi", () => {
+  const T = true, F = false;
+  const table = {
+    phone: [["phone"], ["phone"], ["phone"], ["phone"]],
+    watch: [["direct"], [], ["direct"], []],
+    phone_first: [["phone", "direct"], ["phone"], ["direct"], ["phone"]],
+    watch_first: [["direct", "phone"], ["phone"], ["direct", "phone"], ["phone"]],
+  };
+  const avail = [[T, T], [T, F], [F, T], [F, F]];
+  for (const [mode, rows] of Object.entries(table)) {
+    avail.forEach(([phone, wifi], i) => assert.deepEqual(routeOrder(mode, { phone, wifi }), rows[i], `${mode} phone=${phone} wifi=${wifi}`));
+  }
+  assert.deepEqual(routeOrder("bogus", { phone: true, wifi: true }), ["phone"]);
+});
+
+test("directUnavailableReason explains why Wi-Fi cannot be used", () => {
+  const cfg = cfgOf("watch");
+  assert.equal(directUnavailableReason(METHOD.GET_ENTITY, cfg), "conn_watch_no_wifi");
+  globalThis.fetch = okFetch();
+  assert.equal(directUnavailableReason(METHOD.GET_ENTITY, cfg), "");
+  assert.equal(directUnavailableReason(METHOD.GET_ENTITY, { connectionMode: "watch" }), "conn_no_credentials");
+  assert.equal(directUnavailableReason(METHOD.CAMERA_SNAPSHOT, cfg), "conn_needs_phone");
+  assert.equal(directUnavailableReason(METHOD.SYNC_SENSORS, cfgOf("watch", { sensorMode: "mobile_app" })), "conn_needs_phone");
+  assert.equal(directUnavailableReason(METHOD.SYNC_SENSORS, cfgOf("watch", { sensorMode: "rest" })), "");
+  assert.equal(directUnavailableReason(METHOD.SYNC_SENSORS, cfgOf("watch", { sensorMode: "zepp2hass", zepp2hassUrl: "http://z" })), "");
+  FEATURES.directWifi = false;
+  assert.equal(directUnavailableReason(METHOD.GET_ENTITY, cfg), "conn_needs_phone");
+});
+
+test("phoneAvailable follows the BLE link", () => {
+  assert.equal(phoneAvailable(), true);
+  state.bleConnected = false;
+  assert.equal(phoneAvailable(), false);
+});
+
+test("mode phone: never touches fetch", async () => {
+  const log = [];
+  globalThis.fetch = okFetch(log);
+  saveDirectConfig(cfgOf("phone"));
+  const phone = mkPhone();
+  assert.equal((await requestOrDirect(phone, GET)).name, "BLE");
+  assert.equal(log.length, 0);
+});
+
+test("mode watch: direct only, with clear errors", async () => {
+  state.strings = { conn_watch_no_wifi: "NOWIFI", conn_no_credentials: "NOCRED", conn_needs_phone: "NEEDPHONE" };
+  const phone = mkPhone();
+  saveDirectConfig(cfgOf("watch"));
+  await assert.rejects(() => requestOrDirect(phone, GET), /NOWIFI/);
+  globalThis.fetch = okFetch();
+  assert.equal((await requestOrDirect(phone, GET)).state, "on");
+  saveDirectConfig(cfgOf("watch", { token: "" }));
+  await assert.rejects(() => requestOrDirect(phone, GET), /NOCRED/);
+  saveDirectConfig(cfgOf("watch"));
+  await assert.rejects(() => requestOrDirect(phone, { method: METHOD.CAMERA_SNAPSHOT, params: {} }), /NEEDPHONE/);
+  // a transport failure is rethrown without asking the phone, and does not lock the mode out
+  globalThis.fetch = async () => { throw new Error("timeout"); };
+  await assert.rejects(() => requestOrDirect(phone, GET), /timeout/);
+  globalThis.fetch = okFetch();
+  assert.equal((await requestOrDirect(phone, GET)).state, "on");
+  assert.equal(phone.asked.length, 0, "the phone is never used in watch mode");
+});
+
+test("mode phone_first: phone, then Wi-Fi when the phone fails or is away", async () => {
+  const log = [];
+  globalThis.fetch = okFetch(log);
+  saveDirectConfig(cfgOf("phone_first"));
+  assert.equal((await requestOrDirect(mkPhone(), GET)).name, "BLE");
+  assert.equal(log.length, 0);
+  assert.equal((await requestOrDirect(mkPhone(true), GET)).state, "on");
+  assert.equal(log.length, 1);
+  state.bleConnected = false;
+  const away = mkPhone();
+  assert.equal((await requestOrDirect(away, GET)).state, "on");
+  assert.equal(away.asked.length, 0, "no request to a disconnected phone");
+  // no Wi-Fi and phone failing: the phone error surfaces
+  delete globalThis.fetch;
+  state.bleConnected = true;
+  await assert.rejects(() => requestOrDirect(mkPhone(true), GET), /ble down/);
+});
+
+test("mode watch_first: Wi-Fi, then phone with a backoff; HTTP errors do not fall back", async () => {
+  const log = [];
+  let fail = false;
+  globalThis.fetch = async (o) => {
+    log.push(o.url);
+    if (fail) throw new Error("no route");
+    return { status: 200, body: JSON.stringify({ entity_id: "light.a", state: "on", attributes: {} }) };
+  };
+  saveDirectConfig(cfgOf("watch_first"));
+  const phone = mkPhone();
+  assert.equal((await requestOrDirect(phone, GET)).state, "on");
+  assert.equal(phone.asked.length, 0);
+
+  fail = true;
+  const realNow = Date.now;
+  let now = 1_000_000;
+  Date.now = () => now;
+  try {
+    assert.equal((await requestOrDirect(phone, GET)).name, "BLE");
+    const tries = log.length;
+    assert.equal((await requestOrDirect(phone, GET)).name, "BLE");
+    assert.equal(log.length, tries, "Wi-Fi skipped during the backoff");
+    now += 31_000;
+    fail = false;
+    assert.equal((await requestOrDirect(phone, GET)).state, "on", "Wi-Fi is tried again after the backoff");
+
+    globalThis.fetch = async () => ({ status: 401, body: "no" });
+    const before = phone.asked.length;
+    await assert.rejects(() => requestOrDirect(phone, GET), /HTTP 401/);
+    assert.equal(phone.asked.length, before, "HA answered: no repeat on the phone");
+    assert.ok(!/tok/.test(String((await requestOrDirect(phone, GET).catch((e) => e)).message)), "the token is not in the error");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("GET_CONFIG: phone mode saves the answer and drops a previous token", async () => {
+  saveDirectConfig(cfgOf("watch"));
+  const phone = { request: async () => ({ connectionMode: "phone", favorites: [] }) };
+  // cached mode is a Wi-Fi one, phone is up: the fresh answer replaces the cache
+  await requestOrDirect(phone, { method: METHOD.GET_CONFIG });
+  assert.deepEqual(loadDirectConfig(), { connectionMode: "phone", favorites: [] });
+  assert.equal(loadDirectConfig().token, undefined);
+  await requestOrDirect(phone, { method: METHOD.GET_CONFIG }, { timeout: 3 });
+  assert.equal(await requestOrDirect({ request: async () => null }, { method: METHOD.GET_CONFIG }), null);
+});
+
+test("GET_CONFIG: Wi-Fi modes use the cache when the phone is away or fails; phone mode does not", async () => {
+  const boom = { request: async () => { throw new Error("ble down"); } };
+  saveDirectConfig(cfgOf("watch"));
+  state.bleConnected = false;
+  assert.equal((await requestOrDirect(boom, { method: METHOD.GET_CONFIG })).connectionMode, "watch");
+  state.bleConnected = true;
+  assert.equal((await requestOrDirect(boom, { method: METHOD.GET_CONFIG })).token, "tok");
+  saveDirectConfig(cfgOf("phone"));
+  await assert.rejects(() => requestOrDirect(boom, { method: METHOD.GET_CONFIG }), /ble down/);
+});
+
+test("GET_AREAS goes direct with the areas template; HTTP errors give no areas", async () => {
+  let sent;
+  globalThis.fetch = async (o) => ((sent = o), { status: 200, body: JSON.stringify([{ area_id: "a", name: "A", entity_ids: ["light.a"] }]) });
+  saveDirectConfig(cfgOf("watch"));
+  const phone = mkPhone();
+  const areas = await requestOrDirect(phone, { method: METHOD.GET_AREAS, params: {} });
+  assert.equal(areas[0].area_id, "a");
+  assert.match(sent.url, /\/api\/template$/);
+  assert.match(JSON.parse(sent.body).template, /light\.a/);
+  globalThis.fetch = async () => ({ status: 404, body: "" });
+  assert.deepEqual(await requestOrDirect(phone, { method: METHOD.GET_AREAS, params: {} }), []);
+  saveDirectConfig(cfgOf("watch", { enabledIds: [] }));
+  assert.deepEqual(await requestOrDirect(phone, { method: METHOD.GET_AREAS, params: {} }), []);
+  saveDirectConfig(cfgOf("watch"));
+  globalThis.fetch = async () => { throw new Error("net"); };
+  await assert.rejects(() => requestOrDirect(phone, { method: METHOD.GET_AREAS, params: {} }), /net/);
+});
+
+test("SYNC_SENSORS with mobile_app in watch mode needs the phone", async () => {
+  state.strings = { conn_needs_phone: "NEEDPHONE" };
+  globalThis.fetch = okFetch();
+  saveDirectConfig(cfgOf("watch", { sensorMode: "mobile_app" }));
+  await assert.rejects(() => requestOrDirect(mkPhone(), { method: METHOD.SYNC_SENSORS, params: { payload: {} } }), /NEEDPHONE/);
+});
+
+test("opts reach the phone request in phone_first", async () => {
+  saveDirectConfig(cfgOf("phone_first"));
+  const phone = mkPhone();
+  await requestOrDirect(phone, GET, { timeout: 9 });
+  assert.deepEqual(phone.asked[0][1], { timeout: 9 });
+});
+
 test("directFetch and error branches throw expected errors", async () => {
   globalThis.fetch = async () => ({ status: 0 });
   await assert.rejects(() => directFetch("http://ha.local/api"), /No response/);
@@ -200,10 +389,10 @@ test("directFetch and error branches throw expected errors", async () => {
   assert.deepEqual(await directSyncSensors({}, { sensorMode: "none" }), { disabled: true });
 });
 
-// ---- the experimental flag (FEATURES.directWifi, off by default) ----
+// ---- the kill switch (FEATURES.directWifi) ----
 
-test("the build default keeps direct Wi-Fi off", () => {
-  assert.equal(realDirectWifi, false);
+test("the build default makes the Connection setting available (default mode stays phone)", () => {
+  assert.equal(realDirectWifi, true);
 });
 
 test("flag off: canDirectHa is false even with fetch and cached credentials", () => {

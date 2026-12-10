@@ -1,14 +1,16 @@
 // Phone settings page: Home Assistant access, favorites, entities, areas, energy.
 // Structured into 5 dedicated tabs: access, favorites, entities, areas, energy.
 import { gettext } from "i18n";
-import { SETTING } from "../shared/protocol.js";
+import { SETTING, CONNECTION_MODES } from "../shared/protocol.js";
+import { FEATURES } from "../config/build.js";
 import { buildLabel } from "../utils/build-info.js";
-import { parseJson, readList } from "../shared/validate.js";
+import { parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
 import {
   SETTINGS_TABS,
   normalizeTab,
   ENTITY_FILTER_TYPES,
   SENSOR_MODES,
+  CONNECTION_LABELS,
   SYNC_INTERVALS,
   PAGE_SIZE,
   paginate,
@@ -222,6 +224,22 @@ AppSettingsPage({
           Hint(gettext("Loads your entities from Home Assistant. Your choices are kept.")),
           ...statusLine(store, hintStyle, errorStyle),
         ]),
+        ...(FEATURES.directWifi
+          ? [
+              View({ style: cardStyle }, [
+                Heading("Connection"),
+                Select({
+                  label: gettext("Requests to Home Assistant go through"),
+                  value: normalizeConnectionMode(get(SETTING.CONNECTION_MODE)),
+                  options: CONNECTION_MODES.map((m) => ({ name: gettext(CONNECTION_LABELS[m]), value: m })),
+                  onChange: (value) => store.setItem(SETTING.CONNECTION_MODE, normalizeConnectionMode(value)),
+                }),
+                Hint(gettext("Wi-Fi modes copy the Home Assistant address and token to the watch.")),
+                Hint(gettext("Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only.")),
+                Hint(gettext("The watch applies the change the next time the app opens with the phone connected.")),
+              ]),
+            ]
+          : []),
         View({ style: cardStyle }, [
           Heading("Health data sync"),
           Select({

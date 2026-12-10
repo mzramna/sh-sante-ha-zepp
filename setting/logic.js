@@ -11,6 +11,13 @@ export function normalizeTab(tab) {
 
 export const ENTITY_FILTER_TYPES = ["interactive", "sensors", "all"];
 
+export const CONNECTION_LABELS = {
+  phone: "Phone only",
+  watch: "Watch Wi-Fi only",
+  phone_first: "Phone first, watch Wi-Fi as fallback",
+  watch_first: "Watch Wi-Fi first, phone as fallback",
+};
+
 export const SENSOR_MODES = ["none", "zepp2hass", "mobile_app", "rest"];
 export const SYNC_INTERVALS = [1, 5, 10, 15, 30, 60];
 

@@ -37,6 +37,15 @@ msgstr "Color"
 msgid "color_temp"
 msgstr "Color Temp"
 
+msgid "conn_needs_phone"
+msgstr "This needs the phone connected."
+
+msgid "conn_no_credentials"
+msgstr "No address/token on the watch. Open the app with the phone connected."
+
+msgid "conn_watch_no_wifi"
+msgstr "This watch cannot make Wi-Fi requests. Choose Phone only in the settings."
+
 msgid "current"
 msgstr "Current"
 

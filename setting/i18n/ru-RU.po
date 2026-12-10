@@ -33,3 +33,31 @@ msgstr "Вы можете искать ID сущности (например, li
 
 msgid "Top"
 msgstr "Вверх"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Запросы к Home Assistant идут через"
+
+msgid "Phone only"
+msgstr "Только телефон"
+
+msgid "Watch Wi-Fi only"
+msgstr "Только Wi-Fi часов"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Сначала телефон, Wi-Fi часов как запасной"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Сначала Wi-Fi часов, телефон как запасной"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "В режимах с Wi-Fi адрес и токен Home Assistant копируются на часы."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "Zepp не документирует Wi-Fi-запросы на часах; если они не работают, выберите «Только телефон»."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "Часы применят изменение при следующем открытии приложения с подключенным телефоном."
+
