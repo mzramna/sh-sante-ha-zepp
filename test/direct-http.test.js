@@ -24,7 +24,7 @@ import {
 const realFetch = globalThis.fetch;
 const realDirectWifi = FEATURES.directWifi;
 
-// Direct Wi-Fi is experimental and off in the build; these tests exercise the feature itself.
+// Each test starts with the kill switch on (the build default).
 beforeEach(() => {
   reset();
   resetDirectBackoff();
