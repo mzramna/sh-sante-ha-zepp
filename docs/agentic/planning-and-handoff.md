@@ -8,7 +8,7 @@ Este documento contém as diretivas de continuidade, planejamento arquitetural e
 
 1. **PROIBIDO COMMITAR DIRETAMENTE NA `main` OU `master`**:
    - Todo trabalho deve ser realizado em branches de funcionalidade (e.g. `feat/...`) e submetido via Pull Request.
-   - A branch ativa para esta demanda é `feat/zepp-crown-light-modes-tabs-energy-wifi` ([PR #3](https://github.com/mzramna/sh-sante-ha-zepp/pull/3)).
+   - O fluxo por branch (worktree, `HANDOFF.md` por branch, review Opus) está em [CLAUDE.md](../../CLAUDE.md), seção "Fluxo de trabalho com agentes". O estado do projeto está em [status.md](status.md).
    - Antes de qualquer merge, as pipelines do GitHub Actions (`verify`, `precompile (API 1.0)`, `precompile (API 3.6)`, `precompile (API 4.0)`) devem estar 100% verdes.
 
 2. **Idioma e Resposta ao Usuário**:

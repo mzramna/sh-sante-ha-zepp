@@ -350,10 +350,10 @@ test("fan: typical attributes draw power and oscillate, the speed ring and the s
   reset();
   await fanPage();
   assert.ok(findText("Bedroom fan"));
-  assert.deepEqual(buttons(), ["power", "oscillate"]);
-  assert.equal(button("power").props.normal_color, DOMAINS.fan.color);
+  assert.deepEqual(buttons(), ["turn_off", "oscillate"]);
+  assert.equal(button("turn_off").props.normal_color, DOMAINS.fan.color);
   assert.equal(button("oscillate").props.normal_color, COLOR.card);
-  assert.equal(button("power").props.x, 116);
+  assert.equal(button("turn_off").props.x, 116);
   assert.equal(button("oscillate").props.x, 244);
   assert.ok(findText("40%"));
   assert.equal(label("on").props.y, 296);
@@ -363,7 +363,7 @@ test("fan: power sends toggle and oscillate flips the oscillating flag", async (
   reset();
   await fanPage({ ...FAN, attributes: { ...FAN.attributes, oscillating: true } });
   assert.equal(button("oscillate").props.normal_color, DOMAINS.fan.color, "lit while oscillating");
-  await click(button("power"));
+  await click(button("turn_off"));
   await click(button("oscillate"));
   assert.deepEqual(params("CALL_SERVICE"), [
     { domain: "fan", service: "toggle", entity_id: FAN_ID, data: {} },
@@ -375,9 +375,9 @@ test("fan: power sends toggle and oscillate flips the oscillating flag", async (
 test("fan: an off fan without oscillation or speed shows only a grey, centred power button", async () => {
   reset();
   await fanPage({ ...FAN, state: "off", attributes: {} });
-  assert.deepEqual(buttons(), ["power"]);
-  assert.equal(button("power").props.normal_color, COLOR.card);
-  assert.equal(button("power").props.x, 180);
+  assert.deepEqual(buttons(), ["turn_on"]);
+  assert.equal(button("turn_on").props.normal_color, COLOR.card);
+  assert.equal(button("turn_on").props.x, 180);
   assert.equal(findText("%"), undefined, "no speed ring");
   assert.equal(label("off").props.y, 216);
 });
@@ -409,7 +409,7 @@ test("fan: the speed ring defaults to a step of 10 and clamps at 100", async () 
 test("fan: a failed command toasts the error", async () => {
   reset();
   await fanPage(FAN, { CALL_SERVICE: new Error("stuck") });
-  await click(button("power"));
+  await click(button("turn_off"));
   assert.deepEqual(state.toasts, ["Error: stuck"]);
 });
 
@@ -830,7 +830,7 @@ test("cover: a position ring without a reported position starts at 0", async () 
 test("fan: an entity without attributes draws the power button only", async () => {
   reset();
   await fanPage({ entity_id: FAN_ID, name: "Bedroom fan", state: "on" });
-  assert.deepEqual(buttons(), ["power"]);
+  assert.deepEqual(buttons(), ["turn_off"]);
 });
 
 test("vacuum: an entity without attributes draws the four commands and no battery", async () => {

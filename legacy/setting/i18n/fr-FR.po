@@ -99,3 +99,45 @@ msgstr "Supprimer"
 
 msgid "OnlyFavorites"
 msgstr "Favoris uniquement"
+
+msgid "ModeNone"
+msgstr "Désactivé"
+
+msgid "ModeRest"
+msgstr "REST (un capteur à la fois)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "Appli mobile HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL du webhook zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Doit commencer par http:// ou https://"
+
+msgid "RegisterHA"
+msgstr "Enregistrer dans Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Enregistré dans Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Pas encore enregistré"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Service notify de l'app Companion (ex. mobile_app_pixel_8) ; vide pour le désactiver"
+
+msgid "SaaStatusEntity"
+msgstr "Entité d'état (ex. sensor.sleep_as_android), facultatif"
+
+msgid "SaaNotifyInvalid"
+msgstr "Lettres minuscules, chiffres et _ uniquement, ex. mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "ID d'entité comme sensor.sleep_as_android, ou vide"

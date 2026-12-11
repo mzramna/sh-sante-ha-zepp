@@ -7,6 +7,7 @@ const {
   maskToken,
   tokenFromInput,
   urlFromInput,
+  isHttpUrl,
   parseList,
   isFavorite,
   filterEntities,
@@ -57,6 +58,16 @@ test("urlFromInput: a pasted address is trimmed", () => {
   assert.equal(urlFromInput(undefined), "");
 });
 
+test("isHttpUrl: only http(s) with something after the scheme, as the modern page", () => {
+  assert.equal(isHttpUrl("http://a"), true);
+  assert.equal(isHttpUrl("https://a.b/c"), true);
+  assert.equal(isHttpUrl("https://"), false);
+  assert.equal(isHttpUrl("ws://a"), false);
+  assert.equal(isHttpUrl("ftp://no"), false);
+  assert.equal(isHttpUrl(""), false);
+  assert.equal(isHttpUrl(undefined), false);
+});
+
 test("tokenFromInput: a new value is trimmed and saved", () => {
   assert.equal(tokenFromInput("  new-token ", TOKEN), "new-token");
   assert.equal(tokenFromInput("first", ""), "first");
@@ -81,7 +92,8 @@ const LIST = [
   { key: "switch.fan", title: "Fan", favorite: true },
   { key: "sensor.temp", title: "Temperature" },
   { key: "binary_sensor.door", title: "Front door" },
-  { key: "climate.x", title: "Thermostat" }, // unsupported domain
+  { key: "climate.x", title: "Thermostat" },
+  { key: "camera.x", title: "Cam" }, // unsupported domain
   { key: "foo.bar" }, // unsupported domain
   null, // not an entry
   { title: "no key" }, // no key
@@ -90,17 +102,17 @@ const LIST = [
 
 test("filterEntities: only supported domains, whatever the filter", () => {
   const keys = filterEntities(LIST).map((i) => i.key);
-  assert.deepEqual(keys, ["light.kitchen", "switch.fan", "sensor.temp", "binary_sensor.door"]);
+  assert.deepEqual(keys, ["light.kitchen", "switch.fan", "sensor.temp", "binary_sensor.door", "climate.x"]);
   assert.deepEqual(filterEntities(LIST, { type: "bogus" }).map((i) => i.key), keys);
   assert.deepEqual(filterEntities(LIST, {}).map((i) => i.key), keys);
 });
 
 test("filterEntities: type Interactive keeps controls, Sensors keeps sensors, All keeps both", () => {
   const interactive = filterEntities(LIST, { type: "interactive" }).map((i) => i.key);
-  assert.deepEqual(interactive, ["light.kitchen", "switch.fan"]);
+  assert.deepEqual(interactive, ["light.kitchen", "switch.fan", "climate.x"]);
   const sensors = filterEntities(LIST, { type: "sensors" }).map((i) => i.key);
   assert.deepEqual(sensors, ["sensor.temp", "binary_sensor.door"]);
-  assert.equal(filterEntities(LIST, { type: "all" }).length, 4);
+  assert.equal(filterEntities(LIST, { type: "all" }).length, 5);
 });
 
 test("filterEntities: text matches id or title, ignoring case and spaces", () => {
@@ -108,7 +120,7 @@ test("filterEntities: text matches id or title, ignoring case and spaces", () =>
   assert.deepEqual(filterEntities(LIST, { search: "sensor." }).map((i) => i.key), ["sensor.temp", "binary_sensor.door"]);
   assert.deepEqual(filterEntities(LIST, { search: "front" }).map((i) => i.key), ["binary_sensor.door"]);
   assert.deepEqual(filterEntities(LIST, { search: "nothing" }), []);
-  assert.equal(filterEntities(LIST, { search: "" }).length, 4);
+  assert.equal(filterEntities(LIST, { search: "" }).length, 5);
 });
 
 test("filterEntities: favorites only, by favorites list or by the entry flag", () => {
@@ -129,7 +141,7 @@ const AREA_LIST = [
   { key: "light.living", title: "Living", area_id: "living", area_name: "Living Room" },
   { key: "switch.kitchen", title: "Kitchen", area_id: "kitchen", area_name: "Kitchen" },
   { key: "sensor.hall", title: "Hall" },
-  { key: "climate.x", title: "Unsupported", area_id: "living", area_name: "Living Room" },
+  { key: "camera.x", title: "Unsupported", area_id: "living", area_name: "Living Room" },
 ];
 
 test("groupByArea: supported entities by area, sorted, unassigned last", () => {

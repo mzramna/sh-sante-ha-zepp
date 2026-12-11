@@ -99,3 +99,45 @@ msgstr "No areas yet. Use Refresh entities on the Access tab."
 
 msgid "NoEnergySensors"
 msgstr "No energy sensors yet. Use Refresh entities on the Access tab."
+
+msgid "ModeNone"
+msgstr "Off"
+
+msgid "ModeRest"
+msgstr "REST (one sensor at a time)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "HA mobile app"
+
+msgid "Zepp2hassUrl"
+msgstr "zepp2hass webhook URL"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Must start with http:// or https://"
+
+msgid "RegisterHA"
+msgstr "Register in Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registered in Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Not registered yet"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Companion app notify service (e.g. mobile_app_pixel_8); empty disables it"
+
+msgid "SaaStatusEntity"
+msgstr "Status entity (e.g. sensor.sleep_as_android), optional"
+
+msgid "SaaNotifyInvalid"
+msgstr "Lowercase letters, digits and _ only, e.g. mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "Entity id like sensor.sleep_as_android, or empty"

@@ -16,7 +16,7 @@ Page(
       title(list, e.name);
 
       const buttons = [
-        { text: getText("power"), color: isOn ? color : COLOR.card, onClick: () => this.act("toggle") },
+        { text: getText(isOn ? "turn_off" : "turn_on"), color: isOn ? color : COLOR.card, onClick: () => this.act("toggle") },
       ];
       if (a.oscillating !== undefined) {
         buttons.push({

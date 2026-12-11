@@ -98,3 +98,45 @@ msgstr "Eliminar"
 
 msgid "OnlyFavorites"
 msgstr "Només preferits"
+
+msgid "ModeNone"
+msgstr "Desactivat"
+
+msgid "ModeRest"
+msgstr "REST (un sensor cada cop)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "App mòbil d'HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL del webhook de zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Ha de començar per http:// o https://"
+
+msgid "RegisterHA"
+msgstr "Registra a Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registrat a Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Encara no registrat"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Servei notify de l'app Companion (p. ex. mobile_app_pixel_8); buit el desactiva"
+
+msgid "SaaStatusEntity"
+msgstr "Entitat d'estat (p. ex. sensor.sleep_as_android), opcional"
+
+msgid "SaaNotifyInvalid"
+msgstr "Només lletres minúscules, números i _, p. ex.: mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "ID d'entitat com sensor.sleep_as_android, o buit"

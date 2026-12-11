@@ -33,6 +33,7 @@ export function installHm({ width = 480, height = 480, bleConnected = true } = {
   const hm = {
     widgets: [],
     deleted: [],
+    cancelled: [], // alarmCancel ids
     routes: [], // { type: "gotoPage" | "gotoHome" | "goBack", ... }
     storage: new Map(), // SysPro*
     requests: [], // messageBuilder.request payloads
@@ -128,7 +129,7 @@ export function installHm({ width = 480, height = 480, bleConnected = true } = {
       hm.spin = null;
     },
     alarmNew: () => 1,
-    alarmCancel() {},
+    alarmCancel: (id) => hm.cancelled.push(id),
     setScreenKeep() {},
   };
 

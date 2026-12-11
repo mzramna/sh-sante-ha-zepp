@@ -4,7 +4,7 @@ import { energyCategory } from "../lib/energy";
 export const PAGE_SIZE = 20;
 // Area rows on one page of the Areas tab (an area name and each of its entities is one row).
 export const AREA_PAGE_SIZE = 10;
-export const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation."];
+export const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation.", "climate.", "cover.", "fan.", "lock.", "vacuum.", "alarm_control_panel."];
 export const SENSORS = ["sensor.", "binary_sensor."];
 const DOMAINS = [...INTERACTIVE, ...SENSORS];
 
@@ -32,6 +32,13 @@ export function tokenFromInput(raw) {
 export function urlFromInput(raw) {
   return String(raw || "").trim();
 }
+
+// Same rule as setting/logic.js (modern build): http or https with something after the scheme.
+/**
+ * @param {string} s the address to check
+ * @returns {boolean} true when it starts with http:// or https:// and has more characters
+ */
+export const isHttpUrl = (s) => /^https?:\/\/\S/.test(s);
 
 // A stored JSON array; missing, corrupt or non-array content is an empty list.
 /** @param {string} raw */
@@ -124,4 +131,31 @@ export function groupByEnergy(entities) {
     if (category && groups[category]) groups[category].push(item);
   }
   return groups;
+}
+
+/**
+ * Lines for the sensor sync card: the registration status and the last sync result, each when present.
+ * `tr` translates the known "Registered" status. Holds no secrets.
+ * @param {string|null} lastSync JSON of the last sync result
+ * @param {string|null} status JSON of the registration status
+ * @param {(k: string) => string} [tr]
+ * @param {boolean} [registered] the mobile_app registration is saved; "Registered" is then on the button row
+ * @returns {string[]}
+ */
+export function syncLines(lastSync, status, tr = (k) => k, registered = false) {
+  const read = (raw) => {
+    try {
+      return JSON.parse(raw) || null;
+    } catch (_) {
+      return null;
+    }
+  };
+  const st = read(status);
+  const last = read(lastSync);
+  const lines = [];
+  // A saved registration whose sensor step failed still shows its error here.
+  if (st && st.message && (!registered || st.ok === false)) lines.push(st.message === "Registered" ? tr("RegisteredHA") : st.message);
+  // The 410 path stores the same message in both; show it once.
+  if (last && !(st && !last.ok && last.error === st.message && lines.length)) lines.push(last.ok ? "OK " + new Date(last.time).toLocaleString() : String(last.error || "Error"));
+  return lines;
 }

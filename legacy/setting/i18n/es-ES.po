@@ -99,3 +99,45 @@ msgstr "Aún no hay áreas. Usa Actualizar entidades en la pestaña Acceso."
 
 msgid "NoEnergySensors"
 msgstr "Aún no hay sensores de energía. Usa Actualizar entidades en la pestaña Acceso."
+
+msgid "ModeNone"
+msgstr "Desactivado"
+
+msgid "ModeRest"
+msgstr "REST (un sensor a la vez)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "App móvil de HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL del webhook de zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Debe empezar por http:// o https://"
+
+msgid "RegisterHA"
+msgstr "Registrar en Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Registrado en Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Aún no registrado"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Servicio notify de la app Companion (ej: mobile_app_pixel_8); vacío lo desactiva"
+
+msgid "SaaStatusEntity"
+msgstr "Entidad de estado (ej: sensor.sleep_as_android), opcional"
+
+msgid "SaaNotifyInvalid"
+msgstr "Solo letras minúsculas, números y _, ej.: mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "ID de entidad como sensor.sleep_as_android, o vacío"
