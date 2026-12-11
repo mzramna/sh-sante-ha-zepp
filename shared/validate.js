@@ -1,3 +1,5 @@
+import { CONNECTION_MODES } from "./protocol.js";
+
 // Input checks used by the phone side service and the settings page. Entity and service names end up
 // in URLs and in the Jinja template, so only Home Assistant's own format passes.
 export const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
@@ -18,3 +20,6 @@ export function readList(text) {
   const value = parseJson(text, []);
   return Array.isArray(value) ? value : [];
 }
+
+/** @param {any} v */
+export const normalizeConnectionMode = (v) => (CONNECTION_MODES.includes(v) ? v : "phone");

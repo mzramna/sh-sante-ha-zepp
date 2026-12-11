@@ -179,3 +179,31 @@ msgid "Energy and resource sensors"
 msgstr "Sensores de eletricidade, água, gás e consumo geral com visibilidade no relógio."
 
 
+
+msgid "Connection"
+msgstr "Conexão"
+
+msgid "Requests to Home Assistant go through"
+msgstr "As requisições ao Home Assistant passam por"
+
+msgid "Phone only"
+msgstr "Só o celular"
+
+msgid "Watch Wi-Fi only"
+msgstr "Só o Wi-Fi do relógio"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Celular primeiro, Wi-Fi do relógio como reserva"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Wi-Fi do relógio primeiro, celular como reserva"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Os modos com Wi-Fi copiam o endereço e o token do Home Assistant para o relógio."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "A Zepp não documenta requisições Wi-Fi no relógio; se falharem, escolha Só o celular."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "O relógio aplica a mudança na próxima vez que o app abrir com o celular conectado."
+

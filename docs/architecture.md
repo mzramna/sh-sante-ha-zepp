@@ -54,13 +54,11 @@ A tela de detalhes da luz (`page/light/index.js`) implementa um carrossel dinâm
 
 ---
 
-## 4. Conectividade Híbrida (Wi-Fi Direto com Fallback BLE) — EXPERIMENTAL
+## 4. Rota das requisições (celular × Wi-Fi do relógio)
 
-> **Status:** desligado por padrão (`directWifi: false` em `build.config.js`; ligue com `--feature directWifi=true`). A documentação oficial da Zepp **não tem nenhuma API de HTTP/Wi-Fi no relógio**: `fetch` só existe no *side service* (celular). O código abaixo só funciona se o firmware expuser um `fetch` global, o que não está confirmado. Com a flag desligada, **toda** requisição vai pelo celular e **o token do HA nunca é enviado ao relógio** (`GET_CONFIG` só inclui URLs e token com a flag ligada, e eles ficam em texto no `localStorage` do relógio).
+> **Status:** a rota é escolha do usuário em Configurações > Conexão (`connectionMode`): `phone` (padrão), `watch`, `phone_first`, `watch_first`. A flag `directWifi` (`build.config.js`) só decide se a opção existe no perfil (kill switch; desligada, tudo vai pelo celular). A documentação da Zepp **não tem API de HTTP/Wi-Fi no relógio** (`fetch` só no *side service*), então o Wi-Fi do relógio não está confirmado em hardware: em `watch` o relógio mostra erro claro (`conn_watch_no_wifi`), nos demais há fallback. Nos modos com Wi-Fi, `GET_CONFIG` copia URLs e token para o `localStorage` do relógio (texto); em `phone` o cache é substituído e o token some, mas só após um `GET_CONFIG` com o celular conectado.
 >
 > **Legado (API 1.0):** não é possível portar: a API 1.0 não tem HTTP no relógio.
 
 Localizado em `utils/direct-http.js`:
-- Ao despachar um comando ou sincronização, o relógio verifica se possui credenciais válidas e conectividade HTTP direta com a URL configurada do Home Assistant.
-- Se disponível, executa a requisição `fetch` diretamente pelo relógio, reduzindo drasticamente a latência e contornando engasgos de processamento ou Bluetooth no celular.
-- Caso ocorra falha de rede ou timeout, o sistema imediatamente repassa a requisição via BLE para o `app-side` do smartphone realizar a chamada e devolver o resultado.
+- Todas as telas chamam `requestOrDirect(this, req, opts)`; a ordem das rotas vem de `routeOrder(modo, {phone, wifi})` (puro). Celular disponível = `connectStatus()` (`@zos/ble`); Wi-Fi disponível = `fetch` global + credenciais em cache (não há API de detecção de Wi-Fi). Falha de transporte direta liga um backoff de 30 s (erro de validação local não); erro com status HTTP não repete na outra rota; escrita (`CALL_SERVICE`) com falha de transporte também não repete (pode ter chegado ao HA; só cai de rota se nada foi enviado); se todas falham, o erro mostrado é o da primeira rota tentada. Câmera e sync `mobile_app` exigem o celular (`conn_needs_phone`).

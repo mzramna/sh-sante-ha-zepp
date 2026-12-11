@@ -34,3 +34,8 @@ Estado em 2026-12-08. O PR #3 (moderno) é a base do PR #4 (legado e correções
 - [x] Paridade das configurações do legado: abas **Áreas** e **Energia**, botão **Atualizar entidades** (chave `listFetchRandom`, side service lê `/api/states` + `/api/template`, mantém ordem/escolhas e grava unidade/device_class/state_class/área por entidade).
 - [ ] Rodar `gh pr checks` do PR #3/#4 e a validação no emulador (`/home/mzramna/Documentos/zeppos-mcp-emulator`, fora deste ambiente).
 - [ ] Nada rodou em relógio real.
+
+## PR #13: ajuste Conexão (`feat/connection-route`, base `feat/integracao-legacy`)
+- Configuração `connectionMode` (celular / Wi-Fi do relógio / um com fallback no outro) roteada por `utils/direct-http.js` (`requestOrDirect`); só no modern, o legacy (API 1.0) não tem HTTP no relógio e usa sempre o celular.
+- Erros de gateway (502, 503, 521, 522, 523, 525, 526, 530; constante `GATEWAY_STATUSES`) contam como falha de transporte: próxima URL/rota, não marcam `lastGoodBase`, acionam o backoff de 30 s; escritas são repetidas com segurança (o pedido não chegou ao HA). 504/524 e demais continuam "respondeu". Mesmo contrato do PR `feat/gateway-error-fallback` (app-side).
+- Nada rodou em relógio real.

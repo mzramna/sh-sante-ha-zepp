@@ -37,6 +37,15 @@ msgstr "Cor"
 msgid "color_temp"
 msgstr "Tonalidade"
 
+msgid "conn_needs_phone"
+msgstr "Isto precisa do celular conectado."
+
+msgid "conn_no_credentials"
+msgstr "Sem endereço/token no relógio. Abra o app com o celular conectado."
+
+msgid "conn_watch_no_wifi"
+msgstr "Este relógio não faz requisições por Wi-Fi. Escolha Só o celular nas configurações."
+
 msgid "current"
 msgstr "Atual"
 

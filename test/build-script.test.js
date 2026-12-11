@@ -378,7 +378,7 @@ test("stage writes API_LEVEL and the app version into every modern config/build.
     const info = read(path.join(stageDir(level), "config", "build.js"));
     assert.match(info, new RegExp(`export const API_LEVEL = "${level.replace(".", "\\.")}";`));
     assert.match(info, new RegExp(`export const VERSION = "${appVersion.replace(/\./g, "\\.")}";`));
-    assert.match(info, /"directWifi": false/, "direct Wi-Fi is off in every profile");
+    assert.match(info, /"directWifi": true/, "the Connection setting is available in every modern profile");
   }
 });
 

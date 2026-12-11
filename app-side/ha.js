@@ -2,7 +2,8 @@
 // failover live in http.js; this file maps HA data to the watch contract.
 import { SETTING, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { DOMAINS } from "../utils/theme.js";
-import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
+import { ENTITY_ID, NAME, parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
+import { areasTemplate } from "../shared/ha-templates.js";
 import { haRequest, HttpError } from "./http.js";
 import { FEATURES } from "../config/build.js";
 
@@ -78,17 +79,6 @@ function entitiesTemplate(ids) {
   );
 }
 
-// Areas that hold at least one of the given entities, with those entities only.
-function areasTemplate(ids) {
-  return (
-    `{% set enabled = ${JSON.stringify(ids)} %}{% set ns = namespace(out=[]) %}` +
-    "{% for a in areas() %}{% set ents = namespace(list=[]) %}" +
-    "{% for e in area_entities(a) %}{% if e in enabled %}{% set ents.list = ents.list + [e] %}{% endif %}{% endfor %}" +
-    '{% if ents.list %}{% set ns.out = ns.out + [{"area_id": a, "name": area_name(a), "entity_ids": ents.list}] %}{% endif %}' +
-    "{% endfor %}{{ ns.out | tojson }}"
-  );
-}
-
 // Old HA without /api/template: read the full state list and filter it here (no areas).
 async function statesFallback(ids) {
   const states = await haRequest("/api/states");
@@ -145,8 +135,10 @@ export async function getAreas() {
 
 export function getConfig() {
   const favorites = parseJson(get(SETTING.FAVORITES), []);
-  // Direct watch Wi-Fi needs the HA address and token on the watch. Only sent with the experimental flag on.
-  const direct = FEATURES.directWifi
+  // Wi-Fi modes need the HA address and token on the watch: sent only when the user picked one.
+  // The build flag is the kill switch: off means always "phone".
+  const connectionMode = FEATURES.directWifi ? normalizeConnectionMode(get(SETTING.CONNECTION_MODE)) : "phone";
+  const direct = connectionMode !== "phone"
     ? {
         localUrl: (get(SETTING.LOCAL_URL) || "").trim(),
         externalUrl: (get(SETTING.EXTERNAL_URL) || "").trim(),
@@ -159,6 +151,7 @@ export function getConfig() {
     : {};
   return {
     ...direct,
+    connectionMode,
     favorites: Array.isArray(favorites) ? favorites : [],
     sensorMode: get(SETTING.SENSOR_MODE) || "none",
     syncInterval: Number(get(SETTING.SYNC_INTERVAL)) || 5,

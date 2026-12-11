@@ -2,6 +2,7 @@ import { BasePage } from "@zeppos/zml/base-page";
 import * as hmUI from "@zos/ui";
 import { getText } from "@zos/i18n";
 import { METHOD } from "../../shared/protocol.js";
+import { requestOrDirect } from "../../utils/direct-http.js";
 import { COLOR, CX, FONT, MARGIN, W } from "../../utils/theme.js";
 import { actionButton, clear, createTracked, entityCard, loading, message, title, toast } from "../../utils/ui.js";
 import { wait } from "../../utils/controls.js";
@@ -30,7 +31,7 @@ Page(
     },
 
     load() {
-      return this.request({ method: METHOD.GET_CONFIG, params: {} })
+      return requestOrDirect(this, { method: METHOD.GET_CONFIG, params: {} })
         .then((config) => {
           if (!this.state.alive) return;
           this.state.config = config;
@@ -49,7 +50,7 @@ Page(
         this.state.entity = null;
         return this.render();
       }
-      return this.request({ method: METHOD.GET_ENTITY, params: { entity_id: entityId } })
+      return requestOrDirect(this, { method: METHOD.GET_ENTITY, params: { entity_id: entityId } })
         .then((entity) => {
           this.state.entity = entity;
           this.state.statusError = null;
@@ -67,7 +68,7 @@ Page(
     },
 
     act(action) {
-      return this.request({
+      return requestOrDirect(this, {
         method: METHOD.CALL_SERVICE,
         params: { domain: "notify", service: this.state.config.saaNotifyService, data: saaCommand(action) },
       })

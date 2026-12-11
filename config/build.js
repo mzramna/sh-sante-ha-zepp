@@ -7,7 +7,7 @@ export const FEATURES = {
   zepp2hass: true,
   mobileApp: true,
   camera: false,
-  directWifi: false,
+  directWifi: true,
   sleepAsAndroid: true,
   notification: true,
   toast: true,

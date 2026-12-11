@@ -182,6 +182,7 @@ test("getConfig reads the configured side-channel values", () => {
   store[SETTING.SENSOR_MODE] = "mobile_app";
   store[SETTING.SYNC_INTERVAL] = "0";
   assert.deepEqual(ha.getConfig(), {
+    connectionMode: "phone",
     favorites: [],
     sensorMode: "mobile_app",
     syncInterval: 5,
