@@ -1,5 +1,6 @@
 // import { getScrollListDataConfig } from '../../utils'
-import {t, extendLocale} from "../../lib/i18n";
+import {t, tState, extendLocale} from "../../lib/i18n";
+import { DETAIL_PAGE, hasDetailPage } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 
 const {
@@ -7,6 +8,17 @@ const {
     FS_REF_SENSORS_UPDATE_ALARM_ID,
     FS_REF_SENSORS_UPDATE_STATE,
 } = getApp()._options.globalData;
+
+const SWITCHABLE = ["light", "switch", "automation", "input_boolean"];
+const HIDDEN = ["sensor", "binary_sensor", "media_player", "script"];
+// What createElement can draw; the list filters with it so every counted item is drawn (no gaps in a page).
+/**
+ * @param {any} item entity of the list
+ * @returns {boolean} true if the list can draw a row for it
+ */
+const drawable = (item) =>
+  !!item && typeof item.type === "string" && !HIDDEN.includes(item.type) &&
+  (item.state === "unavailable" || SWITCHABLE.includes(item.type) || hasDetailPage(item.type));
 
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-main");
 
@@ -16,6 +28,7 @@ Page({
     dataList: [],
     widgets: [],
     rendered: false,
+    currentPage: 0,
     y: TOP_BOTTOM_OFFSET,
   },
   build() {
@@ -27,7 +40,7 @@ Page({
       messageBuilder
         .request({ method: "GET_UPDATE_SENSORS_STATE" })
         .then(({ result }) => {
-          this.toggleSensorUpdates((turnOn = result), (isOn = lastState));
+          this.toggleSensorUpdates(result, lastState);
           this.getEntityList();
         });
     } else {
@@ -101,7 +114,9 @@ Page({
     const titleHeight = 32;
     const valueHeight = 35;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.state !== "unavailable" && (item.type === "light" || item.type === "media_player" || hasDetailPage(item.type));
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
       y: this.state.y,
@@ -117,26 +132,26 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: valueHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,
     });
 
-    if ((item.type === "light") | (item.type === "media_player")) {
+    if (hasDetails) {
         const iconsize = 24;
         const details_button = this.createWidget(hmUI.widget.BUTTON, {
             x: DEVICE_WIDTH / 4,
-            y: this.state.y + titleHeight,
+            y: this.state.y + titleHeight + valueHeight,
             w: DEVICE_WIDTH / 2,
-            h: valueHeight,
+            h: detailsHeight,
             text: t("details"),
             normal_color: 0x18bcf2,
             press_color: 0x61cef2,
             radius: 20,
             click_func: (button) => {
                 hmApp.gotoPage({
-                    file: `page/${item.type}/index.page`,
+                    file: `page/${hasDetailPage(item.type) ? DETAIL_PAGE[item.type] : item.type}/index.page`,
                     param: JSON.stringify(item),
                 });
             },
@@ -149,7 +164,9 @@ Page({
     const titleHeight = 32;
     const valueHeight = 48;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.type === "light" || item.type === "media_player";
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
       y: this.state.y,
@@ -181,9 +198,9 @@ Page({
       const iconsize = 24;
       const details_button = this.createWidget(hmUI.widget.BUTTON, {
       x: DEVICE_WIDTH / 4,
-      y: this.state.y + titleHeight,
+      y: this.state.y + titleHeight + valueHeight,
       w: DEVICE_WIDTH / 2,
-      h: valueHeight,
+      h: detailsHeight,
       text: t("details"),
       normal_color: 0x18bcf2,
       press_color: 0x61cef2,
@@ -248,20 +265,90 @@ Page({
       });
     }
     if (typeof item !== "object" || typeof item.type !== "string") return;
-    if (
-      ["light", "switch", "automation"].includes(item.type) &&
-      item.state !== "unavailable"
-    ) {
+    if (SWITCHABLE.includes(item.type) && item.state !== "unavailable") {
       return this.createSwitchable(item);
     }
+    return this.createEntity(item);
+  },
+  createPaginationControls(totalPages) {
+    const btnWidth = Math.floor(DEVICE_WIDTH / 3);
+    const btnHeight = 36;
+    const yPos = this.state.y + 6;
 
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: yPos,
+      w: DEVICE_WIDTH,
+      h: 22,
+      text: `${this.state.currentPage + 1} / ${totalPages}`,
+      text_size: 15,
+      color: 0x888888,
+      align_h: hmUI.align.CENTER_H,
+    });
+
+    const btnY = yPos + 26;
+
+    if (this.state.currentPage > 0) {
+      this.createWidget(hmUI.widget.BUTTON, {
+        x: 20,
+        y: btnY,
+        w: btnWidth,
+        h: btnHeight,
+        text: t("Prev"),
+        text_size: 14,
+        radius: 12,
+        normal_color: 0x1e293b,
+        press_color: 0x334155,
+        color: 0xffffff,
+        click_func: () => {
+          this.state.currentPage--;
+          this.createAndUpdateList();
+        },
+      });
+    }
+
+    if (this.state.currentPage < totalPages - 1) {
+      this.createWidget(hmUI.widget.BUTTON, {
+        x: DEVICE_WIDTH - btnWidth - 20,
+        y: btnY,
+        w: btnWidth,
+        h: btnHeight,
+        text: t("Next"),
+        text_size: 14,
+        radius: 12,
+        normal_color: 0x1e293b,
+        press_color: 0x334155,
+        color: 0xffffff,
+        click_func: () => {
+          this.state.currentPage++;
+          this.createAndUpdateList();
+        },
+      });
+    }
+
+    this.state.y = btnY + btnHeight + 8;
   },
   createAndUpdateList() {
     this.clearWidgets();
     this.state.rendered = false;
-    this.state.dataList.forEach((item) => {
+
+    const items = (this.state.dataList || []).filter(drawable);
+    const PAGE_SIZE = 8;
+    const totalPages = Math.ceil(items.length / PAGE_SIZE) || 1;
+    if (this.state.currentPage >= totalPages) {
+      this.state.currentPage = Math.max(0, totalPages - 1);
+    }
+    const start = this.state.currentPage * PAGE_SIZE;
+    const pageItems = items.slice(start, start + PAGE_SIZE);
+
+    pageItems.forEach((item) => {
       this.createElement(item);
     });
+
+    if (totalPages > 1) {
+      this.createPaginationControls(totalPages);
+    }
+
     this.createElement("end");
     this.state.rendered = true;
   },

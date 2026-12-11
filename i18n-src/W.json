@@ -1,0 +1,17 @@
+{
+  "conn_watch_no_wifi": {
+    "en-US": "This watch cannot make Wi-Fi requests. Choose Phone only in the settings.",
+    "pt-BR": "Este relógio não faz requisições por Wi-Fi. Escolha Só o celular nas configurações.",
+    "es-ES": "Este reloj no hace solicitudes por Wi-Fi. Elige Solo el teléfono en los ajustes."
+  },
+  "conn_no_credentials": {
+    "en-US": "No address/token on the watch. Open the app with the phone connected.",
+    "pt-BR": "Sem endereço/token no relógio. Abra o app com o celular conectado.",
+    "es-ES": "Sin dirección/token en el reloj. Abre la app con el teléfono conectado."
+  },
+  "conn_needs_phone": {
+    "en-US": "This needs the phone connected.",
+    "pt-BR": "Isto precisa do celular conectado.",
+    "es-ES": "Esto necesita el teléfono conectado."
+  }
+}

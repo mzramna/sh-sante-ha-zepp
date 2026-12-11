@@ -16,7 +16,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const SCRIPT = path.join(ROOT, "scripts", "build.js");
 const build = require("../scripts/build.js");
 const config = require("../build.config.js");
-const { parseArgs, resolveVariants, appJson, stage, versionNum } = build;
+const { parseArgs, resolveVariants, appJson, stage, versionNum, resolveZeusBin, prepareRoot } = build;
 
 const DEFAULT_ARGS = { api: "4.0", debug: false, dryRun: false, shape: null, features: {} };
 
@@ -334,6 +334,14 @@ test("stage leaves no *.api-X.Y.js variant file in the staged tree", () => {
   assert.deepEqual(leftovers, []);
 });
 
+test("stage keeps the agent docs (CLAUDE.md, AGENTS.md, HANDOFF.md) out of the package", () => {
+  stage("4.0", DEFAULT_ARGS);
+  const dir = stageDir("4.0");
+  for (const name of ["CLAUDE.md", "AGENTS.md", "HANDOFF.md"]) {
+    assert.equal(fs.existsSync(path.join(dir, name)), false, name);
+  }
+});
+
 test("stage replaces an earlier build of the same level", () => {
   const dir = stageDir("4.0");
   stage("4.0", DEFAULT_ARGS);
@@ -352,11 +360,26 @@ test("stage applies --feature and --shape to the generated files", () => {
   assert.match(read(path.join(dir, "config", "build.js")), /"camera": true/);
 });
 
-test("stage for 1.0 copies the frozen legacy tree as it is", () => {
+test("stage for 1.0 copies the legacy tree and adds its build info", () => {
+  const legacyVersion = JSON.parse(read(path.join(ROOT, "legacy", "app.json"))).app.version.name;
   const report = stage("1.0", DEFAULT_ARGS).report;
-  assert.deepEqual(report, { level: "1.0", tree: "legacy" });
+  assert.deepEqual(report, { level: "1.0", tree: "legacy", version: legacyVersion });
   assert.equal(read(path.join(stageDir("1.0"), "app.json")), read(path.join(ROOT, "legacy", "app.json")));
-  assert.equal(fs.existsSync(path.join(stageDir("1.0"), "config", "build.js")), false);
+  const info = read(path.join(stageDir("1.0"), "config", "build.js"));
+  assert.match(info, /export const API_LEVEL = "1\.0";/);
+  assert.match(info, new RegExp(`export const VERSION = "${legacyVersion.replace(/\./g, "\\.")}";`));
+  assert.doesNotMatch(info, /FEATURES/, "the 1.0 tree has no feature flags");
+});
+
+test("stage writes API_LEVEL and the app version into every modern config/build.js", () => {
+  const appVersion = JSON.parse(read(path.join(ROOT, "app.template.json"))).app.version.name;
+  for (const level of ["3.6", "4.0"]) {
+    stage(level, DEFAULT_ARGS);
+    const info = read(path.join(stageDir(level), "config", "build.js"));
+    assert.match(info, new RegExp(`export const API_LEVEL = "${level.replace(".", "\\.")}";`));
+    assert.match(info, new RegExp(`export const VERSION = "${appVersion.replace(/\./g, "\\.")}";`));
+    assert.match(info, /"directWifi": true/, "the Connection setting is available in every modern profile");
+  }
 });
 
 test("stage refuses an unknown profile before touching the build folder", () => {
@@ -383,7 +406,7 @@ test("the CLI builds the zab: runs zeus in the stage folder and copies the outpu
   const { logs, execCalls, exitCode } = runCli(["--api", "3.6", "--feature", "camera=true"]);
   assert.equal(exitCode, null);
   assert.equal(execCalls.length, 1);
-  assert.deepEqual([execCalls[0].cmd, execCalls[0].args], [process.env.ZEUS_BIN || "zeus", ["build"]]);
+  assert.deepEqual([execCalls[0].cmd, execCalls[0].args], [resolveZeusBin(), ["build"]]);
   assert.equal(execCalls[0].cwd, stageDir("3.6"));
   const nm = path.join(stageDir("3.6"), "node_modules");
   assert.equal(fs.lstatSync(nm).isSymbolicLink(), true);
@@ -541,3 +564,54 @@ test("the CLI passes the legacy targets to zeus", () => {
   assert.match(execCalls[0].args[2], /^amazfit-active,amazfit-balance,/);
   fs.rmSync(path.join(ROOT, "dist", "ha-zepp-api1.0.zab"), { force: true });
 });
+
+test("resolveZeusBin returns ZEUS_BIN environment variable when set", () => {
+  withEnv("ZEUS_BIN", "/custom/zeus/bin", () => {
+    assert.equal(resolveZeusBin(), "/custom/zeus/bin");
+  });
+});
+
+test("resolveZeusBin defaults to zeus on PATH, with no machine-specific locations", () => {
+  withEnv("ZEUS_BIN", undefined, () => {
+    assert.equal(resolveZeusBin(), "zeus");
+  });
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "build.js"), "utf8"), /\/home\/|\/media\/|\.nvm/);
+});
+
+// prepareRoot writes into the folder it is given; tests use a temp folder so the repository's own
+// (tracked) config/build.js is never rewritten by `npm test`.
+const tempRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), "ha-zepp-root-"));
+
+test("prepareRoot writes app.json and config/build.js for default API 4.0", () => {
+  const root = tempRoot();
+  const res = prepareRoot("4.0", { root });
+  assert.equal(res.level, "4.0");
+  const appJsonPath = path.join(root, "app.json");
+  const buildJsPath = path.join(root, "config", "build.js");
+  assert.ok(fs.existsSync(appJsonPath));
+  assert.ok(fs.existsSync(buildJsPath));
+  const parsed = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
+  assert.equal(parsed.runtime.apiVersion.target, "4.0");
+  const buildJs = fs.readFileSync(buildJsPath, "utf8");
+  assert.match(buildJs, /API_LEVEL = "4\.0"/);
+  assert.match(buildJs, /export const VERSION = "\d+\.\d+\.\d+";/);
+});
+
+test("prepareRoot throws for unknown API profile", () => {
+  assert.throws(() => prepareRoot("99.9", { root: tempRoot() }), /Unknown API profile "99\.9"/);
+});
+
+test("the CLI supports --prepare to stage root files without running build", () => {
+  const root = tempRoot();
+  const { logs, execCalls, exitCode } = runCli(["--prepare", "--root", root]);
+  assert.equal(exitCode, null);
+  assert.equal(execCalls.length, 0);
+  assert.ok(logs.includes("prepared root for API 4.0"));
+  assert.ok(fs.existsSync(path.join(root, "app.json")), "written into --root, not the repository");
+});
+
+test("--root takes a folder and needs a value", () => {
+  assert.equal(parseArgs(["--prepare", "--root", "/tmp/x"]).root, path.resolve("/tmp/x"));
+  assert.throws(() => parseArgs(["--root"]), /--root needs a value/);
+});
+

@@ -49,3 +49,11 @@ test("legacy: no addresses and external-only", async () => {
   await request("/a");
   assert.deepEqual(calls, ["https://e/a"]);
 });
+
+test("the three GATEWAY_STATUSES lists (legacy, side service, watch) are identical", async () => {
+  const { GATEWAY_STATUSES: legacy } = await import("../legacy/app-side/http.js");
+  const { GATEWAY_STATUSES: side } = await import("../app-side/http.js");
+  const { GATEWAY_STATUSES: watch } = await import("../utils/direct-http.js");
+  assert.deepEqual(legacy, side);
+  assert.deepEqual(legacy, watch);
+});

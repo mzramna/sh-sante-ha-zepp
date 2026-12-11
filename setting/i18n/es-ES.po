@@ -102,3 +102,108 @@ msgstr "Entidad de estado"
 
 msgid "Entity id like sensor.sleep_as_android, or empty"
 msgstr "ID de entidad como sensor.sleep_as_android, o vacío"
+
+msgid "Favorites"
+msgstr "Dispositivos favoritos (Acceso rápido)"
+
+msgid "QuickAccessHint"
+msgstr "Dispositivos mostrados directamente en la pantalla inicial del reloj para control rápido."
+
+msgid "NoFavoritesHint"
+msgstr "Marque ★ Favorita en las entidades abajo para fijarlas en el acceso rápido."
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Show only favorites"
+msgstr "Mostrar solo favoritos"
+
+msgid "Prev"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Theme"
+msgstr "Tema de interfaz"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Areas"
+msgstr "Habitaciones / Áreas"
+
+msgid "Energy"
+msgstr "Consumo & Energía"
+
+msgid "Interactive"
+msgstr "Interactivos"
+
+msgid "Sensors"
+msgstr "Sensores"
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Filter type"
+msgstr "Tipo de filtro"
+
+msgid "Electricity"
+msgstr "Electricidad"
+
+msgid "Water"
+msgstr "Agua"
+
+msgid "Gas"
+msgstr "Gas"
+
+msgid "Other"
+msgstr "Otros"
+
+msgid "No areas found. Tap Refresh entities to load them."
+msgstr "No se encontraron áreas. Toca Actualizar entidades para cargarlas."
+
+msgid "No energy sensors found. Tap Refresh entities to load them."
+msgstr "No se encontraron sensores de energía. Toca Actualizar entidades para cargarlos."
+
+msgid "No Area"
+msgstr "Sin área"
+
+msgid "Grouped by area from Home Assistant"
+msgstr "Agrupados por área de Home Assistant con control de visibilidad."
+
+msgid "Energy and resource sensors"
+msgstr "Sensores de electricidad, agua, gas y consumo con visibilidad en el reloj."
+
+
+
+msgid "Connection"
+msgstr "Conexión"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Las solicitudes a Home Assistant pasan por"
+
+msgid "Phone only"
+msgstr "Solo el teléfono"
+
+msgid "Watch Wi-Fi only"
+msgstr "Solo el Wi-Fi del reloj"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Teléfono primero, Wi-Fi del reloj como respaldo"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Wi-Fi del reloj primero, teléfono como respaldo"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Los modos con Wi-Fi copian la dirección y el token de Home Assistant al reloj."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "Zepp no documenta solicitudes Wi-Fi en el reloj; si fallan, elige Solo el teléfono."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "El reloj aplica el cambio la próxima vez que la app se abra con el teléfono conectado."
+

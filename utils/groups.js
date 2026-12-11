@@ -23,3 +23,131 @@ export function tapAction(entity) {
   if (meta.tap) return { domain, service: meta.tap };
   return null;
 }
+
+export const INTERACTIVE_DOMAINS = [
+  "light",
+  "switch",
+  "input_boolean",
+  "fan",
+  "climate",
+  "cover",
+  "lock",
+  "vacuum",
+  "media_player",
+  "alarm_control_panel",
+  "script",
+  "scene",
+  "automation",
+  "button",
+  "input_button",
+];
+
+export const SENSOR_DOMAINS = ["sensor", "binary_sensor", "camera"];
+
+const domainOfEntity = (entity) => {
+  if (!entity) return "";
+  if (typeof entity === "string") return domainOf(entity);
+  if (entity.domain) return entity.domain;
+  const id = entity.entity_id || entity.key || "";
+  return domainOf(id);
+};
+
+/**
+ * @param {any} entity
+ */
+export function isInteractive(entity) {
+  return INTERACTIVE_DOMAINS.includes(domainOfEntity(entity));
+}
+
+/**
+ * @param {any} entity
+ */
+export function isSensor(entity) {
+  return SENSOR_DOMAINS.includes(domainOfEntity(entity));
+}
+
+// Device classes that are never energy or resource usage. Home Assistant marks a plain room
+// thermometer with state_class "measurement" too, so without this it would land in "other".
+const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
+
+/**
+ * @param {any} entity
+ */
+export function energyCategory(entity) {
+  if (!entity) return null;
+  const domain = domainOfEntity(entity);
+  if (domain !== "sensor") return null;
+
+  const attrs = entity.attributes || {};
+  const deviceClass = String(entity.device_class || attrs.device_class || "").toLowerCase().trim();
+  const stateClass = String(entity.state_class || attrs.state_class || "").toLowerCase().trim();
+  const unit = String(entity.unit || attrs.unit_of_measurement || "").toLowerCase().trim();
+  const text = `${entity.entity_id || entity.key || ""} ${entity.name || entity.title || ""}`.toLowerCase();
+
+  // 1. Electricity: kWh, Wh, W, kW, V, A, device_class energy, power, voltage, current
+  const ELEC_CLASSES = ["energy", "power", "voltage", "current"];
+  const ELEC_UNITS = ["kwh", "wh", "w", "kw", "v", "a", "mwh", "mw", "va", "kva", "var", "kvar", "kvarh"];
+  if (ELEC_CLASSES.includes(deviceClass) || ELEC_UNITS.includes(unit)) {
+    return "electricity";
+  }
+
+  // 2. Gas & Water
+  if (deviceClass === "gas") return "gas";
+  if (deviceClass === "water") return "water";
+
+  const GAS_UNITS = ["ft³", "ft3", "ccf"];
+  if (GAS_UNITS.includes(unit)) return "gas";
+
+  const WATER_UNITS = ["l", "gal", "gal/m", "l/min", "l/h", "gal/h"];
+  if (WATER_UNITS.includes(unit)) return "water";
+
+  if (unit === "m³" || unit === "m3") {
+    if (text.includes("gas")) return "gas";
+    return "water";
+  }
+
+  if (NON_ENERGY_CLASSES.includes(deviceClass)) return null;
+
+  // Heuristics for entity list items without full attributes
+  if (/\b(power|energy|watt|kwh|voltage|current|electric)\b/i.test(text)) {
+    return "electricity";
+  }
+  if (/\b(gas)\b/i.test(text)) {
+    return "gas";
+  }
+  if (/\b(water|hidro|agua|água)\b/i.test(text)) {
+    return "water";
+  }
+
+  // 3. Other cumulative / measurement sensors
+  if (stateClass === "total" || stateClass === "total_increasing" || stateClass === "measurement" || attrs.state_class || entity.state_class) {
+    return "other";
+  }
+
+  return null;
+}
+
+/**
+ * @param {any[]} entities
+ */
+export function filterEnergy(entities) {
+  if (!Array.isArray(entities)) return [];
+  return entities.filter((e) => energyCategory(e) !== null);
+}
+
+// Buckets sensors into the energy page's tabs (electricity / water / gas / other) with the same
+// rules as energyCategory, so the watch page and the phone settings never disagree. Sensors that
+// are not about energy at all (a temperature, a door) are left out instead of landing in "other".
+/**
+ * @param {any} entities entity list
+ * @returns {{electricity: any[], water: any[], gas: any[], other: any[]}}
+ */
+export function categorizeEnergy(entities) {
+  const result = { electricity: [], water: [], gas: [], other: [] };
+  for (const entity of Array.isArray(entities) ? entities : []) {
+    const category = energyCategory(entity);
+    if (category) result[category].push(entity);
+  }
+  return result;
+}
+

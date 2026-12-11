@@ -2,8 +2,10 @@
 // failover live in http.js; this file maps HA data to the watch contract.
 import { SETTING, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { DOMAINS } from "../utils/theme.js";
-import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
+import { ENTITY_ID, NAME, parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
+import { areasTemplate } from "../shared/ha-templates.js";
 import { haRequest, HttpError } from "./http.js";
+import { FEATURES } from "../config/build.js";
 
 const get = (key) => settings.settingsStorage.getItem(key);
 const set = (key, value) => settings.settingsStorage.setItem(key, value);
@@ -28,8 +30,16 @@ export function toEntity(raw) {
   for (const key of keys) {
     if (a[key] !== undefined) attributes[key] = a[key];
   }
-  if (domain === "light" && typeof a.brightness === "number") {
-    attributes.brightness_pct = Math.round((a.brightness / 255) * 100);
+  if (domain === "light") {
+    if (typeof a.brightness === "number") {
+      attributes.brightness_pct = Math.round((a.brightness / 255) * 100);
+    }
+    if (attributes.hs_color !== undefined && attributes.hs_color !== null) {
+      attributes.hs_color = Array.isArray(attributes.hs_color) ? attributes.hs_color : Array.from(attributes.hs_color);
+    }
+    if (attributes.rgb_color !== undefined && attributes.rgb_color !== null) {
+      attributes.rgb_color = Array.isArray(attributes.rgb_color) ? attributes.rgb_color : Array.from(attributes.rgb_color);
+    }
   }
   return {
     entity_id: id,
@@ -61,20 +71,11 @@ function entitiesTemplate(ids) {
     `{% set keys = ${JSON.stringify(TEMPLATE_KEYS)} %}{% set ns = namespace(out=[]) %}` +
     `{% for id in ${JSON.stringify(ids)} %}{% set s = states[id] %}{% if s is not none %}` +
     "{% set a = namespace(pairs=[]) %}{% for k in keys %}{% if k in s.attributes %}" +
-    "{% set a.pairs = a.pairs + [[k, s.attributes[k]]] %}{% endif %}{% endfor %}" +
+    "{% set val = s.attributes[k] %}" +
+    "{% if val is iterable and val is not string and val is not mapping %}{% set val = val | list %}{% endif %}" +
+    "{% set a.pairs = a.pairs + [[k, val]] %}{% endif %}{% endfor %}" +
     '{% set ns.out = ns.out + [{"entity_id": id, "state": s.state, "attributes": a.pairs}] %}' +
     "{% endif %}{% endfor %}{{ ns.out | tojson }}"
-  );
-}
-
-// Areas that hold at least one of the given entities, with those entities only.
-function areasTemplate(ids) {
-  return (
-    `{% set enabled = ${JSON.stringify(ids)} %}{% set ns = namespace(out=[]) %}` +
-    "{% for a in areas() %}{% set ents = namespace(list=[]) %}" +
-    "{% for e in area_entities(a) %}{% if e in enabled %}{% set ents.list = ents.list + [e] %}{% endif %}{% endfor %}" +
-    '{% if ents.list %}{% set ns.out = ns.out + [{"area_id": a, "name": area_name(a), "entity_ids": ents.list}] %}{% endif %}' +
-    "{% endfor %}{{ ns.out | tojson }}"
   );
 }
 
@@ -134,7 +135,23 @@ export async function getAreas() {
 
 export function getConfig() {
   const favorites = parseJson(get(SETTING.FAVORITES), []);
+  // Wi-Fi modes need the HA address and token on the watch: sent only when the user picked one.
+  // The build flag is the kill switch: off means always "phone".
+  const connectionMode = FEATURES.directWifi ? normalizeConnectionMode(get(SETTING.CONNECTION_MODE)) : "phone";
+  const direct = connectionMode !== "phone"
+    ? {
+        localUrl: (get(SETTING.LOCAL_URL) || "").trim(),
+        externalUrl: (get(SETTING.EXTERNAL_URL) || "").trim(),
+        token: (get(SETTING.TOKEN) || "").trim(),
+        // Direct requests bypass the phone, so the watch needs the enabled ids (GET_ENTITIES
+        // without params) and the zepp2hass webhook (SYNC_SENSORS) to do the same work.
+        zepp2hassUrl: (get(SETTING.ZEPP2HASS_URL) || "").trim(),
+        enabledIds: enabledIds(),
+      }
+    : {};
   return {
+    ...direct,
+    connectionMode,
     favorites: Array.isArray(favorites) ? favorites : [],
     sensorMode: get(SETTING.SENSOR_MODE) || "none",
     syncInterval: Number(get(SETTING.SYNC_INTERVAL)) || 5,
@@ -143,10 +160,31 @@ export function getConfig() {
   };
 }
 
+function areaMappingTemplate() {
+  return (
+    '{% set ns = namespace(out=[]) %}{% for a in areas() %}' +
+    '{% set ns.out = ns.out + [{"area_id": a, "name": area_name(a), "entities": area_entities(a)}] %}' +
+    '{% endfor %}{{ ns.out | tojson }}'
+  );
+}
+
 const SUPPORTED = new Set(Object.keys(DOMAINS));
+
+// Unit and sensor classes of a live state, stored on its list item so the settings Energy and
+// Areas tabs can classify it without asking Home Assistant again.
+/** @param {{ attributes?: Record<string, any> } | null | undefined} state */
+function metaOf(state) {
+  const a = (state && state.attributes) || {};
+  return {
+    unit: typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "",
+    device_class: typeof a.device_class === "string" ? a.device_class : "",
+    state_class: typeof a.state_class === "string" ? a.state_class : "",
+  };
+}
 
 // Rebuilds the settings entity list from HA: known entities keep their order and
 // enabled flag, new supported entities are appended disabled, vanished ones dropped.
+// Areas are fetched from HA and associated to entity items.
 export async function refreshEntityList() {
   const states = await haRequest("/api/states");
   const live = new Map();
@@ -155,15 +193,49 @@ export async function refreshEntityList() {
   }
   const titleOf = (s) => (s.attributes && s.attributes.friendly_name) || s.entity_id;
 
+  const areaByEntity = new Map();
+  try {
+    const areas = await renderJson(areaMappingTemplate());
+    if (Array.isArray(areas)) {
+      for (const a of areas) {
+        if (a && a.area_id && Array.isArray(a.entities)) {
+          for (const eId of a.entities) {
+            areaByEntity.set(eId, { area_id: a.area_id, area_name: a.name || a.area_id });
+          }
+        }
+      }
+    }
+  } catch (e) {
+    // If HA template fails or HA has no /api/template, area mapping stays empty
+  }
+
   const merged = [];
   const seen = new Set();
   for (const item of readList(get(SETTING.ENTITY_LIST))) {
     if (!item || !live.has(item.key) || seen.has(item.key)) continue;
     seen.add(item.key);
-    merged.push({ key: item.key, title: titleOf(live.get(item.key)), value: item.value === true });
+    const area = areaByEntity.get(item.key) || {};
+    merged.push({
+      key: item.key,
+      title: titleOf(live.get(item.key)),
+      value: item.value === true,
+      area_id: area.area_id || item.area_id || "",
+      area_name: area.area_name || item.area_name || "",
+      ...metaOf(live.get(item.key)),
+    });
   }
   for (const [key, s] of live) {
-    if (!seen.has(key)) merged.push({ key, title: titleOf(s), value: false });
+    if (!seen.has(key)) {
+      const area = areaByEntity.get(key) || {};
+      merged.push({
+        key,
+        title: titleOf(s),
+        value: false,
+        area_id: area.area_id || "",
+        area_name: area.area_name || "",
+        ...metaOf(s),
+      });
+    }
   }
   set(SETTING.ENTITY_LIST, JSON.stringify(merged));
   return `${merged.length} entities`;

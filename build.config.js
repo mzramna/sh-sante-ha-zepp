@@ -35,6 +35,11 @@ const MODERN = {
     zepp2hass: true,
     mobileApp: true,
     camera: false, // experimental: watch-side JPEG rendering is unverified
+    // Only decides whether the "Connection" setting exists in this profile (kill switch). The route itself is
+    // the user's choice (default "phone"). The Zepp OS docs have no HTTP/Wi-Fi API on the watch (fetch exists
+    // only in the phone's side service), so Wi-Fi modes are unconfirmed on hardware; they fall back or report
+    // an error. Wi-Fi modes copy the HA URLs and token to the watch (localStorage).
+    directWifi: true,
     sleepAsAndroid: true,
     notification: true,
     toast: true,
@@ -48,13 +53,13 @@ module.exports = {
     "1.0": {
       tree: "legacy",
     },
-    // Lowest level the modern tree supports: ZML >= 0.0.28 needs API 3.6.
+    // Lowest level the modern tree supports: ZML >= 0.0.28 needs API 3.6 (includes Amazfit Balance 1).
     "3.6": {
       apiVersion: { compatible: "3.6", target: "3.6", minVersion: "3.6" },
       ...MODERN,
     },
     "4.0": {
-      apiVersion: { compatible: "4.0", target: "4.0", minVersion: "4.0" },
+      apiVersion: { compatible: "3.6", target: "4.0", minVersion: "3.6" },
       ...MODERN,
     },
   },

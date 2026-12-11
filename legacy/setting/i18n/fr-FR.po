@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "Recherche"
-
 msgid "Access"
 msgstr "Accès à Home Assistant"
 
@@ -33,3 +30,114 @@ msgstr "Vous pouvez rechercher l'ID de l'entité (par exemple, light.bulb), le d
 
 msgid "Top"
 msgstr "Haut"
+
+msgid "Interactive"
+msgstr "Interactive"
+
+msgid "Sensors"
+msgstr "Sensors"
+
+msgid "All"
+msgstr "All"
+
+msgid "NoMatch"
+msgstr "NoMatch"
+
+msgid "Favorites"
+msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Actualiser les entités"
+
+msgid "AreasTab"
+msgstr "Zones"
+
+msgid "EnergyTab"
+msgstr "Énergie"
+
+msgid "GroupedByArea"
+msgstr "Groupées par zone dans Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Électricité"
+
+msgid "EnergyWater"
+msgstr "Eau"
+
+msgid "EnergyGas"
+msgstr "Gaz"
+
+msgid "EnergyOther"
+msgstr "Autre"
+
+msgid "NoAreas"
+msgstr "Pas encore de zones. Utilisez Actualiser les entités dans l'onglet Accès."
+
+msgid "NoEnergySensors"
+msgstr "Pas encore de capteurs d'énergie. Utilisez Actualiser les entités dans l'onglet Accès."
+
+msgid "DarkMode"
+msgstr "Mode sombre"
+
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "NoFavorites"
+msgstr "Aucun favori sélectionné pour l'instant. Cochez ★ Favori sur une entité ci-dessous pour l'ajouter à l'accès rapide !"
+
+msgid "Page"
+msgstr "Page"
+
+msgid "Prev"
+msgstr "Précédent"
+
+msgid "Remove"
+msgstr "Supprimer"
+
+msgid "OnlyFavorites"
+msgstr "Favoris uniquement"
+
+msgid "ModeNone"
+msgstr "Désactivé"
+
+msgid "ModeRest"
+msgstr "REST (un capteur à la fois)"
+
+msgid "ModeZepp2hass"
+msgstr "zepp2hass"
+
+msgid "ModeMobileApp"
+msgstr "Appli mobile HA"
+
+msgid "Zepp2hassUrl"
+msgstr "URL du webhook zepp2hass"
+
+msgid "Zepp2hassUrlInvalid"
+msgstr "Doit commencer par http:// ou https://"
+
+msgid "RegisterHA"
+msgstr "Enregistrer dans Home Assistant"
+
+msgid "RegisteredHA"
+msgstr "Enregistré dans Home Assistant"
+
+msgid "NotRegisteredHA"
+msgstr "Pas encore enregistré"
+
+msgid "SleepAsAndroid"
+msgstr "Sleep as Android"
+
+msgid "SaaNotifyService"
+msgstr "Service notify de l'app Companion (ex. mobile_app_pixel_8) ; vide pour le désactiver"
+
+msgid "SaaStatusEntity"
+msgstr "Entité d'état (ex. sensor.sleep_as_android), facultatif"
+
+msgid "SaaNotifyInvalid"
+msgstr "Lettres minuscules, chiffres et _ uniquement, ex. mobile_app_pixel_8"
+
+msgid "SaaStatusInvalid"
+msgstr "ID d'entité comme sensor.sleep_as_android, ou vide"

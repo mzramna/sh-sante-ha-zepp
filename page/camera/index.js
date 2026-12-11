@@ -3,6 +3,7 @@ import * as hmUI from "@zos/ui";
 import { getText } from "@zos/i18n";
 import { rmSync } from "@zos/fs";
 import { METHOD } from "../../shared/protocol.js";
+import { requestOrDirect } from "../../utils/direct-http.js";
 import { FEATURES } from "../../config/build.js";
 import { CX, TOP, COLOR } from "../../utils/theme.js";
 import { clear, createTracked, title, message, actionButton } from "../../utils/ui.js";
@@ -36,7 +37,7 @@ Page(
         return;
       }
       // Title falls back to the entity id if the lookup fails.
-      this.request({ method: METHOD.GET_ENTITY, params: { entity_id: this.state.entityId } })
+      requestOrDirect(this, { method: METHOD.GET_ENTITY, params: { entity_id: this.state.entityId } })
         .then((entity) => {
           this.state.name = entity.name;
         })
@@ -49,7 +50,7 @@ Page(
       if (!this.state.alive) return;
       this.showState(getText("loading"));
       this.startWait();
-      this.request({ method: METHOD.CAMERA_SNAPSHOT, params: { entity_id: this.state.entityId, ...REQUEST } }).catch(
+      requestOrDirect(this, { method: METHOD.CAMERA_SNAPSHOT, params: { entity_id: this.state.entityId, ...REQUEST } }).catch(
         (e) => {
           this.stopWait();
           this.showState(String(e));

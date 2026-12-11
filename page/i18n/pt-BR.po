@@ -16,6 +16,9 @@ msgstr "Armar em casa"
 msgid "battery"
 msgstr "Bateria"
 
+msgid "brightness"
+msgstr "Potência"
+
 msgid "camera_disabled"
 msgstr "Fotos de câmera desativadas nesta versão"
 
@@ -27,6 +30,21 @@ msgstr "Atualizar"
 
 msgid "close"
 msgstr "Fechar"
+
+msgid "color"
+msgstr "Cor"
+
+msgid "color_temp"
+msgstr "Tonalidade"
+
+msgid "conn_needs_phone"
+msgstr "Isto precisa do celular conectado."
+
+msgid "conn_no_credentials"
+msgstr "Sem endereço/token no relógio. Abra o app com o celular conectado."
+
+msgid "conn_watch_no_wifi"
+msgstr "Este relógio não faz requisições por Wi-Fi. Escolha Só o celular nas configurações."
 
 msgid "current"
 msgstr "Atual"
@@ -46,6 +64,12 @@ msgstr "Feito"
 msgid "effect"
 msgstr "Efeito"
 
+msgid "electricity"
+msgstr "Eletricidade"
+
+msgid "energy"
+msgstr "Energia"
+
 msgid "entities"
 msgstr "entidades"
 
@@ -54,6 +78,9 @@ msgstr "Algo deu errado"
 
 msgid "favorites"
 msgstr "Favoritos"
+
+msgid "gas"
+msgstr "Gás"
 
 msgid "loading"
 msgstr "Carregando..."
@@ -289,9 +316,30 @@ msgstr "Sync automático desativado"
 msgid "sync_title"
 msgstr "Sincronização"
 
+msgid "tab_electricity"
+msgstr "Elét."
+
+msgid "tab_gas"
+msgstr "Gás"
+
+msgid "tab_other"
+msgstr "Outros"
+
+msgid "tab_water"
+msgstr "Água"
+
 msgid "tap_again_to_confirm"
 msgstr "Toque de novo"
 
+msgid "turn_off"
+msgstr "Desligar"
+
+msgid "turn_on"
+msgstr "Ligar"
+
 msgid "unlock_action"
 msgstr "Destrancar"
+
+msgid "water"
+msgstr "Água"
 

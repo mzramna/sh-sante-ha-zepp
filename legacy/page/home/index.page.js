@@ -1,6 +1,17 @@
 // import { getScrollListDataConfig } from '../../utils'
-import {t, extendLocale} from "../../lib/i18n";
+import {t, tState, extendLocale} from "../../lib/i18n";
+import { DETAIL_PAGE, hasDetailPage } from "../../lib/controls";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
+import { API_LEVEL, VERSION } from "../../config/build";
+
+extendLocale({
+  energy: { "en-US": "Energy", "pt-BR": "Energia", "es-ES": "Energía" },
+  Open: { "en-US": "Open", "pt-BR": "Abrir", "es-ES": "Abrir" },
+  Sleep: {
+    "en-US": "Sleep", "pt-BR": "Sono", "es-ES": "Sueño", "ca-ES": "Son", "it-IT": "Sonno", "fr-FR": "Sommeil",
+    "pt-PT": "Sono", "zh-CN": "睡眠", "ru-RU": "Сон", "ja-JP": "睡眠",
+  },
+});
 
 const {
   messageBuilder,
@@ -22,6 +33,7 @@ Page({
   },
   build() {
     logger.debug("page build invoked");
+    this.state.destroyed = false;
     this.drawWait();
 
     if (hmBle.connectStatus() === true) {
@@ -30,7 +42,7 @@ Page({
       messageBuilder
         .request({ method: "GET_UPDATE_SENSORS_STATE" })
         .then(({ result }) => {
-          this.toggleSensorUpdates((turnOn = result), (isOn = this.state.sensorsUpdateState));
+          this.toggleSensorUpdates(result, this.state.sensorsUpdateState);
           this.getEntityList();
         });
     } else {
@@ -61,14 +73,28 @@ Page({
     messageBuilder
       .request({ method: "GET_ENTITY_LIST" })
       .then(({ result, error }) => {
+        if (this.state.destroyed) return;
         if (error) {
           this.drawError(error);
           return;
         }
         this.state.dataList = result;
         this.createAndUpdateList();
+        // Sleep entry only when the notify service is set; a failed lookup just hides it.
+        // Asked after drawing so a slow GET_CONFIG never delays the list.
+        messageBuilder
+          .request({ method: "GET_CONFIG" })
+          .then((cfg) => {
+            const enabled = !!(cfg && cfg.result && cfg.result.saaNotifyService);
+            if (this.state.rendered && enabled !== !!this.state.sleepEnabled) {
+              this.state.sleepEnabled = enabled;
+              this.createAndUpdateList();
+            }
+          })
+          .catch(() => {});
       })
       .catch((res) => {
+        if (this.state.destroyed) return;
         this.drawError();
         console.log(res);
       });
@@ -182,11 +208,70 @@ Page({
       });
       this.state.y += totalHeight;
   },
+  createOpenButton(titleKey, file) {
+    const titleHeight = 35;
+    const valueHeight = 48;
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: this.state.y,
+      w: DEVICE_WIDTH,
+      h: titleHeight,
+      text: t(titleKey),
+      text_size: 25,
+      color: 0xFFFFFF,
+      align_h: hmUI.align.CENTER_H,
+    });
+    this.createWidget(hmUI.widget.BUTTON, {
+      x: DEVICE_WIDTH / 4,
+      y: this.state.y + titleHeight,
+      w: DEVICE_WIDTH / 2,
+      h: valueHeight,
+      text: t("Open"),
+      normal_color: 0x18bcf2,
+      press_color: 0x61cef2,
+      radius: 20,
+      click_func: () => {
+        hmApp.gotoPage({ file });
+      },
+    });
+    this.state.y += titleHeight + valueHeight + 15;
+  },
+  createSleepButton() {
+    const titleHeight = 35;
+    const valueHeight = 48;
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0, y: this.state.y, w: DEVICE_WIDTH, h: titleHeight,
+      text: t("Sleep"), text_size: 25, color: 0xFFFFFF, align_h: hmUI.align.CENTER_H,
+    });
+    this.createWidget(hmUI.widget.BUTTON, {
+      x: DEVICE_WIDTH / 4, y: this.state.y + titleHeight, w: DEVICE_WIDTH / 2, h: valueHeight,
+      text: t("Open"), normal_color: 0x18bcf2, press_color: 0x61cef2, radius: 20,
+      click_func: () => {
+        hmApp.gotoPage({ file: "page/sleep/index.page" });
+      },
+    });
+    this.state.y += titleHeight + valueHeight + 15;
+  },
+  createVersionFooter() {
+    this.createWidget(hmUI.widget.TEXT, {
+      x: 0,
+      y: this.state.y,
+      w: DEVICE_WIDTH,
+      h: 20,
+      text: `API ${API_LEVEL} · v${VERSION}`,
+      text_size: 12,
+      color: 0x777777,
+      align_h: hmUI.align.CENTER_H,
+    });
+    this.state.y += 24;
+  },
   createEntity(item) {
     const titleHeight = 32;
     const valueHeight = 32;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.type === "light" || item.type === "media_player" || hasDetailPage(item.type);
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
       y: this.state.y,
@@ -202,24 +287,28 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: valueHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,
     });
 
-    if ((item.type === "light") | (item.type === "media_player")) {
-      const iconsize = 24;
-      const details_button = this.createWidget(hmUI.widget.IMG, {
-        x: DEVICE_WIDTH - iconsize - 5,
-        y: this.state.y + titleHeight + valueHeight / 2 - iconsize / 2,
-        src: "forward24.png",
-      });
-      details_button.addEventListener(hmUI.event.CLICK_UP, (info) => {
-        hmApp.gotoPage({
-          file: `page/${item.type}/index.page`,
-          param: JSON.stringify(item),
-        });
+    if (hasDetails) {
+      const details_button = this.createWidget(hmUI.widget.BUTTON, {
+        x: DEVICE_WIDTH / 4,
+        y: this.state.y + titleHeight + valueHeight,
+        w: DEVICE_WIDTH / 2,
+        h: detailsHeight,
+        text: t("details"),
+        normal_color: 0x18bcf2,
+        press_color: 0x61cef2,
+        radius: 20,
+        click_func: (button) => {
+          hmApp.gotoPage({
+            file: `page/${hasDetailPage(item.type) ? DETAIL_PAGE[item.type] : item.type}/index.page`,
+            param: JSON.stringify(item),
+          });
+        },
       });
     }
     this.state.y += totalHeight;
@@ -228,7 +317,9 @@ Page({
     const titleHeight = 32;
     const valueHeight = 48;
     const entitiesGap = 10;
-    const totalHeight = titleHeight + valueHeight + entitiesGap;
+    const hasDetails = item.type === "light" || item.type === "media_player";
+    const detailsHeight = hasDetails ? 36 : 0;
+    const totalHeight = titleHeight + valueHeight + detailsHeight + entitiesGap;
     const sliderWidth = 76
     this.createWidget(hmUI.widget.TEXT, {
       x: 0,
@@ -258,17 +349,21 @@ Page({
     });
 
     if ((item.type === "light") | (item.type === "media_player")) {
-      const iconsize = 24;
-      const details_button = this.createWidget(hmUI.widget.IMG, {
-        x: DEVICE_WIDTH - iconsize - 5,
-        y: this.state.y + titleHeight + valueHeight / 2 - iconsize / 2,
-        src: "forward24.png",
-      });
-      details_button.addEventListener(hmUI.event.CLICK_UP, (info) => {
-        hmApp.gotoPage({
-          file: `page/${item.type}/index.page`,
-          param: JSON.stringify(item),
-        });
+      const details_button = this.createWidget(hmUI.widget.BUTTON, {
+        x: DEVICE_WIDTH / 4,
+        y: this.state.y + titleHeight + valueHeight,
+        w: DEVICE_WIDTH / 2,
+        h: detailsHeight,
+        text: t("details"),
+        normal_color: 0x18bcf2,
+        press_color: 0x61cef2,
+        radius: 20,
+        click_func: (button) => {
+          hmApp.gotoPage({
+            file: `page/${item.type}/index.page`,
+            param: JSON.stringify(item),
+          });
+        },
       });
     }
     this.state.y += totalHeight;
@@ -337,9 +432,35 @@ Page({
   createAndUpdateList() {
     this.clearWidgets();
     this.state.rendered = false;
+
+    // Quick-Access Favorites rendered directly at the top of the home screen
+    const favorites = (this.state.dataList || []).filter(
+      (it) => it && it.favorite
+    );
+    if (favorites.length > 0) {
+      this.createWidget(hmUI.widget.TEXT, {
+        x: 0,
+        y: this.state.y,
+        w: DEVICE_WIDTH,
+        h: 28,
+        text: t("favorites"),
+        text_size: 19,
+        color: 0xffd700,
+        align_h: hmUI.align.CENTER_H,
+      });
+      this.state.y += 30;
+      favorites.forEach((item) => {
+        this.createElement(item);
+      });
+    }
+
     this.createButton();
     this.createButton2();
     this.createButton3();
+    this.createOpenButton("energy", "page/energy/index.page");
+    this.createOpenButton("areas", "page/areas/index.page");
+    if (this.state.sleepEnabled) this.createSleepButton();
+    this.createVersionFooter();
     this.createElement("end");
     this.state.rendered = true;
   },
@@ -423,6 +544,9 @@ Page({
   },
 
   onDestroy() {
+    // Late replies (GET_ENTITY_LIST / GET_CONFIG) must not redraw a destroyed page.
+    this.state.destroyed = true;
+    this.state.rendered = false;
     hmUI.setStatusBarVisible(false);
     messageBuilder.off("call", this.onAppMessage);
     logger.debug("page onDestroy invoked");

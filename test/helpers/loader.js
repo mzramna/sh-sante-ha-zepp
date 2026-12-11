@@ -11,5 +11,19 @@ export async function resolve(specifier, context, next) {
   if (specifier.startsWith("@zeppos/zml/")) {
     return { url: new URL(`zml/${specifier.slice(12)}.js`, MOCKS).href, shortCircuit: true };
   }
-  return next(specifier, context);
+  try {
+    return await next(specifier, context);
+  } catch (e) {
+    // legacy/ sources import without extensions ("../../lib/i18n"); the Zepp bundler allows it.
+    if (e.code === "ERR_MODULE_NOT_FOUND" && specifier.startsWith(".") && !/\.[cm]?js$|\.json$/.test(specifier)) {
+      for (const suffix of [".js", "/index.js"]) {
+        try {
+          return await next(specifier + suffix, context);
+        } catch (e2) {
+          // try the next candidate
+        }
+      }
+    }
+    throw e;
+  }
 }

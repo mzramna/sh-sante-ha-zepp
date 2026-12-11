@@ -1,7 +1,8 @@
 import {t, extendLocale} from "../../lib/i18n";
+import { buildPayload } from "../../lib/zepp2hass";
 import { DEVICE_HEIGHT, DEVICE_WIDTH } from "../home/index.style";
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-update-sensors");
-const { messageBuilder, appId, FS_REF_SENSORS_UPDATE_ALARM_ID, FS_REF_SENSORS_UPDATE_TIMESTAMP } =
+const { messageBuilder, appId, FS_REF_SENSORS_UPDATE_ALARM_ID, FS_REF_SENSORS_UPDATE_TIMESTAMP, FS_REF_SENSORS_UPDATE_STATE } =
   getApp()._options.globalData;
 
 const vibrate = hmSensor.createSensor(hmSensor.id.VIBRATE);
@@ -73,8 +74,76 @@ Page({
     }
     return this.drawTextMessage(text);
   },
+  // What the 1.0 sensors expose, in the shape buildPayload (same as the modern build) expects;
+  // metrics the API does not have are left out.
+  readings() {
+    const read = (fn) => {
+      try {
+        return fn();
+      } catch (e) {
+        logger.debug("sensor read failed: " + e);
+        return undefined;
+      }
+    };
+    const make = (id) => hmSensor.createSensor(hmSensor.id[id]);
+    const cur = (id) => read(() => {
+      const x = make(id);
+      return { current: x.current, target: x.target };
+    });
+    const heart = read(() => make("HEART"));
+    const today = heart && Array.isArray(heart.today) ? heart.today.filter((v) => v > 0) : [];
+    const info2 = read(() => hmSetting.getDeviceInfo()) || {};
+    const u = read(() => hmSetting.getUserData()) || {};
+    return {
+      time: Date.now(),
+      battery: read(() => ({ level: make("BATTERY").current })),
+      steps: cur("STEP"),
+      calorie: cur("CALORIE"),
+      distance: read(() => ({ current: make("DISTANCE").current })),
+      fatBurning: cur("FAT_BURRING"),
+      stands: cur("STAND"),
+      heartRate: heart && { last: heart.last, max: today.length ? Math.max(...today) : undefined },
+      sleep: read(() => {
+        const sleep = make("SLEEP");
+        sleep.updateInfo();
+        const info = sleep.getBasicInfo();
+        return { score: info.score, startTime: info.startTime, endTime: info.endTime, deepTime: info.deepMin, totalTime: sleep.getTotalTime() };
+      }),
+      pai: read(() => {
+        const pai = make("PAI");
+        return { day: pai.dailypai, week: pai.totalpai };
+      }),
+      wearing: read(() => {
+        const w = make("WEAR").current;
+        return w <= 2 ? w : undefined;
+      }),
+      device: { name: info2.deviceName, source: info2.deviceSource, width: info2.width, height: info2.height },
+      user: { nickName: u.nickName, age: u.age, height: u.height, weight: u.weight, gender: u.gender },
+    };
+  },
+  // zepp2hass and mobile_app are sent by the phone from one payload; rest keeps one request per sensor.
   updateSensors() {
     this.drawTextMessage(t("Updating sensors\nto Home Assistant"));
+    messageBuilder
+      .request({ method: "SYNC_SENSORS", payload: buildPayload(this.readings()) })
+      .then(({ result, error }) => {
+        if (error) return this.drawError(error);
+        if (result && result.mode === "rest") return this.updateRest();
+        if (result && result.disabled) {
+          // sync is off: stop the hourly alarm that onInit just re-armed and leave
+          hmFS.SysProSetBool(FS_REF_SENSORS_UPDATE_STATE, false);
+          hmApp.alarmCancel(hmFS.SysProGetInt64(FS_REF_SENSORS_UPDATE_ALARM_ID));
+          return hmApp.gotoHome();
+        }
+        this.drawTextMessage(t("Updated\nto Home Assistant"));
+        hmApp.gotoHome();
+      })
+      .catch((res) => {
+        this.drawError();
+        console.log(res);
+      });
+  },
+  updateRest() {
     this.updateHeartRate();
     this.updateSleep();
     this.updateBattery();

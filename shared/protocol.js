@@ -7,7 +7,22 @@
 //   `attributes` holds only the domain fields the watch uses, copied as HA sends them
 //   (missing ones are left out), except light brightness converted to percent:
 export const ENTITY_ATTRIBUTES = {
-  light: ["brightness_pct", "supported_color_modes", "effect", "effect_list"],
+  light: [
+    "brightness_pct",
+    "supported_color_modes",
+    "color_mode",
+    "color_temp",
+    "min_mireds",
+    "max_mireds",
+    "color_temp_kelvin",
+    "min_color_temp_kelvin",
+    "max_color_temp_kelvin",
+    "hs_color",
+    "rgb_color",
+    "effect",
+    "effect_list",
+  ],
+  sensor: ["device_class", "state_class", "unit_of_measurement"],
   media_player: ["volume_level", "media_title", "media_artist", "supported_features"],
   climate: ["hvac_modes", "temperature", "current_temperature", "min_temp", "max_temp", "target_temp_step"],
   cover: ["current_position", "supported_features"],
@@ -26,7 +41,8 @@ export const METHOD = {
   CALL_SERVICE: "CALL_SERVICE",
   // {} -> [{area_id, name, entity_ids: string[]}]  (only enabled entities)
   GET_AREAS: "GET_AREAS",
-  // {} -> {favorites: string[], sensorMode, syncInterval, saaNotifyService, saaStatusEntity}
+  // {} -> {favorites: string[], sensorMode, syncInterval, saaNotifyService, saaStatusEntity, connectionMode,
+  //        (only when connectionMode !== "phone": localUrl, externalUrl, token, zepp2hassUrl, enabledIds)}
   GET_CONFIG: "GET_CONFIG",
   // {entity_id, width, height} -> {file}  (image sent with the file transfer API)
   CAMERA_SNAPSHOT: "CAMERA_SNAPSHOT",
@@ -42,6 +58,7 @@ export const SETTING = {
   TOKEN: "HAToken",
   ENTITY_LIST: "entityList", // JSON [{key, title, value: bool}]
   FAVORITES: "favorites", // JSON string[] of entity ids
+  CONNECTION_MODE: "connectionMode", // one of CONNECTION_MODES
   SENSOR_MODE: "sensorMode", // "none" | "zepp2hass" | "mobile_app" | "rest"
   ZEPP2HASS_URL: "zepp2hassUrl",
   SYNC_INTERVAL: "syncInterval", // minutes, string
@@ -55,3 +72,7 @@ export const SETTING = {
   STATUS: "status", // JSON {ok, message} shown in settings after register/refresh
   LAST_SYNC: "lastSync", // JSON {time, ok, error?}
 };
+
+// Route of the watch requests to Home Assistant: only the phone (BLE side service), only the watch
+// (Wi-Fi), the phone with the watch as fallback, the watch with the phone as fallback.
+export const CONNECTION_MODES = ["phone", "watch", "phone_first", "watch_first"];

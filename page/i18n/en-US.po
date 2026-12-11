@@ -16,6 +16,9 @@ msgstr "Arm home"
 msgid "battery"
 msgstr "Battery"
 
+msgid "brightness"
+msgstr "Brightness"
+
 msgid "camera_disabled"
 msgstr "Camera snapshots are disabled in this build"
 
@@ -27,6 +30,21 @@ msgstr "Refresh"
 
 msgid "close"
 msgstr "Close"
+
+msgid "color"
+msgstr "Color"
+
+msgid "color_temp"
+msgstr "Color Temp"
+
+msgid "conn_needs_phone"
+msgstr "This needs the phone connected."
+
+msgid "conn_no_credentials"
+msgstr "No address/token on the watch. Open the app with the phone connected."
+
+msgid "conn_watch_no_wifi"
+msgstr "This watch cannot make Wi-Fi requests. Choose Phone only in the settings."
 
 msgid "current"
 msgstr "Current"
@@ -46,6 +64,12 @@ msgstr "Done"
 msgid "effect"
 msgstr "Effect"
 
+msgid "electricity"
+msgstr "Electricity"
+
+msgid "energy"
+msgstr "Energy"
+
 msgid "entities"
 msgstr "entities"
 
@@ -54,6 +78,9 @@ msgstr "Something went wrong"
 
 msgid "favorites"
 msgstr "Favorites"
+
+msgid "gas"
+msgstr "Gas"
 
 msgid "loading"
 msgstr "Loading..."
@@ -289,9 +316,30 @@ msgstr "Auto sync off"
 msgid "sync_title"
 msgstr "Sync"
 
+msgid "tab_electricity"
+msgstr "Elec."
+
+msgid "tab_gas"
+msgstr "Gas"
+
+msgid "tab_other"
+msgstr "Other"
+
+msgid "tab_water"
+msgstr "Water"
+
 msgid "tap_again_to_confirm"
 msgstr "Tap again to confirm"
 
+msgid "turn_off"
+msgstr "Turn off"
+
+msgid "turn_on"
+msgstr "Turn on"
+
 msgid "unlock_action"
 msgstr "Unlock"
+
+msgid "water"
+msgstr "Water"
 

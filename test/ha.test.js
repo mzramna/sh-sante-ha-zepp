@@ -53,7 +53,7 @@ test("toEntity maps light brightness to percent and drops unknown attributes", (
   });
 });
 
-test("toEntity falls back to entity_id for name and keeps unit", () => {
+test("toEntity falls back to entity_id for name and keeps unit and sensor attributes", () => {
   const e = ha.toEntity({
     entity_id: "sensor.temp",
     state: "21.5",
@@ -62,7 +62,34 @@ test("toEntity falls back to entity_id for name and keeps unit", () => {
   assert.equal(e.name, "sensor.temp");
   assert.equal(e.unit, "°C");
   assert.equal(e.area, "");
-  assert.deepEqual(e.attributes, {});
+  assert.deepEqual(e.attributes, {
+    device_class: "temperature",
+    state_class: "measurement",
+    unit_of_measurement: "°C",
+  });
+});
+
+test("toEntity handles light color temp and converts tuples to arrays for hs_color and rgb_color", () => {
+  const e = ha.toEntity({
+    entity_id: "light.living",
+    state: "on",
+    attributes: {
+      color_temp: 350,
+      color_temp_kelvin: 2850,
+      min_color_temp_kelvin: 2000,
+      max_color_temp_kelvin: 6500,
+      hs_color: [25.5, 100],
+      rgb_color: [255, 128, 0],
+    },
+  });
+  assert.equal(e.attributes.color_temp, 350);
+  assert.equal(e.attributes.color_temp_kelvin, 2850);
+  assert.equal(e.attributes.min_color_temp_kelvin, 2000);
+  assert.equal(e.attributes.max_color_temp_kelvin, 6500);
+  assert.ok(Array.isArray(e.attributes.hs_color));
+  assert.deepEqual(e.attributes.hs_color, [25.5, 100]);
+  assert.ok(Array.isArray(e.attributes.rgb_color));
+  assert.deepEqual(e.attributes.rgb_color, [255, 128, 0]);
 });
 
 test("toEntity accepts the [key, value] attribute pairs sent by the template", () => {
@@ -171,10 +198,83 @@ test("refreshEntityList keeps flags and order, appends new supported entities, d
 
   assert.equal(message, "3 entities");
   assert.deepEqual(JSON.parse(store[SETTING.ENTITY_LIST]), [
-    { key: "switch.b", title: "switch.b", value: true },
-    { key: "light.a", title: "Lamp A", value: false },
-    { key: "lock.front", title: "lock.front", value: false },
+    { key: "switch.b", title: "switch.b", value: true, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "light.a", title: "Lamp A", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "lock.front", title: "lock.front", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
   ]);
+});
+
+test("refreshEntityList attaches area_id and area_name from areas template", async () => {
+  setStore({
+    [SETTING.LOCAL_URL]: "https://h",
+    [SETTING.TOKEN]: "t",
+    [SETTING.ENTITY_LIST]: "[]",
+  });
+  stubFetch((opts) => {
+    if (opts.url.endsWith("/api/states")) {
+      return json(200, [
+        { entity_id: "light.living_room", state: "on", attributes: { friendly_name: "Living Room Light" } },
+        { entity_id: "switch.kitchen_plug", state: "off", attributes: { friendly_name: "Kitchen Plug" } },
+      ]);
+    }
+    if (opts.url.endsWith("/api/template")) {
+      return json(200, [
+        { area_id: "living", name: "Living Room", entities: ["light.living_room"] },
+        { area_id: "kitchen", name: "Kitchen", entities: ["switch.kitchen_plug"] },
+      ]);
+    }
+    return json(404, {});
+  });
+
+  await ha.refreshEntityList();
+  const list = JSON.parse(store[SETTING.ENTITY_LIST]);
+  assert.equal(list.length, 2);
+  assert.deepEqual(list[0], {
+    key: "light.living_room",
+    title: "Living Room Light",
+    value: false,
+    area_id: "living",
+    area_name: "Living Room",
+    unit: "",
+    device_class: "",
+    state_class: "",
+  });
+  assert.deepEqual(list[1], {
+    key: "switch.kitchen_plug",
+    title: "Kitchen Plug",
+    value: false,
+    area_id: "kitchen",
+    area_name: "Kitchen",
+    unit: "",
+    device_class: "",
+    state_class: "",
+  });
+});
+
+test("refreshEntityList stores unit and sensor classes, so the settings Energy tab can classify it", async () => {
+  setStore({ [SETTING.LOCAL_URL]: "https://h", [SETTING.TOKEN]: "t", [SETTING.ENTITY_LIST]: "[]" });
+  stubFetch((opts) => {
+    if (opts.url.endsWith("/api/template")) return json(404, "Not Found");
+    return json(200, [
+      {
+        entity_id: "sensor.grid_energy",
+        state: "12.5",
+        attributes: { friendly_name: "Grid energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" },
+      },
+      { entity_id: "sensor.kitchen_temperature", state: "21", attributes: { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" } },
+    ]);
+  });
+
+  await ha.refreshEntityList();
+  const list = JSON.parse(store[SETTING.ENTITY_LIST]);
+
+  assert.deepEqual(
+    list.map((item) => [item.key, item.unit, item.device_class, item.state_class]),
+    [
+      ["sensor.grid_energy", "kWh", "energy", "total_increasing"],
+      ["sensor.kitchen_temperature", "°C", "temperature", "measurement"],
+    ]
+  );
 });
 
 test("joinUrl keeps a base path behind a reverse proxy", async () => {
@@ -240,10 +340,53 @@ test("getEntity rejects a malformed entity_id before any request", async () => {
 
 test("getConfig applies defaults and survives bad JSON", () => {
   setStore({ [SETTING.FAVORITES]: "not json" });
-  assert.deepEqual(ha.getConfig(), { favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
 
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
-  assert.deepEqual(ha.getConfig(), { favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
+});
+
+// ---- HA address and token only travel to the watch when a Wi-Fi connection mode is chosen ----
+import { FEATURES } from "../config/build.js";
+
+test("getConfig never sends the HA address or token to the watch in phone mode (the default)", () => {
+  setStore({ [SETTING.LOCAL_URL]: "http://ha:8123", [SETTING.EXTERNAL_URL]: "https://ha.example", [SETTING.TOKEN]: "secret-token" });
+  assert.equal(ha.getConfig().connectionMode, "phone");
+  const cfg = ha.getConfig();
+  assert.equal("token" in cfg, false);
+  assert.equal("localUrl" in cfg, false);
+  assert.equal("externalUrl" in cfg, false);
+  assert.equal(JSON.stringify(cfg).includes("secret-token"), false);
+});
+
+test("getConfig sends trimmed credentials for a Wi-Fi connection mode", () => {
+  setStore({ [SETTING.LOCAL_URL]: " http://ha:8123 ", [SETTING.EXTERNAL_URL]: "", [SETTING.TOKEN]: " tok ", [SETTING.CONNECTION_MODE]: "watch" });
+  {
+    const cfg = ha.getConfig();
+    assert.equal(cfg.localUrl, "http://ha:8123");
+    assert.equal(cfg.externalUrl, "");
+    assert.equal(cfg.token, "tok");
+    assert.equal(cfg.sensorMode, "none", "the usual fields are still there");
+    assert.equal(cfg.zepp2hassUrl, "", "the watch needs the webhook to sync sensors directly");
+    assert.deepEqual(cfg.enabledIds, [], "GET_ENTITIES without params reads these");
+    assert.equal(cfg.connectionMode, "watch");
+  }
+});
+
+test("getConfig: an invalid mode means phone; the build flag off forces phone", () => {
+  setStore({ [SETTING.TOKEN]: "tok", [SETTING.CONNECTION_MODE]: "bogus" });
+  assert.equal(ha.getConfig().connectionMode, "phone");
+  assert.equal("token" in ha.getConfig(), false);
+  setStore({ [SETTING.TOKEN]: "tok", [SETTING.CONNECTION_MODE]: "watch_first" });
+  assert.equal(ha.getConfig().token, "tok");
+  FEATURES.directWifi = false;
+  try {
+    const cfg = ha.getConfig();
+    assert.equal(cfg.connectionMode, "phone");
+    assert.equal("token" in cfg, false);
+  } finally {
+    FEATURES.directWifi = true;
+  }
 });
 
 function twoUrls() {

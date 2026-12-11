@@ -33,3 +33,31 @@ msgstr "Você pode pesquisar o ID da entidade (por exemplo, light.bulb), o domí
 
 msgid "Top"
 msgstr "Topo"
+
+msgid "Connection"
+msgstr "Ligação"
+
+msgid "Requests to Home Assistant go through"
+msgstr "Os pedidos ao Home Assistant passam por"
+
+msgid "Phone only"
+msgstr "Só o telemóvel"
+
+msgid "Watch Wi-Fi only"
+msgstr "Só o Wi-Fi do relógio"
+
+msgid "Phone first, watch Wi-Fi as fallback"
+msgstr "Telemóvel primeiro, Wi-Fi do relógio como reserva"
+
+msgid "Watch Wi-Fi first, phone as fallback"
+msgstr "Wi-Fi do relógio primeiro, telemóvel como reserva"
+
+msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
+msgstr "Os modos com Wi-Fi copiam o endereço e o token do Home Assistant para o relógio."
+
+msgid "Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only."
+msgstr "A Zepp não documenta pedidos Wi-Fi no relógio; se falharem, escolha Só o telemóvel."
+
+msgid "The watch applies the change the next time the app opens with the phone connected."
+msgstr "O relógio aplica a alteração na próxima vez que a app abrir com o telemóvel ligado."
+

@@ -31,6 +31,7 @@ const TIMEOUT_MS = 5000;
  * Gateway/proxy statuses (e.g. Cloudflare 530) that mean "Home Assistant was not reached":
  * treated as a connection failure, so the next URL is tried and this one is not remembered.
  * 504/524 are excluded on purpose: HA may already have run the call, so it is not repeated.
+ * Mirrors utils/direct-http.js and legacy/app-side/http.js (separate bundles): keep the three lists equal (test/legacy-http.test.js).
  */
 export const GATEWAY_STATUSES = [502, 503, 521, 522, 523, 525, 526, 530];
 
