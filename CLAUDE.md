@@ -1,12 +1,24 @@
 # CLAUDE.md — sh-sante-ha-zepp (Home Assistant para Zepp OS)
 
-Leia também `HANDOFF.md` (estado atual) e `README.md`.
+Leia também `docs/agentic/status.md` (estado do projeto), o `HANDOFF.md` da branch (se houver) e `README.md`.
 
 ## Regras gerais
 - Responder ao usuário em **português (PT-BR)**.
-- **Nunca** commitar/pushar em `main`: sempre branch `feat/...` + PR; a pipeline (`verify`, `precompile (API 1.0/3.6/4.0)`) precisa passar.
+- **Nunca** commitar/pushar em `main`: sempre branch `feat/...` + PR; a pipeline (`verify`, `precompile (API 1.0/3.6/4.0)`) precisa passar. Ver "Fluxo de trabalho com agentes" abaixo.
 - Toda feature pedida vale para **todos os builds**: modern **e** `legacy/`. Se não der para portar, dizer explicitamente.
 - Não mostrar segredos (token do HA) inteiros em nenhuma tela: use `maskSecret`/`maskToken` (só últimos 4).
+
+## Fluxo de trabalho com agentes
+- Antes de começar: `git pull` na `main`.
+- **Uma feature por branch** (`feat/<nome>`), sempre desenvolvida num **git worktree** próprio (`git worktree add ../sh-sante-ha-zepp-wt/<nome> -b feat/<nome> <base>`); nunca misture features numa branch.
+- Toda branch tem um **`HANDOFF.md` próprio** na raiz descrevendo o que deve ser feito nela (objetivo, arquivos, escopo modern/legacy, critérios de aceite, estado atual). Atualize-o conforme o trabalho avança.
+- Ao abrir o PR para a `main`, o `HANDOFF.md` da branch é **excluído** (commit final da branch remove o arquivo), para que não chegue à `main` no merge.
+- **Code review obrigatório antes de aprovar/abrir o PR**: sempre feito por subagente **Opus**, que lê o diff completo da branch e o código conectado. Problemas encontrados voltam para o implementador e o review é refeito até não sobrar achado relevante.
+- **Todas as etapas são feitas por subagentes**, cada um consultando um advisor Opus quando houver dúvida de decisão:
+  - **Planejamento** (dividir features, desenhar a solução, revisar antes do PR): **Opus**.
+  - **Leitura de dados, pesquisa e implementação leve** (docs, ajustes pequenos, i18n, testes simples): **Haiku**.
+  - **Implementação complexa** (lógica nova, telas, porte para `legacy/`, protocolo): **Sonnet**.
+- **Um workflow por branch**: cada branch é tocada por um workflow de múltiplos subagentes próprio (implementar → code review Opus em loop com correções → remover `HANDOFF.md` → push → PR). Branches/worktrees são **independentes até o merge**: nenhuma é criada a partir de outra branch de feature nem espera por ela; quando duas precisam da mesma peça (ex.: um método do app-side), ambas implementam com o **mesmo contrato** e o conflito é resolvido no rebase/merge.
 
 ## Estrutura
 | Caminho | Papel |

@@ -334,6 +334,14 @@ test("stage leaves no *.api-X.Y.js variant file in the staged tree", () => {
   assert.deepEqual(leftovers, []);
 });
 
+test("stage keeps the agent docs (CLAUDE.md, AGENTS.md, HANDOFF.md) out of the package", () => {
+  stage("4.0", DEFAULT_ARGS);
+  const dir = stageDir("4.0");
+  for (const name of ["CLAUDE.md", "AGENTS.md", "HANDOFF.md"]) {
+    assert.equal(fs.existsSync(path.join(dir, name)), false, name);
+  }
+});
+
 test("stage replaces an earlier build of the same level", () => {
   const dir = stageDir("4.0");
   stage("4.0", DEFAULT_ARGS);

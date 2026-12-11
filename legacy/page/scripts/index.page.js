@@ -1,5 +1,5 @@
 // import { getScrollListDataConfig } from '../../utils'
-import {t, extendLocale} from "../../lib/i18n";
+import {t, tState, extendLocale} from "../../lib/i18n";
 import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "./index.style";
 
 const {
@@ -116,7 +116,7 @@ Page({
       y: this.state.y + titleHeight,
       w: DEVICE_WIDTH,
       h: valueHeight,
-      text: item.state,
+      text: tState(item.state),
       text_size: 16,
       color: 0xffffff,
       align_h: hmUI.align.CENTER_H,
@@ -252,6 +252,7 @@ Page({
     if (item.type === "script" && item.state !== "unavailable") {
       return this.createExecutable(item);
     }
+    return this.createEntity(item); // unavailable: state only, no action
   },
   createPaginationControls(totalPages) {
     const btnWidth = Math.floor(DEVICE_WIDTH / 3);

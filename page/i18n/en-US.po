@@ -331,6 +331,12 @@ msgstr "Water"
 msgid "tap_again_to_confirm"
 msgstr "Tap again to confirm"
 
+msgid "turn_off"
+msgstr "Turn off"
+
+msgid "turn_on"
+msgstr "Turn on"
+
 msgid "unlock_action"
 msgstr "Unlock"
 

@@ -97,8 +97,11 @@ export async function webhook(type, data) {
       }
       // Home Assistant deleted the integration entry; the stored registration is dead.
       if (e.status === 410) {
+        const message = "Home Assistant removed this watch: press Register in the settings again";
         settings.settingsStorage.removeItem(SETTING.MOBILE_APP);
-        throw new Error("Home Assistant removed this watch: press Register in the settings again");
+        // Otherwise the settings page keeps showing "Registered" next to "Not registered yet".
+        settings.settingsStorage.setItem(SETTING.STATUS, JSON.stringify({ ok: false, message, time: Date.now() }));
+        throw new Error(message);
       }
       throw e;
     }
