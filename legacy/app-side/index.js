@@ -1,4 +1,5 @@
 import { MessageBuilder } from "../shared/message";
+import { energyCategory } from "../lib/energy";
 
 const messageBuilder = new MessageBuilder();
 
@@ -23,7 +24,7 @@ async function fetchRequest(url, path, fetchParams = {}) {
   const token = settings.settingsStorage.getItem("HAToken");
   const res = await fetch({
     // Keep a base path such as https://host/ha behind a reverse proxy.
-    url: url.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
+    url: url.trim().replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
     method: "GET",
     ...fetchParams,
     headers: {
@@ -97,6 +98,30 @@ async function getEnabledEntities() {
   return enabledEntities;
 }
 
+// Enabled energy, water and gas sensors for the energy page; same rule as the modern build.
+async function getEnergySensors() {
+  const enabled = getEntityList().filter((i) => i && i.value).map((i) => i.key);
+  const { body } = await request("/api/states");
+  const entities = typeof body === "string" ? JSON.parse(body) : body;
+  return entities
+    .map((entity) => {
+      const attrs = entity.attributes || {};
+      const unit = typeof attrs.unit_of_measurement === "string" ? attrs.unit_of_measurement : "";
+      return {
+        key: entity.entity_id,
+        title: typeof attrs.friendly_name === "string" ? attrs.friendly_name : entity.entity_id,
+        state: entity.state + unit,
+        type: "sensor",
+        attributes: {
+          device_class: attrs.device_class,
+          unit_of_measurement: attrs.unit_of_measurement,
+          state_class: attrs.state_class,
+        },
+      };
+    })
+    .filter((item) => enabled.includes(item.key) && energyCategory(item) !== null);
+}
+
 async function getEntityState(entity_id) {
   const { body } = await request(`/api/states/${entity_id}`);
   const entity = typeof body === "string" ? JSON.parse(body) : body;
@@ -138,6 +163,11 @@ async function getEntityState(entity_id) {
 
     actualEntity.attributes.supported_features =
       entity.attributes.supported_features;
+
+    // Mode selection (legacy/lib/light-modes.js) needs these; undefined ones are left out.
+    for (const key of ["supported_color_modes", "color_mode", "color_temp", "color_temp_kelvin", "min_color_temp_kelvin", "max_color_temp_kelvin", "min_mireds", "max_mireds", "hs_color"]) {
+      if (entity.attributes[key] !== undefined) actualEntity.attributes[key] = entity.attributes[key];
+    }
   }
 
   if (actualEntity.type === "media_player") {
@@ -168,6 +198,101 @@ async function getEntityState(entity_id) {
   return actualEntity;
 }
 
+// Domains the legacy settings page and watch pages can list and control.
+const SUPPORTED_DOMAINS = [
+  "light",
+  "switch",
+  "input_boolean",
+  "media_player",
+  "script",
+  "automation",
+  "sensor",
+  "binary_sensor",
+];
+
+/** @param {string} entityId */
+const isSupportedEntity = (entityId) =>
+  SUPPORTED_DOMAINS.indexOf(String(entityId || "").split(".")[0]) !== -1;
+
+// area_id/area_name per entity, read from Home Assistant. An HA without /api/template leaves them
+// empty and the Areas tab shows its hint; the entity list still refreshes.
+async function getAreaMap() {
+  const map = {};
+  try {
+    const res = await request("/api/template", {
+      method: "POST",
+      body: JSON.stringify({
+        template:
+          '{% set ns = namespace(out=[]) %}{% for a in areas() %}' +
+          '{% set ns.out = ns.out + [{"area_id": a, "name": area_name(a), "entities": area_entities(a)}] %}' +
+          '{% endfor %}{{ ns.out | tojson }}',
+      }),
+    });
+    const body = typeof res.body === "string" ? JSON.parse(res.body) : res.body;
+    (Array.isArray(body) ? body : []).forEach((area) => {
+      if (!area || !area.area_id || !Array.isArray(area.entities)) return;
+      area.entities.forEach((entityId) => {
+        map[entityId] = { area_id: area.area_id, area_name: area.name || area.area_id };
+      });
+    });
+  } catch (e) {
+    // Areas are optional
+  }
+  return map;
+}
+
+/**
+ * @param {any} state HA state object
+ * @param {any} previous previous list item, if any
+ * @param {Record<string, any>} areas entity_id to area
+ */
+function entityListItem(state, previous, areas) {
+  const attrs = state.attributes || {};
+  const area = areas[state.entity_id] || {};
+  const kept = previous || {};
+  return {
+    key: state.entity_id,
+    title: typeof attrs.friendly_name === "string" ? attrs.friendly_name : state.entity_id,
+    value: !!kept.value,
+    favorite: !!kept.favorite,
+    unit: typeof attrs.unit_of_measurement === "string" ? attrs.unit_of_measurement : "",
+    device_class: typeof attrs.device_class === "string" ? attrs.device_class : "",
+    state_class: typeof attrs.state_class === "string" ? attrs.state_class : "",
+    area_id: area.area_id || "",
+    area_name: area.area_name || "",
+  };
+}
+
+// Rebuilds the settings entity list from Home Assistant: known entities keep their order, their
+// enabled flag and their favorite flag; new supported entities are appended disabled; vanished
+// ones are dropped. Unit and area come along so the Energy and Areas tabs can group them.
+/** @returns {Promise<any[]>} the merged list */
+async function refreshEntityList() {
+  const { body } = await request("/api/states");
+  const states = typeof body === "string" ? JSON.parse(body) : body;
+  const areas = await getAreaMap();
+  const previous = getEntityList();
+  const seen = {};
+  const merged = [];
+
+  previous.forEach((item) => {
+    if (!item || !item.key || seen[item.key] || !isSupportedEntity(item.key)) return;
+    const live = states.find((state) => state.entity_id === item.key);
+    if (!live) return;
+    seen[item.key] = true;
+    merged.push(entityListItem(live, item, areas));
+  });
+  states.forEach((state) => {
+    if (!state || !isSupportedEntity(state.entity_id) || seen[state.entity_id]) return;
+    seen[state.entity_id] = true;
+    merged.push(entityListItem(state, null, areas));
+  });
+
+  settings.settingsStorage.setItem("entityList", JSON.stringify(merged));
+  settings.settingsStorage.setItem("entityListStatus", merged.length + " entities");
+  return merged;
+}
+
 AppSideService({
   onInit() {
     console.log("onInit");
@@ -183,23 +308,14 @@ AppSideService({
           });
         }
         if (key === "listFetchRandom") {
-          const { body } = await request("/api/states");
-          const res = typeof body === "string" ? JSON.parse(body) : body;
-          const entityList = res.map((item) => {
-            let title = item.entity_id;
-            if (
-              item.attributes &&
-              typeof item.attributes.friendly_name === "string"
-            ) {
-              title = item.attributes.friendly_name;
-            }
-            return {
-              key: item.entity_id,
-              title,
-            };
-          });
-          const newStr = JSON.stringify(entityList);
-          settings.settingsStorage.setItem("entityList", newStr);
+          try {
+            await refreshEntityList();
+          } catch (e) {
+            settings.settingsStorage.setItem(
+              "entityListStatus",
+              (e && e.message) || String(e)
+            );
+          }
         }
       }
     );
@@ -268,6 +384,14 @@ AppSideService({
         try {
           const entityState = await getEntityState(payload.entity_id);
           ctx.response({ data: { result: entityState } });
+        } catch (e) {
+          ctx.response({ data: { error: e.message } });
+        }
+      }
+      if (payload.method === "GET_ENERGY") {
+        try {
+          const result = await getEnergySensors();
+          ctx.response({ data: { result } });
         } catch (e) {
           ctx.response({ data: { error: e.message } });
         }

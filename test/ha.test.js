@@ -198,9 +198,9 @@ test("refreshEntityList keeps flags and order, appends new supported entities, d
 
   assert.equal(message, "3 entities");
   assert.deepEqual(JSON.parse(store[SETTING.ENTITY_LIST]), [
-    { key: "switch.b", title: "switch.b", value: true, area_id: "", area_name: "" },
-    { key: "light.a", title: "Lamp A", value: false, area_id: "", area_name: "" },
-    { key: "lock.front", title: "lock.front", value: false, area_id: "", area_name: "" },
+    { key: "switch.b", title: "switch.b", value: true, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "light.a", title: "Lamp A", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
+    { key: "lock.front", title: "lock.front", value: false, area_id: "", area_name: "", unit: "", device_class: "", state_class: "" },
   ]);
 });
 
@@ -235,6 +235,9 @@ test("refreshEntityList attaches area_id and area_name from areas template", asy
     value: false,
     area_id: "living",
     area_name: "Living Room",
+    unit: "",
+    device_class: "",
+    state_class: "",
   });
   assert.deepEqual(list[1], {
     key: "switch.kitchen_plug",
@@ -242,54 +245,36 @@ test("refreshEntityList attaches area_id and area_name from areas template", asy
     value: false,
     area_id: "kitchen",
     area_name: "Kitchen",
+    unit: "",
+    device_class: "",
+    state_class: "",
   });
 });
 
-test("getEnergy fetches states and filters for energy sensors", async () => {
-  stubFetch(() =>
-    json(200, [
-      { entity_id: "sensor.house_power", state: "1250", attributes: { unit_of_measurement: "W", device_class: "power" } },
-      { entity_id: "sensor.water_meter", state: "340", attributes: { unit_of_measurement: "L", device_class: "water" } },
-      { entity_id: "sensor.gas_consumption", state: "12.4", attributes: { unit_of_measurement: "m³", device_class: "gas" } },
-      { entity_id: "sensor.outside_temp", state: "22", attributes: { unit_of_measurement: "°C" } },
-      { entity_id: "light.bulb", state: "on", attributes: {} },
-    ])
-  );
+test("refreshEntityList stores unit and sensor classes, so the settings Energy tab can classify it", async () => {
+  setStore({ [SETTING.LOCAL_URL]: "https://h", [SETTING.TOKEN]: "t", [SETTING.ENTITY_LIST]: "[]" });
+  stubFetch((opts) => {
+    if (opts.url.endsWith("/api/template")) return json(404, "Not Found");
+    return json(200, [
+      {
+        entity_id: "sensor.grid_energy",
+        state: "12.5",
+        attributes: { friendly_name: "Grid energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" },
+      },
+      { entity_id: "sensor.kitchen_temperature", state: "21", attributes: { unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" } },
+    ]);
+  });
 
-  const energySensors = await ha.getEnergy();
-  assert.equal(energySensors.length, 3);
+  await ha.refreshEntityList();
+  const list = JSON.parse(store[SETTING.ENTITY_LIST]);
+
   assert.deepEqual(
-    energySensors.map((e) => e.entity_id),
-    ["sensor.house_power", "sensor.water_meter", "sensor.gas_consumption"]
+    list.map((item) => [item.key, item.unit, item.device_class, item.state_class]),
+    [
+      ["sensor.grid_energy", "kWh", "energy", "total_increasing"],
+      ["sensor.kitchen_temperature", "°C", "temperature", "measurement"],
+    ]
   );
-  assert.equal(energySensors[0].unit, "W");
-  assert.equal(energySensors[1].unit, "L");
-  assert.equal(energySensors[2].unit, "m³");
-});
-
-test("setEntityVisibility updates or creates entity item in ENTITY_LIST", () => {
-  setStore({
-    [SETTING.ENTITY_LIST]: JSON.stringify([
-      { key: "light.a", title: "Light A", value: true },
-      { key: "switch.b", title: "Switch B", value: false },
-    ]),
-  });
-
-  const res1 = ha.setEntityVisibility({ entity_id: "switch.b", visible: true });
-  assert.equal(res1.ok, true);
-  assert.equal(res1.visible, true);
-  let list = JSON.parse(store[SETTING.ENTITY_LIST]);
-  assert.equal(list.find((e) => e.key === "switch.b").value, true);
-
-  // Non-existent entity is appended
-  const res2 = ha.setEntityVisibility({ entity_id: "sensor.c", visible: false });
-  assert.equal(res2.ok, true);
-  list = JSON.parse(store[SETTING.ENTITY_LIST]);
-  assert.equal(list.length, 3);
-  assert.equal(list[2].key, "sensor.c");
-  assert.equal(list[2].value, false);
-
-  assert.throws(() => ha.setEntityVisibility({}), /Missing entity_id/);
 });
 
 test("joinUrl keeps a base path behind a reverse proxy", async () => {
@@ -359,4 +344,33 @@ test("getConfig applies defaults and survives bad JSON", () => {
 
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
   assert.deepEqual(ha.getConfig(), { favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
+});
+
+// ---- direct Wi-Fi credentials only travel to the watch with the experimental flag on ----
+import { FEATURES } from "../config/build.js";
+
+test("getConfig never sends the HA address or token to the watch while directWifi is off", () => {
+  setStore({ [SETTING.LOCAL_URL]: "http://ha:8123", [SETTING.EXTERNAL_URL]: "https://ha.example", [SETTING.TOKEN]: "secret-token" });
+  assert.equal(FEATURES.directWifi, false);
+  const cfg = ha.getConfig();
+  assert.equal("token" in cfg, false);
+  assert.equal("localUrl" in cfg, false);
+  assert.equal("externalUrl" in cfg, false);
+  assert.equal(JSON.stringify(cfg).includes("secret-token"), false);
+});
+
+test("getConfig sends trimmed credentials for direct Wi-Fi only when directWifi is on", () => {
+  setStore({ [SETTING.LOCAL_URL]: " http://ha:8123 ", [SETTING.EXTERNAL_URL]: "", [SETTING.TOKEN]: " tok " });
+  FEATURES.directWifi = true;
+  try {
+    const cfg = ha.getConfig();
+    assert.equal(cfg.localUrl, "http://ha:8123");
+    assert.equal(cfg.externalUrl, "");
+    assert.equal(cfg.token, "tok");
+    assert.equal(cfg.sensorMode, "none", "the usual fields are still there");
+    assert.equal(cfg.zepp2hassUrl, "", "the watch needs the webhook to sync sensors directly");
+    assert.deepEqual(cfg.enabledIds, [], "GET_ENTITIES without params reads these");
+  } finally {
+    FEATURES.directWifi = false;
+  }
 });

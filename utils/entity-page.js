@@ -5,6 +5,7 @@
 // pages request()/call(), so page methods must not be named `call`.
 import { BasePage } from "@zeppos/zml/base-page";
 import { getText } from "@zos/i18n";
+import { offDigitalCrown } from "@zos/interaction";
 import { METHOD } from "../shared/protocol.js";
 import { COLOR } from "./theme.js";
 import { clear, loading, message, toast } from "./ui.js";
@@ -48,6 +49,7 @@ export function entityPage({ domain, draw, pollMs = 0, ...rest }) {
         clearInterval(t);
       });
       s.timers.clear();
+      offDigitalCrown(); // valueRing registered it; leaving it would drive a destroyed ring
       if (typeof rest.onDestroy === "function") rest.onDestroy.call(this);
     },
 

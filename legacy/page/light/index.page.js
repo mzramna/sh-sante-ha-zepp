@@ -1,23 +1,34 @@
 import {t, extendLocale} from "../../lib/i18n";
-import { DEVICE_HEIGHT, DEVICE_WIDTH, TOP_BOTTOM_OFFSET } from "../home/index.style";
-import { createProgressBar } from "../../controls/progressBar";
-import { nativeSlider } from "../../controls/nativeSlider";
+import { DEVICE_HEIGHT, DEVICE_WIDTH } from "../home/index.style";
+import { lightLayout, lightModes, modeSpec, modeColor, modePayload, stepValue } from "../../lib/light-modes";
 const { messageBuilder } = getApp()._options.globalData;
 const logger = DeviceRuntimeCore.HmLogger.getLogger("ha-zepp-light");
 
+const SEND_DELAY_MS = 600;
+const { ring: RING_SIZE, ringY: RING_Y, stepW: STEP_W, btnW: BTN_W } = lightLayout(DEVICE_WIDTH, DEVICE_HEIGHT);
+
+extendLocale({
+    "Mode brightness": { "en-US": "Brightness", "pt-BR": "Potência", "es-ES": "Brillo" },
+    "Mode color_temp": { "en-US": "Color temperature", "pt-BR": "Tonalidade", "es-ES": "Temperatura" },
+    "Mode color": { "en-US": "Color", "pt-BR": "Coloração", "es-ES": "Color" },
+    "Light on": { "en-US": "On", "pt-BR": "Ligada", "es-ES": "Encendida" },
+    "Light off": { "en-US": "Off", "pt-BR": "Desligada", "es-ES": "Apagada" },
+});
+
 Page({
     state: {
-        y: TOP_BOTTOM_OFFSET,
         item: null,
         widgets: [],
-        nativeSlider: null,
-        brightnessBar: null,
-        sliderText: null,
         rendered: false,
-        reloadTimer: null
-    },
-    addWidgets(widgets) {
-        this.state.widgets.push(...widgets);
+        alive: false,
+        modes: [],
+        modeIndex: 0,
+        mode: null,
+        spec: null,
+        value: 0,
+        ring: null,
+        sendTimer: null,
+        pending: null
     },
     createWidget(...args) {
         const widget = hmUI.createWidget(...args);
@@ -25,19 +36,18 @@ Page({
         return widget;
     },
     clearWidgets() {
-        this.state.widgets.forEach((widget, index) => {
+        this.state.widgets.forEach((widget) => {
             hmUI.deleteWidget(widget);
         });
         this.state.widgets = [];
         this.state.rendered = false;
-        this.state.y = TOP_BOTTOM_OFFSET; // start from this y to skip rounded border
         if (typeof hmUI.redraw === 'function') {
           hmUI.redraw();
         } else {
           logger.debug("Zepp OS 1 not supported redraw function.");
         }
     },
-    drawTextMessage(message, button) {
+    drawTextMessage(message) {
         this.clearWidgets();
         this.createWidget(hmUI.widget.TEXT, {
             x: 0,
@@ -50,10 +60,8 @@ Page({
             align_h: hmUI.align.CENTER_H,
             align_v: hmUI.align.CENTER_V,
         });
-        return;
     },
     drawWait() {
-        //return this.drawTextMessage(`Loading...\n${this.state.item.title}`);
         return this.createWidget(hmUI.widget.IMG_ANIM, {
             anim_path: 'loading',
             anim_prefix: 'loading',
@@ -78,6 +86,7 @@ Page({
         messageBuilder
             .request({ method: "GET_ENTITY", entity_id: this.state.item.key })
             .then(({ result, error }) => {
+                if (!this.state.alive) return;
                 if (error) {
                     this.drawError(error);
                     return;
@@ -90,222 +99,184 @@ Page({
                 console.log(res);
             });
     },
-    drawSlider() {
-        const titleHeight = 32;
-        /* brightness slider */
-        this.createWidget(hmUI.widget.TEXT, {
-            x: 10,
-            y: this.state.y,
-            w: DEVICE_WIDTH / 3 * 2,
-            h: titleHeight,
-            text: t("Brightness"),
-            text_size: 17,
-            color: 0xffffff,
-            align_h: hmUI.align.LEFT,
-        });
-
-        this.state.sliderText = this.createWidget(hmUI.widget.TEXT, {
-            x: DEVICE_WIDTH / 3 * 2 + 10,
-            y: this.state.y,
-            w: DEVICE_WIDTH / 3 - 20,
-            h: titleHeight,
-            text: "50%",
-            text_size: 17,
-            color: 0xffffff,
-            align_h: hmUI.align.RIGHT,
-        });
-        this.state.y += titleHeight + 10
-
-        this.state.nativeSlider = nativeSlider({
-            ctx: this,
-            onSliderMove: (ctx, floatpos, isUserInput) => {
-                logger.log("nativeslider input", floatpos)
-
-                value_pct = Math.round(floatpos * 100)
-                ctx.state.sliderText.setProperty(hmUI.prop.MORE, { text: value_pct.toString() + "%" })
-                ctx.state.brightnessBar.setPosition(floatpos);
-                if (ctx.state.rendered && isUserInput)
-                    messageBuilder.request(
-                        {
-                            method: "LIGHT_SET",
-                            entity_id: ctx.state.item.key,
-                            value: `{"brightness_pct": ${value_pct}}`,
-                            service: ctx.state.item.type
-                        });
-            },
-            stateImages: ["brightness_min_1.png", "brightness_min_2.png", "brightness_mid.png", "brightness_mid.png", "brightness_max.png", "brightness_max.png"],
-            backColor: 0x303030,
-            frontColor: 0xf0f0f0
-        })
-
-        this.state.brightnessBar = createProgressBar(
-            {
-                x: 10,
-                y: this.state.y,
-                h: 24,
-                w: DEVICE_WIDTH - 20,
-                backColor: 0x262626,
-                frontColor: 0xffffff,
-                src: "brightness_up.png",
-                ctx: this,
-                onClick: (ctx) => {
-                    if (!ctx.state.rendered) return
-
-                    ctx.state.nativeSlider.show()
-                    ctx.state.nativeSlider.setPosition(this.state.item.attributes.brightness / 100)
-                }
-            })
-        this.state.y += 24 + 20
-
-        this.state.brightnessBar.setPosition(this.state.item.attributes.brightness / 100)
-
-        this.addWidgets(this.state.brightnessBar.components)
+    // Reload after a change, unless another one is waiting to be sent (it would jump back).
+    reload() {
+        if (this.state.alive && !this.state.sendTimer) this.getEntityInfo();
     },
-    drawColorWheel() {
-        const titleHeight = 32;
-        const rectSize = 24
-        this.createWidget(hmUI.widget.TEXT, {
-            x: 10,
-            y: this.state.y,
-            w: DEVICE_WIDTH - rectSize * 2 - 10,
-            h: titleHeight,
-            text: t("Color"),
-            text_size: 17,
-            color: 0xffffff,
-            align_h: hmUI.align.LEFT,
+    button({ x, y, w, h, text, color = 0x333333, onClick }) {
+        return this.createWidget(hmUI.widget.BUTTON, {
+            x, y, w, h, radius: h / 2, text, text_size: 22, color: 0xffffff,
+            normal_color: color, press_color: 0x0986d4, click_func: onClick,
         });
-        const color = this.state.item.attributes.rgb_color
-        this.createWidget(hmUI.widget.FILL_RECT, {
-            x: DEVICE_WIDTH - rectSize * 2 - 10,
-            y: this.state.y + titleHeight / 2 - rectSize / 2,
-            w: rectSize * 2,
-            h: rectSize,
-            radius: rectSize / 2,
-            color: color[0] << 16 | color[1] << 8 | color[2]
-        })
-
-        this.state.y += titleHeight + 10
+    },
+    // Ring with the value in the middle; the centre tap toggles the light. Returns { set(v) }.
+    drawRing(mode, spec) {
+        const x = DEVICE_WIDTH / 2 - RING_SIZE / 2;
+        this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: 45, color: 0x3a3a3c, line_width: 20 });
+        const fg = this.createWidget(hmUI.widget.ARC, { x, y: RING_Y, w: RING_SIZE, h: RING_SIZE, start_angle: -225, end_angle: -225, color: modeColor(mode, spec.value), line_width: 20 });
+        const label = this.createWidget(hmUI.widget.TEXT, {
+            x, y: RING_Y + RING_SIZE / 2 - 30, w: RING_SIZE, h: 60, text: "", text_size: 40, color: 0xffffff,
+            align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
+        });
+        const set = (v) => {
+            const angle = -225 + ((v - spec.min) / (spec.max - spec.min || 1)) * 270;
+            fg.setProperty(hmUI.prop.MORE, { start_angle: -225, end_angle: angle, color: modeColor(mode, v) });
+            label.setProperty(hmUI.prop.MORE, { text: `${Math.round(v * 10) / 10}${spec.unit}` });
+        };
+        set(spec.value);
+        label.addEventListener(hmUI.event.CLICK_UP, () => this.toggle());
+        this.button({ x: DEVICE_WIDTH / 2 - STEP_W - 10, y: RING_Y + RING_SIZE + 8, w: STEP_W, h: 56, text: "-", onClick: () => this.step(-1) });
+        this.button({ x: DEVICE_WIDTH / 2 + 10, y: RING_Y + RING_SIZE + 8, w: STEP_W, h: 56, text: "+", onClick: () => this.step(1) });
+        return { set };
+    },
+    toggle() {
+        const s = this.state;
+        if (!s.rendered) return;
+        const reload = () => this.reload();
+        messageBuilder
+            .request({ method: "TOGGLE_SWITCH", entity_id: s.item.key, value: s.item.state !== "on", service: s.item.type })
+            .then(reload, reload);
+    },
+    // One step on the current mode's grid; returns false at the limit (nothing to consume).
+    step(direction) {
+        const s = this.state;
+        if (!s.ring) return false;
+        const next = stepValue(s.value, s.spec.step, direction, s.spec.min, s.spec.max);
+        if (next === s.value) return false;
+        s.value = next;
+        s.ring.set(next);
+        this.queueSend(next);
+        return true;
+    },
+    // Crown: clockwise (negative degree) increases, as in the modern build.
+    onCrown(degree) {
+        if (!degree) return false;
+        return this.step(degree < 0 ? 1 : -1);
+    },
+    onSwipe(event) {
+        const s = this.state;
+        if (s.modes.length <= 1) return false;
+        if (event === hmApp.gesture.LEFT) return this.switchMode((s.modeIndex + 1) % s.modes.length);
+        if (event === hmApp.gesture.RIGHT && s.modeIndex > 0) return this.switchMode(s.modeIndex - 1);
+        return false;
+    },
+    nextMode() {
+        const s = this.state;
+        if (s.modes.length > 1) this.switchMode((s.modeIndex + 1) % s.modes.length);
+    },
+    switchMode(index) {
+        this.state.modeIndex = index;
+        this.drawElements();
+        return true;
+    },
+    // Debounced: the value is sent once the user stops turning for SEND_DELAY_MS.
+    queueSend(value) {
+        const s = this.state;
+        s.pending = { mode: s.mode, value };
+        if (s.sendTimer) timer.stopTimer(s.sendTimer);
+        s.sendTimer = timer.createTimer(SEND_DELAY_MS, SEND_DELAY_MS, (page) => page.sendPending(), this);
+    },
+    sendPending() {
+        const s = this.state;
+        if (s.sendTimer) timer.stopTimer(s.sendTimer);
+        s.sendTimer = null;
+        const p = s.pending;
+        s.pending = null;
+        if (!p || !s.alive) return;
+        const reload = () => this.reload();
+        messageBuilder
+            .request({ method: "LIGHT_SET", entity_id: s.item.key, service: s.item.type, value: JSON.stringify(modePayload(p.mode, p.value, s.item.attributes)) })
+            .then(reload, reload);
+    },
+    // One listener each (1.0 rule): unregister before registering, and again in onDestroy.
+    bindInputs() {
+        const s = this.state;
+        hmApp.unregisterGestureEvent();
+        hmApp.unregisterSpinEvent();
+        if (!s.modes.length) return;
+        hmApp.registerGestureEvent((event) => this.onSwipe(event));
+        hmApp.registerSpinEvent((key, degree) => this.onCrown(degree));
     },
     drawElements() {
-        this.state.rendered = false;
-        this.clearWidgets()
+        const s = this.state;
+        s.rendered = false;
+        this.clearWidgets();
 
-        if (typeof this.state.item !== 'object') {
-            this.drawError("Wrong entity data " + typeof this.state.item)
+        if (!s.item || typeof s.item !== 'object') {
+            this.drawError("Wrong entity data " + typeof s.item);
             return;
         }
 
-        const titleHeight = 40;
-        const valueHeight = 48;
+        const attrs = s.item.attributes || {};
+        const effects = attrs.effect_list || [];
+        s.modes = lightModes(attrs.supported_color_modes, attrs);
+        if (s.modeIndex >= s.modes.length) s.modeIndex = 0;
+
+        // Created first, so the controls drawn after it take their own taps.
+        if (s.modes.length > 1) {
+            this.createWidget(hmUI.widget.FILL_RECT, { x: 0, y: 0, w: DEVICE_WIDTH, h: DEVICE_HEIGHT, color: 0x000000 })
+                .addEventListener(hmUI.event.CLICK_UP, () => this.nextMode());
+        }
 
         this.createWidget(hmUI.widget.TEXT, {
-            x: 0,
-            y: this.state.y,
-            w: DEVICE_WIDTH,
-            h: titleHeight,
-            text: this.state.item.title,
-            text_size: 19,
-            color: 0xffffff,
-            align_h: hmUI.align.CENTER_H,
+            x: 0, y: 20, w: DEVICE_WIDTH, h: 40, text: s.item.title, text_size: 19, color: 0xffffff, align_h: hmUI.align.CENTER_H,
         });
-        this.state.y += titleHeight
 
-        this.createWidget(hmUI.widget.SLIDE_SWITCH, {
-            x: DEVICE_WIDTH / 2 - 76 / 2,
-            y: this.state.y,
-            w: DEVICE_WIDTH,
-            h: valueHeight,
-            select_bg: "switch_on.png",
-            un_select_bg: "switch_off.png",
-            slide_src: "radio_select.png",
-            slide_select_x: 32,
-            slide_un_select_x: 8,
-            checked: this.state.item.state === "on" ? true : false,
-            checked_change_func: (slideSwitch, checked) => {
-                if (!this.state.rendered) return;
-                messageBuilder.request({ method: "TOGGLE_SWITCH", entity_id: this.state.item.key, value: checked, service: this.state.item.type });
-                this.state.reloadTimer = timer.createTimer(
-                    2000,
-                    10000,
-                    function (page) {
-                        timer.stopTimer(page.state.reloadTimer)
-                        page.state.reloadTimer = null
-                        page.clearWidgets()
-                        page.drawWait()
-                        page.getEntityInfo()
-                    },
-                    this
-                )
-            },
+        const on = s.item.state === "on";
+        const withEffect = effects.length > 0;
+        this.button({
+            x: withEffect ? DEVICE_WIDTH / 2 - BTN_W - 10 : DEVICE_WIDTH / 2 - BTN_W / 2, y: 70, w: BTN_W, h: 56,
+            text: t(on ? "Light on" : "Light off"), color: on ? 0xffc107 : 0x333333, onClick: () => this.toggle(),
         });
-        this.state.y += valueHeight + 10
-
-
-        if (typeof this.state.item.attributes.brightness === 'number') {
-            this.drawSlider()
+        if (withEffect) {
+            this.button({
+                x: DEVICE_WIDTH / 2 + 10, y: 70, w: BTN_W, h: 56, text: attrs.effect || t("Effect"),
+                onClick: () => hmApp.gotoPage({ file: `page/light/effectPicker.page`, param: JSON.stringify(s.item) }),
+            });
         }
 
-        if (this.state.item.attributes.rgb_color) {
-            this.drawColorWheel()
-        }
-
-        if (this.state.item.attributes.effect) {
+        if (s.modes.length) {
+            s.mode = s.modes[s.modeIndex];
+            s.spec = modeSpec(s.mode, attrs);
+            s.value = s.spec.value;
+            const name = t(`Mode ${s.mode}`);
             this.createWidget(hmUI.widget.TEXT, {
-                x: 10,
-                y: this.state.y,
-                w: DEVICE_WIDTH / 3,
-                h: 32,
-                text: t("Effect"),
-                text_size: 17,
-                color: 0xffffff,
-                align_h: hmUI.align.LEFT,
+                x: 0, y: 140, w: DEVICE_WIDTH, h: 28,
+                text: s.modes.length > 1 ? `${name} (${s.modeIndex + 1}/${s.modes.length})` : name,
+                text_size: 17, color: 0x8e8e93, align_h: hmUI.align.CENTER_H,
             });
-
-            const effectText = this.createWidget(hmUI.widget.TEXT, {
-                x: 10 + DEVICE_WIDTH / 3,
-                y: this.state.y,
-                w: DEVICE_WIDTH / 3 * 2 - 20,
-                h: 32,
-                text: this.state.item.attributes.effect,
-                text_size: 17,
-                color: 0xffffff,
-                align_h: hmUI.align.RIGHT,
-            });
-
-            effectText.addEventListener(hmUI.event.CLICK_DOWN, (info) => {
-                hmApp.gotoPage({ file: `page/light/effectPicker.page`, param: JSON.stringify(this.state.item) })
-            })
+            s.ring = this.drawRing(s.mode, s.spec);
+        } else {
+            s.ring = null;
         }
+        this.bindInputs();
 
-        if (Object.keys(this.state.item.attributes).length === 0) {
+        if (Object.keys(attrs).length === 0) {
             this.createWidget(hmUI.widget.TEXT, {
-                x: 0,
-                y: this.state.y,
-                w: DEVICE_WIDTH,
-                h: DEVICE_HEIGHT - this.state.y,
-                text: t("Nothing here because the light is off"),
-                text_size: 18,
-                color: 0xffffff,
-                align_h: hmUI.align.CENTER_H,
-                align_v: hmUI.align.CENTER_V
+                x: 0, y: 140, w: DEVICE_WIDTH, h: DEVICE_HEIGHT - 140,
+                text: t("Nothing here because the light is off"), text_size: 18, color: 0xffffff,
+                align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V,
             });
         }
 
-        this.state.rendered = true;
-    },
-    onDataSave() {
-
+        s.rendered = true;
     },
     onInit(param) {
-        logger.log('onInit')
-        this.state.item = JSON.parse(param)
-        this.drawWait()
-        this.getEntityInfo()
+        logger.log('onInit');
+        this.state.alive = true;
+        this.state.item = JSON.parse(param);
+        this.drawWait();
+        this.getEntityInfo();
     },
     build() {
         hmUI.setLayerScrolling(false);
     },
     onDestroy() {
+        // Send what is still waiting for its debounce, while the page can still reload.
+        this.sendPending();
+        this.state.alive = false;
+        hmApp.unregisterGestureEvent();
+        hmApp.unregisterSpinEvent();
         hmUI.setStatusBarVisible(false);
     }
 });

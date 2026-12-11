@@ -161,3 +161,14 @@ test("every debounced key still waiting is sent, each with its last value, when 
   await sleep(80);
   assert.deepEqual(sent, [["a", 3], ["b", 2]], "nothing is sent twice");
 });
+
+test("a page's own onResume passed to entityPage is kept and runs as the page's method", () => {
+  let resumed = 0;
+  const { page } = make({
+    onResume() {
+      resumed++;
+    },
+  });
+  page.onResume();
+  assert.equal(resumed, 1);
+});

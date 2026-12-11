@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "Buscar"
-
 msgid "Access"
 msgstr "Acceso a Home Assistant"
 
@@ -59,13 +56,46 @@ msgid "DarkMode"
 msgstr "Modo oscuro"
 
 msgid "Interactive"
-msgstr "Interactive"
+msgstr "Interactivas"
 
 msgid "Sensors"
-msgstr "Sensors"
+msgstr "Sensores"
 
 msgid "All"
-msgstr "All"
+msgstr "Todas"
 
 msgid "NoMatch"
-msgstr "NoMatch"
+msgstr "Ninguna entidad coincide con el filtro."
+
+msgid "OnlyFavorites"
+msgstr "Solo favoritos"
+
+msgid "RefreshEntities"
+msgstr "Actualizar entidades"
+
+msgid "AreasTab"
+msgstr "Áreas"
+
+msgid "EnergyTab"
+msgstr "Energía"
+
+msgid "GroupedByArea"
+msgstr "Agrupadas por área en Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Eléctrica"
+
+msgid "EnergyWater"
+msgstr "Agua"
+
+msgid "EnergyGas"
+msgstr "Gas"
+
+msgid "EnergyOther"
+msgstr "Otros"
+
+msgid "NoAreas"
+msgstr "Aún no hay áreas. Usa Actualizar entidades en la pestaña Acceso."
+
+msgid "NoEnergySensors"
+msgstr "Aún no hay sensores de energía. Usa Actualizar entidades en la pestaña Acceso."

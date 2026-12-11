@@ -2,7 +2,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, texts, findText, click, flush, sleep } from "./helpers/watch.js";
 import { COLOR, CX, DOMAINS, hsvToHex } from "../utils/theme.js";
-import { emitGesture, emitDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "./mocks/zos/interaction.js";
+import { emitGesture, emitDigitalCrown, onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT, registrations, activeListeners, resetInteraction } from "./mocks/zos/interaction.js";
 
 // Each page module is imported once per file (so coverage counts it). A test opens a shallow copy
 // of the definition with a fresh state, and every page a test opens is destroyed afterwards,
@@ -36,6 +36,12 @@ const button = (text) => {
 const buttons = () =>
   state.widgets.filter((w) => w.type === "BUTTON" && w.props.text !== "+" && w.props.text !== MINUS).map((w) => w.props.text);
 const sent = (method) => state.requests.filter((r) => r.method === method);
+// A still tap: press and release at one point (the ring reads the release point to tell a tap from a drag).
+const tap = (w, x, y) => {
+  (w.listeners.CLICK_DOWN || []).forEach((cb) => cb({ x, y }));
+  (w.listeners.CLICK_UP || []).forEach((cb) => cb({ x, y }));
+};
+const isOverlay = (w) => w.type === "FILL_RECT" && w.props.w === 480 && w.props.h === 480;
 const deferred = () => {
   let resolve;
   const promise = new Promise((r) => (resolve = r));
@@ -471,25 +477,25 @@ test("light: 3-mode lateral swipe cycles Brightness -> Color Temp -> Color -> Br
   reset();
   const page = await lightPage(FULL_LIGHT);
   // Mode 1: Brightness
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
   assert.ok(findText("50%"));
 
   // Lateral swipe left: advances to Mode 2: Color Temp
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"));
+  assert.ok(findText("color_temp (2/3)"));
   assert.ok(findText("3000K"));
 
   // Lateral swipe left: advances to Mode 3: Color
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Coloração (3/3)"));
+  assert.ok(findText("color (3/3)"));
   assert.ok(findText("120°"));
 
   // Lateral swipe left: wraps around to Mode 1: Brightness
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
 
   // Lateral swipe right from Brightness mode (modeIndex 0) returns false for native back
   assert.equal(emitGesture(GESTURE_RIGHT), false);
@@ -497,10 +503,10 @@ test("light: 3-mode lateral swipe cycles Brightness -> Color Temp -> Color -> Br
   // Swipe to Mode 2, then swipe right goes back to Mode 1
   emitGesture(GESTURE_LEFT);
   await flush();
-  assert.ok(findText("Tonalidade (2/3)"));
+  assert.ok(findText("color_temp (2/3)"));
   assert.equal(emitGesture(GESTURE_RIGHT), true);
   await flush();
-  assert.ok(findText("Potência (1/3)"));
+  assert.ok(findText("brightness (1/3)"));
 
   page.onDestroy();
 });
@@ -534,7 +540,7 @@ test("light: color mode sends hs_color and updates arc color dynamically from hu
   emitGesture(GESTURE_LEFT); // color_temp
   emitGesture(GESTURE_LEFT); // color
   await flush();
-  assert.ok(findText("Coloração (3/3)"));
+  assert.ok(findText("color (3/3)"));
   assert.ok(findText("120°"));
 
   // Initial arc color corresponds to hue 120 (Green)
@@ -560,28 +566,45 @@ test("light: color mode sends hs_color and updates arc color dynamically from hu
   page.onDestroy();
 });
 
-test("light: tapping outside advances to the next mode in queue", async () => {
+test("light: the tap-outside overlay is drawn first, so the controls above it keep their taps", async () => {
   reset();
+  resetInteraction();
   const page = await lightPage(FULL_LIGHT);
-  assert.ok(findText("Potência (1/3)"));
+  const overlay = state.widgets.find(isOverlay);
+  assert.ok(overlay);
+  assert.equal(state.widgets[0], overlay, "created before the title and the controls");
+  assert.ok(state.widgets.indexOf(button("+")) > 0, "+ is drawn above the overlay");
+  assert.ok(state.widgets.indexOf(button("on")) > 0, "power button is drawn above the overlay");
 
-  // The outside widget is a full-screen FILL_RECT
-  const outside = state.widgets.find((w) => w.type === "FILL_RECT" && w.props.w === 480);
-  assert.ok(outside);
-  await click(outside);
-  assert.ok(findText("Tonalidade (2/3)"), "outside click switched to next mode");
+  await click(button("+"));
+  assert.ok(findText("brightness (1/3)"), "a tap on + stays in the same mode");
+  await click(overlay);
+  assert.ok(findText("color_temp (2/3)"), "a tap on the overlay moves to the next mode");
 
   page.onDestroy();
 });
 
-test("light: center click toggles light", async () => {
+test("light: a single-mode light has no tap-outside overlay", async () => {
   reset();
+  resetInteraction();
+  const page = await lightPage();
+  assert.equal(state.widgets.some(isOverlay), false);
+  page.onDestroy();
+});
+
+test("light: a still tap on the centre toggles the light once, a tap on the arc does not", async () => {
+  reset();
+  resetInteraction();
   const page = await lightPage(FULL_LIGHT);
-  const label = findText("50%");
-  assert.ok(label);
-  await click(label);
+  const arc = state.widgets.find((w) => w.type === "ARC" && w.props.color === COLOR.off);
+  tap(arc, CX, 200);
+  await flush();
+  assert.equal(sent("CALL_SERVICE").length, 0, "arc background: no toggle");
+
+  tap(findText("50%"), CX, 200);
+  await flush();
   const calls = sent("CALL_SERVICE");
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 1, "centre: exactly one toggle");
   assert.deepEqual(calls[0].params, {
     domain: "light",
     service: "toggle",
@@ -596,10 +619,114 @@ test("light: crown scroll adjusts active mode value", async () => {
   const page = await lightPage(FULL_LIGHT);
   assert.ok(findText("50%"));
 
-  emitDigitalCrown(1);
+  emitDigitalCrown(-1);
   await flush();
   assert.ok(findText("60%"));
 
   page.onDestroy();
 });
 
+
+// ---- digital crown and gesture listeners (Zepp OS allows ONE registration of each) ----
+// Regression: valueRing registered the crown on every redraw. A second registration fails, so after
+// the first redraw (mode change, reload after an action) the crown kept driving the destroyed ring.
+
+test("light: the crown still adjusts the value after the mode changes (listeners are not stacked)", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  assert.ok(findText("50%"), "brightness mode first");
+
+  emitGesture(GESTURE_LEFT); // next mode: color temperature
+  await flush();
+  assert.ok(findText("3000K"), texts().join("|"));
+
+  emitDigitalCrown(-1); // clockwise = up, one 250 K step
+  await flush();
+  assert.ok(findText("3250K"), `the crown drives the visible ring: ${texts().join("|")}`);
+  assert.equal(registrations.ignoredCrown, 0, "valueRing unregistered before registering again");
+  assert.equal(activeListeners().crown, 1);
+
+  page.onDestroy();
+});
+
+test("light: leaving the page releases the crown and the gesture listener", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  assert.deepEqual(activeListeners(), { crown: 1, gesture: 1 });
+  page.onDestroy();
+  assert.deepEqual(activeListeners(), { crown: 0, gesture: 0 });
+  assert.equal(page.state.gestureRegistered, false, "the next open registers again");
+});
+
+test("media, climate and the other ring pages free the crown on destroy too", async () => {
+  reset();
+  resetInteraction();
+  respond({ GET_ENTITY: { entity_id: "fan.f", domain: "fan", name: "Fan", state: "on", attributes: { percentage: 40 } } });
+  const page = await openPage("page/fan/index.js", { entity_id: "fan.f" });
+  assert.equal(activeListeners().crown, 1);
+  page.onDestroy();
+  assert.equal(activeListeners().crown, 0);
+});
+
+// ---- colour mode: hue changes keep the lamp's saturation ----
+
+test("light: color mode keeps the saturation the lamp reports", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage({ ...FULL_LIGHT, attributes: { ...FULL_LIGHT.attributes, hs_color: [120, 40] } });
+  emitGesture(GESTURE_LEFT); // color temperature
+  emitGesture(GESTURE_LEFT); // color
+  await flush();
+  await click(button("+")); // hue 120 -> 150
+  await sleep(800);
+  assert.deepEqual(sent("CALL_SERVICE")[0].params.data, { hs_color: [150, 40] });
+  page.onDestroy();
+});
+
+test("light: color mode without a reported saturation sends full saturation", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage({ entity_id: LIGHT_ID, name: "Hue only", state: "on", attributes: { supported_color_modes: ["hs"] } });
+  emitGesture(GESTURE_LEFT); // brightness -> color
+  await flush();
+  await click(button("+")); // hue 0 -> 30
+  await sleep(800);
+  assert.deepEqual(sent("CALL_SERVICE")[0].params.data, { hs_color: [30, 100] });
+  page.onDestroy();
+});
+
+// ---- gesture listener after coming back from another page ----
+
+test("light: onResume registers the swipe again, without a second listener", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  page.onResume();
+  await flush();
+  assert.equal(registrations.ignoredGesture, 0, "the old listener is released before the new one");
+  assert.equal(activeListeners().gesture, 1);
+  emitGesture(GESTURE_LEFT);
+  await flush();
+  assert.ok(findText("color_temp (2/3)"), "the swipe still changes the mode");
+  page.onDestroy();
+});
+
+test("light: after another page takes and frees the swipe slot, onResume gives it back", async () => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(FULL_LIGHT);
+  // A page pushed on top registers its own gesture listener, then releases it when it closes.
+  offGesture();
+  onGesture(() => false);
+  offGesture();
+  assert.equal(activeListeners().gesture, 0);
+  page.onResume();
+  await flush();
+  assert.equal(activeListeners().gesture, 1);
+  emitGesture(GESTURE_LEFT);
+  await flush();
+  assert.ok(findText("color_temp (2/3)"));
+  page.onDestroy();
+});

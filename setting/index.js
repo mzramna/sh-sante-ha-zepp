@@ -2,6 +2,7 @@
 // Structured into 5 dedicated tabs: access, favorites, entities, areas, energy.
 import { gettext } from "i18n";
 import { SETTING } from "../shared/protocol.js";
+import { buildLabel } from "../utils/build-info.js";
 import { parseJson, readList } from "../shared/validate.js";
 import {
   SETTINGS_TABS,
@@ -19,6 +20,8 @@ import {
   setEnabled,
   setFavorite,
   moveToTop,
+  maskSecret,
+  tokenFromInput,
   moveFavorite,
   groupByArea,
   groupByEnergy,
@@ -29,11 +32,12 @@ const FILTER_KEY = "filter"; // entity search text
 const TYPE_FILTER_KEY = "entityTypeFilter"; // "interactive" | "sensors" | "all"
 const FILTER_FAV_KEY = "filterFav"; // toggle to only show favorite entities
 const PAGE_KEY = "entityPage"; // pagination page index for entities
+const AREA_PAGE_KEY = "areaPage"; // pagination page index for the areas tab (rows: area name or entity)
+const AREA_PAGE_SIZE = 10; // area headings and entity rows per page
 const THEME_KEY = "uiTheme"; // UI theme selection ("dark" | "light")
 const ERRORS_KEY = "settingsErrors";
 const MODE_LABELS = { none: "Off", zepp2hass: "zepp2hass", mobile_app: "Mobile app", rest: "REST API" };
 const RED = "#d32f2f";
-export const maskSecret = (t) => (t ? `••••••••${String(t).slice(-4)}` : "");
 
 const THEMES = {
   dark: {
@@ -206,8 +210,8 @@ AppSettingsPage({
             value: maskSecret(get(SETTING.TOKEN)),
             subStyle: { ...inputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
             onChange: (raw) => {
-              const v = String(raw || "").trim();
-              if (v && v !== maskSecret(get(SETTING.TOKEN))) store.setItem(SETTING.TOKEN, v);
+              const next = tokenFromInput(raw, get(SETTING.TOKEN));
+              if (next) store.setItem(SETTING.TOKEN, next);
             },
           }),
           Button({
@@ -462,25 +466,53 @@ AppSettingsPage({
         ];
       }
 
+      // A row per area name and a row per entity: a large install (many areas, many entities each)
+      // pages instead of building one settings page with hundreds of toggles.
+      const rowsList = [];
+      areaGroups.forEach((group) => {
+        rowsList.push({ kind: "area", group });
+        group.entities.forEach((item) => rowsList.push({ kind: "entity", item }));
+      });
+      const { items: pageRows, page, totalPages } = paginate(rowsList, Number(get(AREA_PAGE_KEY)) || 0, AREA_PAGE_SIZE);
+
+      const areaRows = pageRows.map((row) =>
+        row.kind === "area"
+          ? Subheading(`📍 ${row.group.name} (${row.group.entities.length})`)
+          : View({ style: rowStyle }, [
+              Toggle({
+                label: `${row.item.title} (${row.item.key})`,
+                value: row.item.value === true,
+                onChange: (on) => saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), row.item.key, on)),
+              }),
+            ])
+      );
+
+      const areaPagination =
+        totalPages > 1
+          ? [
+              View({ style: paginationStyle }, [
+                Button({
+                  label: gettext("Prev"),
+                  style: prevNextStyle,
+                  onClick: () => store.setItem(AREA_PAGE_KEY, String(Math.max(0, page - 1))),
+                }),
+                Text({ style: paginationTextStyle }, `${page + 1} / ${totalPages}`),
+                Button({
+                  label: gettext("Next"),
+                  style: prevNextStyle,
+                  onClick: () => store.setItem(AREA_PAGE_KEY, String(Math.min(totalPages - 1, page + 1))),
+                }),
+              ]),
+            ]
+          : [];
+
       return [
         View({ style: cardStyle }, [
           Heading("Areas"),
           Hint(gettext("Grouped by area from Home Assistant")),
         ]),
-        ...areaGroups.map((group) =>
-          View({ style: cardStyle }, [
-            Subheading(`📍 ${group.name} (${group.entities.length})`),
-            ...group.entities.map((item) =>
-              View({ style: rowStyle }, [
-                Toggle({
-                  label: `${item.title} (${item.key})`,
-                  value: item.value === true,
-                  onChange: (on) => saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), item.key, on)),
-                }),
-              ])
-            ),
-          ])
-        ),
+        ...areaRows,
+        ...areaPagination,
       ];
     };
 
@@ -542,6 +574,8 @@ AppSettingsPage({
     return View({ style: { padding: "12px 16px", backgroundColor: palette.bg, minHeight: "100vh" } }, [
       tabButtons,
       ...tabContent,
+      // Which package is installed (API level and version), to tell the 1.0, 3.6 and 4.0 builds apart.
+      Text({ style: hintStyle }, buildLabel()),
     ]);
   },
 });

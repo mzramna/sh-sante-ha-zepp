@@ -5,7 +5,10 @@ Control your Home Assistant devices from your Zepp OS watch and send health data
 <img src="images/img1.jpg" width="300" height="300"> <img src="images/img2.jpg" width="300" height="300">
 
 ## 🎨 Features
-- Control entities: lights (brightness when supported, effects), switches, fans, climate, covers, locks, vacuums, media players, alarm panels.
+- Control entities: lights, switches, fans, climate, covers, locks, vacuums, media players, alarm panels.
+- Lights show only the modes the entity supports (`supported_color_modes`): power/brightness, color temperature and color. Swipe sideways or tap outside the controls to change mode; the **digital crown** adjusts the current value (clockwise = up). Same on the 3.6/4.0 builds and on the legacy 1.0 build.
+- Energy dashboard (electricity, water, gas) from your energy sensors; the crown pages through the list.
+- Settings page with tabs (Access, Favorites, Entities, Areas, Energy), filters by type, text and favorites, and a masked token (only the last 4 characters are ever shown).
 - Run scenes, scripts, automations and buttons.
 - Show sensor values on the watch.
 - Favorites and areas.
@@ -22,7 +25,17 @@ Control your Home Assistant devices from your Zepp OS watch and send health data
 | 4.0 and 3.6 | `dist/ha-zepp-api4.0.zab`, `dist/ha-zepp-api3.6.zab` | Round Zepp OS watches with API level 3.6 or newer. Examples (untested): Amazfit Balance, Balance 2, Active 2, Cheetah, T-Rex 3 |
 | 1.0 | `dist/ha-zepp-api1.0.zab` (from `legacy/`) | Legacy Zepp OS 1.0 watches: Xiaomi/Amazfit Band 7, GTR 3, GTR 3 Pro, GTR mini, GTR 4, GTS 4 mini, Cheetah Pro, Active, Balance, T-Rex 2 |
 
-Some models appear in both lists. Install the 3.6/4.0 build if the watch's API level is 3.6 or newer; otherwise use 1.0.
+Some models appear in both lists (for example the Balance). Install the 3.6/4.0 build if the watch's API level is 3.6 or newer; otherwise use 1.0.
+
+**How to tell which build is installed:** the home screen of the watch and the bottom of the settings page show `API x.y · vN` (for example `API 4.0 · v2.0.0`). If it says `API 1.0`, you installed the legacy package.
+
+| Feature | 3.6 / 4.0 | 1.0 (legacy) |
+|---|---|---|
+| Light modes, swipe, tap and crown | yes | yes |
+| Energy dashboard | yes | yes |
+| Settings: tabs, filters, masked token, Refresh entities | 5 tabs: Access, Favorites, Entities, Areas, Energy | 5 tabs, same as 3.6/4.0 |
+| Cameras, Sleep as Android, mobile_app, zepp2hass, background sync | yes | no |
+| Direct watch Wi-Fi to Home Assistant (experimental, off) | flag only | **impossible** (API 1.0 has no HTTP on the watch) |
 
 **None of the modern builds has been tested on hardware yet.**
 
@@ -88,6 +101,7 @@ A step-by-step guide in Spanish: [general steps](https://aguacatec.es/instalar-h
 - Home Assistant to watch updates are polled while the app is open. Home Assistant notifications reach the watch through Zepp's phone-notification mirroring, for example `notify.mobile_app_<phone>`.
 - Modern builds need API level 3.6 or newer.
 - Camera snapshots are experimental.
+- Direct watch Wi-Fi (`--feature directWifi=true`) is experimental and **off by default**: the Zepp OS documentation has no HTTP API on the watch (`fetch` exists only in the phone's side service), so it is unconfirmed. When on, the Home Assistant address and token are also sent to the watch and stored there; when off, everything goes through the phone and the token never leaves it.
 - Modern builds are not yet tested on hardware.
 
 ## 🧪 Development
@@ -118,7 +132,7 @@ Project layout:
 - `utils/`: shared watch UI and theme tokens.
 - `shared/`: watch-to-phone protocol, used by both sides.
 - `setting/`: Zepp App settings page and translations.
-- `legacy/`: the original Zepp OS 1.0 app. No new features; bug fixes only (reverse-proxy base path, implicit globals, side requests that never answered on HTTP errors).
+- `legacy/`: the Zepp OS 1.0 app. It receives the light modes (swipe, tap, crown), the energy page and the phone settings with 5 tabs (Access, Favorites, Entities, Areas, Energy), including **Refresh entities** and the same energy classifier as the modern build; it does not get features that need API 3+ (cameras, Sleep as Android, mobile_app, zepp2hass, background sync, direct Wi-Fi).
 - `scripts/`: build, i18n and icon generator scripts.
 - `test/`: automated tests and the Zepp OS/ZML mocks.
 - `docs/`: notes.

@@ -66,6 +66,10 @@ export function isSensor(entity) {
   return SENSOR_DOMAINS.includes(domainOfEntity(entity));
 }
 
+// Device classes that are never energy or resource usage. Home Assistant marks a plain room
+// thermometer with state_class "measurement" too, so without this it would land in "other".
+const NON_ENERGY_CLASSES = ["temperature", "humidity", "pressure", "illuminance", "moisture", "wind_speed", "co2", "pm25"];
+
 /**
  * @param {any} entity
  */
@@ -102,6 +106,8 @@ export function energyCategory(entity) {
     return "water";
   }
 
+  if (NON_ENERGY_CLASSES.includes(deviceClass)) return null;
+
   // Heuristics for entity list items without full attributes
   if (/\b(power|energy|watt|kwh|voltage|current|electric)\b/i.test(text)) {
     return "electricity";
@@ -127,5 +133,21 @@ export function energyCategory(entity) {
 export function filterEnergy(entities) {
   if (!Array.isArray(entities)) return [];
   return entities.filter((e) => energyCategory(e) !== null);
+}
+
+// Buckets sensors into the energy page's tabs (electricity / water / gas / other) with the same
+// rules as energyCategory, so the watch page and the phone settings never disagree. Sensors that
+// are not about energy at all (a temperature, a door) are left out instead of landing in "other".
+/**
+ * @param {any} entities entity list
+ * @returns {{electricity: any[], water: any[], gas: any[], other: any[]}}
+ */
+export function categorizeEnergy(entities) {
+  const result = { electricity: [], water: [], gas: [], other: [] };
+  for (const entity of Array.isArray(entities) ? entities : []) {
+    const category = energyCategory(entity);
+    if (category) result[category].push(entity);
+  }
+  return result;
 }
 

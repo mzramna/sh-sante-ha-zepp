@@ -1,50 +1,23 @@
 import * as hmUI from "@zos/ui";
 import { getText } from "@zos/i18n";
 import { onGesture, offGesture, onDigitalCrown, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
+import { crownAccumulate } from "../../utils/crown.js";
 import { BasePage } from "@zeppos/zml/base-page";
 import { METHOD } from "../../shared/protocol.js";
-import { W, CX, TOP, MARGIN, COLOR, FONT } from "../../utils/theme.js";
+import { W, CX, MARGIN, COLOR, FONT } from "../../utils/theme.js";
 import { createTracked, clear, title, message, loading, entityCard, actionButton } from "../../utils/ui.js";
 import { requestOrDirect } from "../../utils/direct-http.js";
+import { categorizeEnergy } from "../../utils/groups.js";
 
 const PAGE_SIZE = 4;
 
+// `key` is a short translated label: the watch font has no emoji, so tabs are text, not icons.
 export const TABS = [
-  { id: "electricity", icon: "⚡", label: "Elétrica" },
-  { id: "water", icon: "💧", label: "Água" },
-  { id: "gas", icon: "🔥", label: "Gás" },
-  { id: "other", icon: "📊", label: "Outros" },
+  { id: "electricity", key: "tab_electricity" },
+  { id: "water", key: "tab_water" },
+  { id: "gas", key: "tab_gas" },
+  { id: "other", key: "tab_other" },
 ];
-
-/**
- * @param {any[]} [entities]
- */
-export function categorizeEnergy(entities = []) {
-  const result = { electricity: [], water: [], gas: [], other: [] };
-  for (const en of entities) {
-    if (!en || !en.entity_id) continue;
-    const id = en.entity_id.toLowerCase();
-    const domain = id.split(".")[0];
-    if (domain !== "sensor") continue;
-    const dc = (en.attributes?.device_class || "").toLowerCase();
-    const unit = (en.unit || en.attributes?.unit_of_measurement || "").toLowerCase();
-
-    if (dc === "gas" || id.includes("gas")) {
-      result.gas.push(en);
-    } else if (dc === "water" || id.includes("water") || id.includes("agua") || unit === "l" || unit === "gal" || (unit === "m³" && id.includes("water"))) {
-      result.water.push(en);
-    } else if (
-      dc === "energy" || dc === "power" || dc === "battery" || dc === "monetary" ||
-      ["kwh", "wh", "w", "kw", "va", "v", "a"].includes(unit) ||
-      id.includes("energy") || id.includes("power") || id.includes("kwh") || id.includes("consumo") || id.includes("electric") || id.includes("eletric")
-    ) {
-      result.electricity.push(en);
-    } else {
-      result.other.push(en);
-    }
-  }
-  return result;
-}
 
 Page(
   BasePage({
@@ -56,12 +29,26 @@ Page(
       categories: { electricity: [], water: [], gas: [], other: [] },
       gestureHandler: null,
       crownHandler: null,
+      crownAcc: 0, // degrees turned since the last page change
     },
     build() {
       this.state.alive = true;
       loading(this.state.widgets);
       this.setupControls();
+      this.bindInputs();
       this.load();
+    },
+    // Back from a page pushed over this one: that page holds the listeners now, so take them back.
+    onResume() {
+      this.bindInputs();
+    },
+    // The platform keeps one gesture and one crown listener, so release ours before registering.
+    bindInputs() {
+      const s = this.state;
+      offGesture();
+      onGesture(s.gestureHandler);
+      offDigitalCrown();
+      onDigitalCrown(s.crownHandler);
     },
     setupControls() {
       const s = this.state;
@@ -84,24 +71,24 @@ Page(
         }
         return false;
       };
-      onGesture(s.gestureHandler);
 
       s.crownHandler = (keyOrEvent, maybeDegree) => {
         if (!s.alive) return;
-        const delta = typeof maybeDegree === "number" ? maybeDegree : ((keyOrEvent?.degree ?? Number(keyOrEvent)) || 0);
-        if (!delta) return;
+        const turn = crownAccumulate(s.crownAcc, keyOrEvent, maybeDegree);
+        s.crownAcc = turn.acc;
+        const direction = turn.dir;
+        if (!direction) return;
         const activeTab = TABS[s.tabIndex].id;
         const items = s.categories[activeTab] || [];
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-        if (delta > 0 && s.pageIndex < totalPages - 1) {
+        if (direction > 0 && s.pageIndex < totalPages - 1) {
           s.pageIndex++;
           this.render();
-        } else if (delta < 0 && s.pageIndex > 0) {
+        } else if (direction < 0 && s.pageIndex > 0) {
           s.pageIndex--;
           this.render();
         }
       };
-      onDigitalCrown(s.crownHandler);
     },
     load() {
       return requestOrDirect(this, { method: METHOD.GET_ENTITIES, params: {} })
@@ -137,7 +124,8 @@ Page(
           y: tabY,
           w: tabWidth - 8,
           h: 44,
-          text: tab.icon,
+          text: getText(tab.key),
+          size: FONT.small,
           color: isActive ? COLOR.accent : COLOR.card,
           onClick: () => {
             if (s.tabIndex !== index) {

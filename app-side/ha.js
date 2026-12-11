@@ -2,9 +2,9 @@
 // failover live in http.js; this file maps HA data to the watch contract.
 import { SETTING, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { DOMAINS } from "../utils/theme.js";
-import { filterEnergy } from "../utils/groups.js";
 import { ENTITY_ID, NAME, parseJson, readList } from "../shared/validate.js";
 import { haRequest, HttpError } from "./http.js";
+import { FEATURES } from "../config/build.js";
 
 const get = (key) => settings.settingsStorage.getItem(key);
 const set = (key, value) => settings.settingsStorage.setItem(key, value);
@@ -145,40 +145,26 @@ export async function getAreas() {
 
 export function getConfig() {
   const favorites = parseJson(get(SETTING.FAVORITES), []);
+  // Direct watch Wi-Fi needs the HA address and token on the watch. Only sent with the experimental flag on.
+  const direct = FEATURES.directWifi
+    ? {
+        localUrl: (get(SETTING.LOCAL_URL) || "").trim(),
+        externalUrl: (get(SETTING.EXTERNAL_URL) || "").trim(),
+        token: (get(SETTING.TOKEN) || "").trim(),
+        // Direct requests bypass the phone, so the watch needs the enabled ids (GET_ENTITIES
+        // without params) and the zepp2hass webhook (SYNC_SENSORS) to do the same work.
+        zepp2hassUrl: (get(SETTING.ZEPP2HASS_URL) || "").trim(),
+        enabledIds: enabledIds(),
+      }
+    : {};
   return {
+    ...direct,
     favorites: Array.isArray(favorites) ? favorites : [],
     sensorMode: get(SETTING.SENSOR_MODE) || "none",
     syncInterval: Number(get(SETTING.SYNC_INTERVAL)) || 5,
     saaNotifyService: get(SETTING.SAA_NOTIFY_SERVICE) || "",
     saaStatusEntity: get(SETTING.SAA_STATUS_ENTITY) || "",
   };
-}
-
-export async function getEnergy() {
-  const states = await haRequest("/api/states");
-  const sensorStates = states.filter((s) => s.entity_id && s.entity_id.startsWith("sensor."));
-  const entities = sensorStates.map(toEntity);
-  return filterEnergy(entities);
-}
-
-/** @param {{entity_id?: string, visible?: boolean}} [params] */
-export function setEntityVisibility({ entity_id, visible } = {}) {
-  if (!entity_id) throw new Error("Missing entity_id");
-  const list = readList(get(SETTING.ENTITY_LIST));
-  const isVisible = Boolean(visible);
-  let found = false;
-  const updated = list.map((item) => {
-    if (item && item.key === entity_id) {
-      found = true;
-      return { ...item, value: isVisible };
-    }
-    return item;
-  });
-  if (!found) {
-    updated.push({ key: entity_id, title: entity_id, value: isVisible, area_id: "", area_name: "" });
-  }
-  set(SETTING.ENTITY_LIST, JSON.stringify(updated));
-  return { ok: true, entity_id, visible: isVisible };
 }
 
 function areaMappingTemplate() {
@@ -190,6 +176,18 @@ function areaMappingTemplate() {
 }
 
 const SUPPORTED = new Set(Object.keys(DOMAINS));
+
+// Unit and sensor classes of a live state, stored on its list item so the settings Energy and
+// Areas tabs can classify it without asking Home Assistant again.
+/** @param {{ attributes?: Record<string, any> } | null | undefined} state */
+function metaOf(state) {
+  const a = (state && state.attributes) || {};
+  return {
+    unit: typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "",
+    device_class: typeof a.device_class === "string" ? a.device_class : "",
+    state_class: typeof a.state_class === "string" ? a.state_class : "",
+  };
+}
 
 // Rebuilds the settings entity list from HA: known entities keep their order and
 // enabled flag, new supported entities are appended disabled, vanished ones dropped.
@@ -230,6 +228,7 @@ export async function refreshEntityList() {
       value: item.value === true,
       area_id: area.area_id || item.area_id || "",
       area_name: area.area_name || item.area_name || "",
+      ...metaOf(live.get(item.key)),
     });
   }
   for (const [key, s] of live) {
@@ -241,6 +240,7 @@ export async function refreshEntityList() {
         value: false,
         area_id: area.area_id || "",
         area_name: area.area_name || "",
+        ...metaOf(s),
       });
     }
   }

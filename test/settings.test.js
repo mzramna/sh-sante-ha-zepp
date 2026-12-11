@@ -539,6 +539,31 @@ test("areas tab: grouped by room with device visibility toggle", async () => {
   assert.equal(updated.find((e) => e.key === "switch.kitchen_fan").value, true);
 });
 
+test("areas tab: rows are paginated when the install has many areas and entities", async () => {
+  const entities = Array.from({ length: 6 }, (_, i) => ({
+    key: `light.room_${i}`,
+    title: `Lamp ${i}`,
+    value: true,
+    area_id: `room_${i}`,
+    area_name: `A${i}`,
+  }));
+  let tree = await open({ settingsActiveTab: "areas", [SETTING.ENTITY_LIST]: JSON.stringify(entities) });
+
+  // 6 area headings + 6 entity rows = 12 rows, 10 per page.
+  assert.ok(texts(tree).includes("📍 A0 (1)"));
+  assert.ok(!texts(tree).includes("📍 A5 (1)"), "the last area is on the second page");
+  assert.ok(texts(tree).includes("1 / 2"));
+
+  one(tree, "Button", "Next").props.onClick();
+  assert.equal(store.get("areaPage"), "1");
+  tree = build();
+  assert.ok(texts(tree).includes("📍 A5 (1)"));
+  assert.ok(!texts(tree).includes("📍 A0 (1)"));
+
+  one(tree, "Button", "Prev").props.onClick();
+  assert.equal(store.get("areaPage"), "0");
+});
+
 test("energy tab: sensors categorized with visibility toggles", async () => {
   const entities = [
     { key: "sensor.main_power", title: "Power", value: true, unit: "W" },

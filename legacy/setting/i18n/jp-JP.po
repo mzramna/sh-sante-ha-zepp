@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "検索"
-
 msgid "Access"
 msgstr "Home Assistantへのアクセス"
 
@@ -47,3 +44,57 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "エンティティを更新"
+
+msgid "AreasTab"
+msgstr "エリア"
+
+msgid "EnergyTab"
+msgstr "エネルギー"
+
+msgid "GroupedByArea"
+msgstr "Home Assistant のエリア別"
+
+msgid "EnergyElectricity"
+msgstr "電力"
+
+msgid "EnergyWater"
+msgstr "水道"
+
+msgid "EnergyGas"
+msgstr "ガス"
+
+msgid "EnergyOther"
+msgstr "その他"
+
+msgid "NoAreas"
+msgstr "エリアがまだありません。「アクセス」タブの「エンティティを更新」を使ってください。"
+
+msgid "NoEnergySensors"
+msgstr "エネルギーセンサーがまだありません。「アクセス」タブの「エンティティを更新」を使ってください。"
+
+msgid "DarkMode"
+msgstr "ダークモード"
+
+msgid "Favorite"
+msgstr "お気に入り"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "NoFavorites"
+msgstr "お気に入りがまだ選択されていません。下のエンティティの ★ お気に入り をタップして、クイックアクセスに追加してください！"
+
+msgid "Page"
+msgstr "ページ"
+
+msgid "Prev"
+msgstr "前へ"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "OnlyFavorites"
+msgstr "お気に入りのみ"

@@ -1,10 +1,19 @@
 import { gettext } from 'i18n'
+import { API_LEVEL, VERSION } from "../config/build";
+import {
+  maskToken,
+  tokenFromInput,
+  urlFromInput,
+  parseList,
+  isFavorite,
+  filterEntities,
+  paginate,
+  areaRowsOf,
+  groupByEnergy,
+  AREA_PAGE_SIZE,
+} from "./logic";
 
-// Mostra só o final do token: o campo não estoura a largura e a chave não fica exposta na tela.
-const maskToken = (t) => (t ? `••••••••${String(t).slice(-4)}` : "");
-const INTERACTIVE = ["light.", "switch.", "input_boolean.", "media_player.", "script.", "automation."];
-const SENSORS = ["sensor.", "binary_sensor."];
-const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"]];
+const TABS = [["access", "Access"], ["favorites", "Favorites"], ["entities", "Entities"], ["areas", "AreasTab"], ["energy", "EnergyTab"]];
 
 AppSettingsPage({
   state: {
@@ -13,17 +22,7 @@ AppSettingsPage({
   },
   setState(props) {
     this.state.props = props;
-    if (props.settingsStorage.getItem("entityList")) {
-      try {
-        this.state.entityList = JSON.parse(
-          props.settingsStorage.getItem("entityList")
-        );
-      } catch (e) {
-        this.state.entityList = [];
-      }
-    } else {
-      this.state.entityList = [];
-    }
+    this.state.entityList = parseList(props.settingsStorage.getItem("entityList"));
   },
   setItem() {
     const newStr = JSON.stringify(this.state.entityList);
@@ -235,14 +234,16 @@ AppSettingsPage({
       Text({ style: labelStyle }, gettext('IPLocal')),
       Text({ style: hintStyle }, "e.g. http://homeassistant.local:8123/"),
       TextInput({
-        settingsKey: "localHAIP",
+        value: props.settingsStorage.getItem("localHAIP") || "",
+        onChange: (raw) => props.settingsStorage.setItem("localHAIP", urlFromInput(raw)),
         subStyle: textInputStyle,
       }),
 
       Text({ style: labelStyle }, gettext('IPExternal')),
       Text({ style: hintStyle }, "e.g. https://aguacatec.es/"),
       TextInput({
-        settingsKey: "externalHAIP",
+        value: props.settingsStorage.getItem("externalHAIP") || "",
+        onChange: (raw) => props.settingsStorage.setItem("externalHAIP", urlFromInput(raw)),
         subStyle: textInputStyle,
       }),
 
@@ -252,11 +253,20 @@ AppSettingsPage({
         value: maskToken(props.settingsStorage.getItem("HAToken")),
         subStyle: { ...textInputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
         onChange: (raw) => {
-          const v = String(raw || "").trim();
-          if (!v || v === maskToken(props.settingsStorage.getItem("HAToken"))) return;
-          props.settingsStorage.setItem("HAToken", v);
+          const v = tokenFromInput(raw);
+          if (v !== null) props.settingsStorage.setItem("HAToken", v);
         },
       }),
+
+      // The phone side listens to this key and rebuilds entityList from Home Assistant.
+      Button({
+        label: gettext('RefreshEntities'),
+        style: { ...pillBtnStyle(theme.primaryBtn), height: "36px", lineHeight: "36px", marginTop: "12px" },
+        onClick: () => props.settingsStorage.setItem("listFetchRandom", String(Date.now())),
+      }),
+      ...(props.settingsStorage.getItem("entityListStatus")
+        ? [Text({ style: hintStyle }, props.settingsStorage.getItem("entityListStatus"))]
+        : []),
 
       View({
         style: {
@@ -385,44 +395,19 @@ AppSettingsPage({
     ]);
 
     // 4. Paginated Entities Section
-    const filter = (props.settingsStorage.getItem("filter") || "").toLowerCase().trim();
     const typeFilter = props.settingsStorage.getItem("entityTypeFilter") || "all";
-    const filteredEntities = this.state.entityList.filter((item) => {
-      if (!item || !item.key) return false;
-      const validDomain = (
-        item.key.startsWith('light.') ||
-        item.key.startsWith('switch.') ||
-        item.key.startsWith('input_boolean.') ||
-        item.key.startsWith('binary_sensor.') ||
-        item.key.startsWith('sensor.') ||
-        item.key.startsWith('media_player.') ||
-        item.key.startsWith('script.') ||
-        item.key.startsWith('automation.')
-      );
-      if (!validDomain) return false;
-      if (typeFilter === "interactive" && !INTERACTIVE.some((d) => item.key.startsWith(d))) return false;
-      if (typeFilter === "sensors" && !SENSORS.some((d) => item.key.startsWith(d))) return false;
-      if (filter) {
-        const matchesKey = item.key.toLowerCase().includes(filter);
-        const matchesTitle = item.title && item.title.toLowerCase().includes(filter);
-        return matchesKey || matchesTitle;
-      }
-      return true;
+    const filterFav = props.settingsStorage.getItem("filterFav") === "true";
+    const filteredEntities = filterEntities(this.state.entityList, {
+      type: typeFilter,
+      search: props.settingsStorage.getItem("filter") || "",
+      onlyFavorites: filterFav,
+      favorites,
     });
-
-    const PAGE_SIZE = 20;
-    const totalPages = Math.ceil(filteredEntities.length / PAGE_SIZE) || 1;
-    let pageRaw = props.settingsStorage.getItem("entityPage");
-    let currentPage = parseInt(pageRaw, 10);
-    if (isNaN(currentPage) || currentPage < 1) currentPage = 1;
-    if (currentPage > totalPages) currentPage = totalPages;
-
-    const startIdx = (currentPage - 1) * PAGE_SIZE;
-    const pageEntities = filteredEntities.slice(startIdx, startIdx + PAGE_SIZE);
+    const { items: pageEntities, page: currentPage, totalPages } = paginate(filteredEntities, props.settingsStorage.getItem("entityPage"));
 
     let entityRows = [];
     pageEntities.forEach((item) => {
-      const isFav = favorites.includes(item.key) || !!item.favorite;
+      const isFav = isFavorite(item, favorites);
       entityRows.push(
         View({
           style: {
@@ -479,8 +464,8 @@ AppSettingsPage({
       );
     });
 
-    const paginationControls = totalPages > 1
-      ? View({
+    const paginationRow = totalPages > 1
+      ? [View({
           style: {
             display: "flex",
             flexDirection: "row",
@@ -526,8 +511,8 @@ AppSettingsPage({
               }
             },
           }),
-        ])
-      : null;
+        ])]
+      : [];
 
     const entitiesCard = View({ style: cardStyle }, [
       Text({ style: sectionTitleStyle }, gettext('Entities')),
@@ -545,27 +530,18 @@ AppSettingsPage({
       }, [
         View({ style: { flex: 1 } }, [
           TextInput({
-            settingsKey: "filter",
+            // Controlled via value/onChange, the documented TextInput contract.
+            value: props.settingsStorage.getItem("filter") || "",
+            onChange: (raw) => {
+              props.settingsStorage.setItem("filter", String(raw || ""));
+              props.settingsStorage.setItem("entityPage", "1");
+            },
             subStyle: {
               ...textInputStyle,
               marginBottom: "0px",
             },
           }),
         ]),
-        Button({
-          label: gettext('Search'),
-          style: {
-            ...pillBtnStyle(theme.primaryBtn),
-            height: "40px",
-            lineHeight: "40px",
-            padding: "0 16px",
-          },
-          async onClick() {
-            props.settingsStorage.removeItem("entityList");
-            props.settingsStorage.setItem("entityPage", "1");
-            props.settingsStorage.setItem("listFetchRandom", String(Math.random()));
-          },
-        }),
       ]),
 
       View({ style: { display: "flex", flexDirection: "row", marginBottom: "10px" } },
@@ -577,10 +553,144 @@ AppSettingsPage({
             props.settingsStorage.setItem("entityPage", "1");
           },
         }))),
+      Toggle({
+        label: gettext('OnlyFavorites'),
+        value: filterFav,
+        onChange: (val) => {
+          props.settingsStorage.setItem("filterFav", String(val));
+          props.settingsStorage.setItem("entityPage", "1");
+        },
+      }),
       ...(filteredEntities.length === 0 ? [Text({ style: hintStyle }, gettext('NoMatch'))] : []),
-      ...(paginationControls ? [paginationControls] : []),
+      ...paginationRow,
       ...entityRows,
-      ...(paginationControls ? [paginationControls] : []),
+      ...paginationRow,
+    ]);
+
+    // 5. Areas tab: a row per area name and one per entity, paged like the entity list.
+    const areaRows = areaRowsOf(this.state.entityList);
+    const areaPageResult = paginate(areaRows, props.settingsStorage.getItem("areaPage"), AREA_PAGE_SIZE);
+    let areaElements = [];
+    areaPageResult.items.forEach((row) => {
+      if (row.kind === "area") {
+        areaElements.push(Text({ style: sectionTitleStyle }, `${row.group.name} (${row.group.entities.length})`));
+        return;
+      }
+      areaElements.push(
+        View({
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            padding: "10px 0",
+            borderBottom: `1px solid ${theme.itemBorder}`,
+          }
+        }, [
+          Toggle({
+            label: `${row.item.title} (${row.item.key})`,
+            value: !!row.item.value,
+            onChange: (val) => this.toggleEntity(row.item.key, val),
+          }),
+        ])
+      );
+    });
+
+    const areaPaginationRow = areaPageResult.totalPages > 1
+      ? [View({
+          style: {
+            display: "flex",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "12px 0 6px 0",
+          }
+        }, [
+          Button({
+            label: `◀ ${gettext('Prev')}`,
+            style: {
+              ...pillBtnStyle(areaPageResult.page > 1 ? theme.primaryBtn : theme.neutralBtn),
+              opacity: areaPageResult.page > 1 ? "1" : "0.5",
+              height: "32px",
+              lineHeight: "32px",
+              fontSize: "13px",
+            },
+            onClick: () => {
+              if (areaPageResult.page > 1) {
+                props.settingsStorage.setItem("areaPage", String(areaPageResult.page - 1));
+              }
+            },
+          }),
+          Text({
+            style: {
+              fontSize: "13px",
+              fontWeight: "600",
+              color: theme.textSecondary,
+            }
+          }, `${gettext('Page')} ${areaPageResult.page} / ${areaPageResult.totalPages}`),
+          Button({
+            label: `${gettext('Next')} ▶`,
+            style: {
+              ...pillBtnStyle(areaPageResult.page < areaPageResult.totalPages ? theme.primaryBtn : theme.neutralBtn),
+              opacity: areaPageResult.page < areaPageResult.totalPages ? "1" : "0.5",
+              height: "32px",
+              lineHeight: "32px",
+              fontSize: "13px",
+            },
+            onClick: () => {
+              if (areaPageResult.page < areaPageResult.totalPages) {
+                props.settingsStorage.setItem("areaPage", String(areaPageResult.page + 1));
+              }
+            },
+          }),
+        ])]
+      : [];
+
+    const areasCard = View({ style: cardStyle }, [
+      Text({ style: sectionTitleStyle }, gettext('AreasTab')),
+      Text({ style: hintStyle }, gettext('GroupedByArea')),
+      ...(areaRows.length === 0
+        ? [Text({ style: hintStyle }, gettext('NoAreas'))]
+        : [...areaElements, ...areaPaginationRow]),
+    ]);
+
+    // 6. Energy tab: the same categories as the energy page, with a visibility toggle per sensor.
+    const energyGroups = groupByEnergy(this.state.entityList);
+    const energyCategories = [
+      ["electricity", "EnergyElectricity"],
+      ["water", "EnergyWater"],
+      ["gas", "EnergyGas"],
+      ["other", "EnergyOther"],
+    ];
+    const energyTotal = energyCategories.reduce((sum, cat) => sum + energyGroups[cat[0]].length, 0);
+
+    let energyElements = [];
+    energyCategories.forEach((cat) => {
+      if (!energyGroups[cat[0]].length) return;
+      energyElements.push(Text({ style: labelStyle }, `${gettext(cat[1])} (${energyGroups[cat[0]].length})`));
+      energyGroups[cat[0]].forEach((item) => {
+        energyElements.push(
+          View({
+            style: {
+              display: "flex",
+              flexDirection: "column",
+              padding: "10px 0",
+              borderBottom: `1px solid ${theme.itemBorder}`,
+            }
+          }, [
+            Toggle({
+              label: `${item.title} (${item.key})`,
+              value: !!item.value,
+              onChange: (val) => this.toggleEntity(item.key, val),
+            }),
+          ])
+        );
+      });
+    });
+
+    const energyCard = View({ style: cardStyle }, [
+      Text({ style: sectionTitleStyle }, gettext('EnergyTab')),
+      ...(energyTotal === 0
+        ? [Text({ style: hintStyle }, gettext('NoEnergySensors'))]
+        : energyElements),
     ]);
 
     return Section({
@@ -591,13 +701,14 @@ AppSettingsPage({
       }
     }, [
       headerCard,
-      View({ style: { display: "flex", flexDirection: "row", justifyContent: "space-between", marginBottom: "16px" } },
+      View({ style: { display: "flex", flexDirection: "row", flexWrap: "wrap", marginBottom: "16px" } },
         TABS.map(([id, label]) => Button({
           label: gettext(label),
-          style: { ...pillBtnStyle(activeTab === id ? theme.primaryBtn : theme.neutralBtn), flex: 1, margin: "0 3px" },
+          style: { ...pillBtnStyle(activeTab === id ? theme.primaryBtn : theme.neutralBtn), flex: "1 1 30%", margin: "3px" },
           onClick: () => props.settingsStorage.setItem("settingsActiveTab", id),
         }))),
-      { access: accessCard, favorites: favoritesCard, entities: entitiesCard }[activeTab],
+      { access: accessCard, favorites: favoritesCard, entities: entitiesCard, areas: areasCard, energy: energyCard }[activeTab],
+      Text({ style: { ...hintStyle, textAlign: "center", marginTop: "4px" } }, `API ${API_LEVEL} · v${VERSION}`),
     ]);
   },
 });

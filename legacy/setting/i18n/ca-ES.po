@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "Cerca"
-
 msgid "Access"
 msgstr "Accés a Home Assistant"
 
@@ -47,3 +44,57 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Actualitza entitats"
+
+msgid "AreasTab"
+msgstr "Àrees"
+
+msgid "EnergyTab"
+msgstr "Energia"
+
+msgid "GroupedByArea"
+msgstr "Agrupades per àrea a Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Electricitat"
+
+msgid "EnergyWater"
+msgstr "Aigua"
+
+msgid "EnergyGas"
+msgstr "Gas"
+
+msgid "EnergyOther"
+msgstr "Altres"
+
+msgid "NoAreas"
+msgstr "Encara no hi ha àrees. Fes servir Actualitza entitats a la pestanya Accés."
+
+msgid "NoEnergySensors"
+msgstr "Encara no hi ha sensors d'energia. Fes servir Actualitza entitats a la pestanya Accés."
+
+msgid "DarkMode"
+msgstr "Mode fosc"
+
+msgid "Favorite"
+msgstr "Preferit"
+
+msgid "Next"
+msgstr "Següent"
+
+msgid "NoFavorites"
+msgstr "Encara no hi ha preferits seleccionats. Marca ★ Preferit a qualsevol entitat de sota per afegir-la a l'accés ràpid!"
+
+msgid "Page"
+msgstr "Pàgina"
+
+msgid "Prev"
+msgstr "Anterior"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "OnlyFavorites"
+msgstr "Només preferits"

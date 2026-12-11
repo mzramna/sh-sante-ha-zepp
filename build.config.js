@@ -35,6 +35,10 @@ const MODERN = {
     zepp2hass: true,
     mobileApp: true,
     camera: false, // experimental: watch-side JPEG rendering is unverified
+    // experimental: the Zepp OS docs have no HTTP/Wi-Fi API on the watch (fetch exists only in the phone's
+    // side service), so direct watch -> HA requests are unconfirmed. Turning it on also sends the HA URLs and
+    // token to the watch (localStorage). Off: every request goes through the phone.
+    directWifi: false,
     sleepAsAndroid: true,
     notification: true,
     toast: true,

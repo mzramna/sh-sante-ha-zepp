@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // Pages load once per process (openOnce), so V8 coverage counts every test here.
 import { state, reset, respond, openOnce as open, texts, findText, click, clickable, flush } from "./helpers/watch.js";
-import { emitDigitalCrown, emitGesture, GESTURE_LEFT, GESTURE_RIGHT } from "./mocks/zos/interaction.js";
+import { emitDigitalCrown, emitGesture, GESTURE_LEFT, GESTURE_RIGHT, onGesture, offGesture, onDigitalCrown, offDigitalCrown, registrations } from "./mocks/zos/interaction.js";
 import { FEATURES } from "../config/build.js";
 import { COLOR, DOMAINS } from "../utils/theme.js";
 import { GROUP_DOMAINS } from "../utils/groups.js";
@@ -586,28 +586,6 @@ test("every domain with a tap or a page belongs to exactly one home group", () =
   }
 });
 
-test("area route: toggling device visibility sends SET_ENTITY_VISIBILITY", async () => {
-  setup({
-    GET_AREAS: [{ area_id: "kitchen", name: "Kitchen", entity_ids: ["light.a"] }],
-    GET_ENTITIES: byIds,
-    SET_ENTITY_VISIBILITY: { ok: true },
-  });
-  const page = await open("page/entities/index.js", { area_id: "kitchen", name: "Kitchen" });
-  assert.ok(texts().includes("Kitchen"));
-  assert.ok(texts().includes("Lamp"));
-
-  const visBtn = findText("👁");
-  assert.ok(visBtn, "visibility button shown for area device");
-  state.requests = [];
-  await click(visBtn);
-
-  const req = state.requests.find((r) => r.method === "SET_ENTITY_VISIBILITY");
-  assert.ok(req, "SET_ENTITY_VISIBILITY called");
-  assert.deepEqual(req.params, { entity_id: "light.a", visible: false });
-  assert.ok(texts().includes("✕"), "visibility button toggled to hidden icon");
-  page.onDestroy();
-});
-
 test("entities page: crown scroll and lateral swipe navigates pages", async () => {
   const many = Array.from({ length: 15 }, (_, i) => ent(`switch.s${i}`, `Switch ${i}`));
   setup({ GET_ENTITIES: many });
@@ -615,12 +593,12 @@ test("entities page: crown scroll and lateral swipe navigates pages", async () =
   assert.ok(texts().includes("1/2"));
 
   // Crown scroll down: page 2
-  emitDigitalCrown(1);
+  emitDigitalCrown(-31);
   await flush();
   assert.ok(texts().includes("2/2"));
 
   // Crown scroll up: page 1
-  emitDigitalCrown(-1);
+  emitDigitalCrown(31);
   await flush();
   assert.ok(texts().includes("1/2"));
 
@@ -672,7 +650,7 @@ test("areas page: crown scroll and lateral swipe navigates areas", async () => {
   assert.ok(texts().includes("Area 0"));
 
   // Crown scroll down
-  emitDigitalCrown(1);
+  emitDigitalCrown(-31);
   await flush();
   assert.ok(texts().includes("2/2"));
   assert.ok(texts().includes("Area 6"));
@@ -685,3 +663,60 @@ test("areas page: crown scroll and lateral swipe navigates areas", async () => {
   page.onDestroy();
 });
 
+test("entities page: small crown turns add up and only a turn past 30 degrees changes the page", async () => {
+  const many = Array.from({ length: 15 }, (_, i) => ent(`switch.s${i}`, `Switch ${i}`));
+  setup({ GET_ENTITIES: many });
+  const page = await open("page/entities/index.js", { group: "devices" });
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("1/2"), "one small turn stays on page 1");
+  emitDigitalCrown(-10);
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("1/2"), "exactly 30 degrees still stays");
+  emitDigitalCrown(-10);
+  await flush();
+  assert.ok(texts().includes("2/2"), "past 30 degrees moves one page");
+  page.onDestroy();
+});
+
+test("entities page: onResume takes the gesture and crown back after a page pushed over it", async () => {
+  const many = Array.from({ length: 15 }, (_, i) => ent(`switch.s${i}`, `Switch ${i}`));
+  setup({ GET_ENTITIES: many });
+  const page = await open("page/entities/index.js", { group: "devices" });
+  // A page pushed on top registers its own listeners (the platform keeps one of each).
+  offGesture();
+  onGesture(() => false);
+  offDigitalCrown();
+  onDigitalCrown(() => {});
+  const before = { ...registrations };
+  page.onResume();
+  assert.deepEqual(registrations, before, "re-binding drops the other page's listeners without a refused registration");
+  assert.equal(emitGesture(GESTURE_LEFT), true);
+  await flush();
+  assert.ok(texts().includes("2/2"));
+  emitDigitalCrown(31);
+  await flush();
+  assert.ok(texts().includes("1/2"));
+  page.onDestroy();
+});
+
+test("areas page: onResume takes the gesture and crown back after a page pushed over it", async () => {
+  const manyAreas = Array.from({ length: 8 }, (_, i) => ({ area_id: `area_${i}`, name: `Area ${i}`, entity_ids: [`light.${i}`] }));
+  setup({ GET_AREAS: manyAreas });
+  const page = await open("page/areas/index.js");
+  offGesture();
+  onGesture(() => false);
+  offDigitalCrown();
+  onDigitalCrown(() => {});
+  const before = { ...registrations };
+  page.onResume();
+  assert.deepEqual(registrations, before);
+  assert.equal(emitGesture(GESTURE_LEFT), true);
+  await flush();
+  assert.ok(texts().includes("2/2"));
+  emitDigitalCrown(31);
+  await flush();
+  assert.ok(texts().includes("1/2"));
+  page.onDestroy();
+});

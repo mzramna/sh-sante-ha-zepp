@@ -47,8 +47,6 @@ export const METHOD = {
   CAMERA_SNAPSHOT: "CAMERA_SNAPSHOT",
   // {payload} -> {interval: minutes}  (payload: shared/zepp2hass.js shape)
   SYNC_SENSORS: "SYNC_SENSORS",
-  GET_ENERGY: "GET_ENERGY",
-  SET_ENTITY_VISIBILITY: "SET_ENTITY_VISIBILITY",
 };
 
 // settings.settingsStorage keys (phone). The first three keep their 1.x names so

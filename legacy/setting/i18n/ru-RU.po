@@ -1,6 +1,3 @@
-msgid "Search"
-msgstr "Поиск"
-
 msgid "Access"
 msgstr "Доступ к Home Assistant"
 
@@ -48,3 +45,57 @@ msgstr "NoMatch"
 
 msgid "Favorites"
 msgstr "Favorites"
+
+msgid "RefreshEntities"
+msgstr "Обновить объекты"
+
+msgid "AreasTab"
+msgstr "Зоны"
+
+msgid "EnergyTab"
+msgstr "Энергия"
+
+msgid "GroupedByArea"
+msgstr "Сгруппировано по зонам Home Assistant"
+
+msgid "EnergyElectricity"
+msgstr "Электричество"
+
+msgid "EnergyWater"
+msgstr "Вода"
+
+msgid "EnergyGas"
+msgstr "Газ"
+
+msgid "EnergyOther"
+msgstr "Другое"
+
+msgid "NoAreas"
+msgstr "Зон пока нет. Нажмите «Обновить объекты» на вкладке «Доступ»."
+
+msgid "NoEnergySensors"
+msgstr "Датчиков энергии пока нет. Нажмите «Обновить объекты» на вкладке «Доступ»."
+
+msgid "DarkMode"
+msgstr "Тёмная тема"
+
+msgid "Favorite"
+msgstr "Избранное"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "NoFavorites"
+msgstr "Избранное пока не выбрано. Отметьте ★ Избранное у любого объекта ниже, чтобы добавить его в быстрый доступ!"
+
+msgid "Page"
+msgstr "Страница"
+
+msgid "Prev"
+msgstr "Назад"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "OnlyFavorites"
+msgstr "Только избранное"

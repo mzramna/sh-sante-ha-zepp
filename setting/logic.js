@@ -188,3 +188,26 @@ export function groupByEnergy(entities) {
 }
 
 export const groupByEnergyCategory = groupByEnergy;
+
+// Token field: only the last 4 characters are ever shown. A token of 4 characters or fewer shows
+// no characters at all (showing its tail would be showing all of it).
+/** @param {any} token stored token */
+export const maskSecret = (token) => {
+  const t = String(token || "");
+  if (!t) return "";
+  return t.length <= 4 ? "••••••••" : `••••••••${t.slice(-4)}`;
+};
+
+// What to store when the token field changes, or null to keep the current token. The field opens
+// with the mask, so a pasted token can arrive with the mask in front of it (or with line breaks
+// from a copy): those inputs must never reach storage, or every Home Assistant call fails with 401.
+/**
+ * @param {any} raw typed or pasted token
+ * @param {any} current stored token
+ * @returns {string|null}
+ */
+export function tokenFromInput(raw, current) {
+  const v = String(raw || "").replace(/\s+/g, "");
+  if (!v || v.includes("•") || v === maskSecret(current)) return null;
+  return v;
+}

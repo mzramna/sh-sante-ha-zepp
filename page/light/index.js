@@ -2,16 +2,39 @@ import { getText } from "@zos/i18n";
 import { push } from "@zos/router";
 import * as hmUI from "@zos/ui";
 import { onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
-import { CX, COLOR, DOMAINS, FONT, MARGIN, W, hsvToHex } from "../../utils/theme.js";
+import { CX, COLOR, DOMAINS, FONT, H, MARGIN, W, hsvToHex } from "../../utils/theme.js";
 import { entityPage } from "../../utils/entity-page.js";
 import { actionButton, createTracked, formatState, title, valueRing } from "../../utils/ui.js";
 import { lightModes } from "../../utils/features.js";
 
-const MODE_NAMES = {
-  brightness: "Potência",
-  color_temp: "Tonalidade",
-  color: "Coloração",
-};
+// Registers the swipe handler. Zepp keeps one gesture listener, so release the old one first;
+// a page pushed on top may have taken the slot while this page was below it.
+/** @param {any} page the entityPage instance (state + render) */
+function listenGesture(page) {
+  const s = page.state;
+  s.gestureRegistered = true;
+  s.gestureHandler = (event) => {
+    if (!s.alive) return false;
+    const currentModes = lightModes(page.state.entity?.attributes?.supported_color_modes, page.state.entity?.attributes);
+    if (currentModes.length <= 1) return false;
+    if (event === GESTURE_LEFT) {
+      s.modeIndex = (s.modeIndex + 1) % currentModes.length;
+      page.render();
+      return true;
+    }
+    if (event === GESTURE_RIGHT) {
+      if (s.modeIndex > 0) {
+        s.modeIndex = s.modeIndex - 1;
+        page.render();
+        return true;
+      }
+      return false;
+    }
+    return false;
+  };
+  offGesture();
+  onGesture(s.gestureHandler);
+}
 
 // Named so the object is not an inline literal: entityPage's JSDoc type has no onResume key.
 const options = {
@@ -26,28 +49,15 @@ const options = {
       s.modeIndex = 0;
     }
 
-    if (!s.gestureRegistered) {
-      s.gestureRegistered = true;
-      s.gestureHandler = (event) => {
-        if (!s.alive) return false;
-        const currentModes = lightModes(this.state.entity?.attributes?.supported_color_modes, this.state.entity?.attributes);
-        if (currentModes.length <= 1) return false;
-        if (event === GESTURE_LEFT) {
-          s.modeIndex = (s.modeIndex + 1) % currentModes.length;
-          this.render();
-          return true;
-        }
-        if (event === GESTURE_RIGHT) {
-          if (s.modeIndex > 0) {
-            s.modeIndex = s.modeIndex - 1;
-            this.render();
-            return true;
-          }
-          return false;
-        }
-        return false;
-      };
-      onGesture(s.gestureHandler);
+    if (!s.gestureRegistered) listenGesture(this);
+
+    // Drawn first, so it sits under the title and controls; a tap on empty space changes the mode.
+    if (modes.length > 1) {
+      const overlay = createTracked(w, hmUI.widget.FILL_RECT, { x: 0, y: 0, w: W, h: H, color: COLOR.bg });
+      overlay.addEventListener(hmUI.event.CLICK_UP, () => {
+        s.modeIndex = (s.modeIndex + 1) % modes.length;
+        this.render();
+      });
     }
 
     title(w, entity.name);
@@ -70,8 +80,8 @@ const options = {
 
     if (modes.length) {
       const mode = modes[s.modeIndex];
-      const translatedMode = getText(`mode_${mode}`);
-      const modeName = translatedMode && translatedMode !== `mode_${mode}` ? translatedMode : MODE_NAMES[mode] || mode;
+      // The catalogues carry one label per mode id (i18n-src/E.json: brightness, color_temp, color).
+      const modeName = getText(mode);
       const modeLabel = modes.length > 1 ? `${modeName} (${s.modeIndex + 1}/${modes.length})` : modeName;
 
       createTracked(w, hmUI.widget.TEXT, {
@@ -85,13 +95,6 @@ const options = {
         align_h: hmUI.align.CENTER_H,
         align_v: hmUI.align.CENTER_V,
       });
-
-      const cycleMode = () => {
-        if (modes.length > 1) {
-          s.modeIndex = (s.modeIndex + 1) % modes.length;
-          this.render();
-        }
-      };
 
       if (mode === "brightness") {
         const val = attrs.brightness_pct !== undefined
@@ -108,7 +111,6 @@ const options = {
           color: DOMAINS.light.color,
           onChange: this.debounced("brightness", (v) => this.act("turn_on", { brightness_pct: v })),
           onCenterClick: () => this.act("toggle"),
-          onOutsideClick: cycleMode,
         });
       } else if (mode === "color_temp") {
         const minK = attrs.min_color_temp_kelvin || (attrs.max_mireds ? Math.round(1000000 / attrs.max_mireds) : 2700);
@@ -125,11 +127,11 @@ const options = {
           color: 0xffb14e,
           onChange: this.debounced("color_temp", (v) => this.act("turn_on", { color_temp_kelvin: v })),
           onCenterClick: () => this.act("toggle"),
-          onOutsideClick: cycleMode,
         });
       } else if (mode === "color") {
         const currentHue = attrs.hs_color ? attrs.hs_color[0] : 0;
-        const initialColor = hsvToHex(currentHue, 100, 100);
+        const sat = attrs.hs_color?.[1] ?? 100; // keep the lamp's saturation; a hue change must not reset it
+        const initialColor = hsvToHex(currentHue, sat, 100);
 
         let ring;
         ring = valueRing(w, {
@@ -141,18 +143,18 @@ const options = {
           unit: "°",
           color: initialColor,
           onChange: this.debounced("color", (v) => {
-            const hex = hsvToHex(v, 100, 100);
+            const hex = hsvToHex(v, sat, 100);
             ring.set(v, hex);
-            this.act("turn_on", { hs_color: [v, 100] });
+            this.act("turn_on", { hs_color: [v, sat] });
           }),
           onCenterClick: () => this.act("toggle"),
-          onOutsideClick: cycleMode,
         });
       }
     }
   },
   // Back from the effect picker: show the effect that was just set.
   onResume() {
+    listenGesture(this);
     this.load();
   },
   onDestroy() {
@@ -160,6 +162,7 @@ const options = {
       offGesture();
       this.state.gestureHandler = null;
     }
+    this.state.gestureRegistered = false;
   },
 };
 
