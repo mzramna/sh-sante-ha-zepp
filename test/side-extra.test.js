@@ -415,6 +415,16 @@ test("webhook keeps the registration on a server error other than 410", async ()
   assert.ok(store[SETTING.MOBILE_APP]);
 });
 
+test("webhook moves to the next URL on a gateway status and reports it when all fail", async () => {
+  store[SETTING.MOBILE_APP] = JSON.stringify({ webhook_id: "wh", cloudhook_url: "https://c", remote_ui_url: "https://ui/" });
+  let n = 0;
+  const calls = installFetch([[() => true, () => (++n === 1 ? json(530, {}) : json(200, {}))]]);
+  await mobileApp.webhook("x", {});
+  assert.equal(calls.length, 2);
+  installFetch([[() => true, json(530, {})]]);
+  await assert.rejects(mobileApp.webhook("x", {}), /Connection error: HTTP 530/);
+});
+
 test("updateSensors treats binary sensors as booleans and skips missing paths", async () => {
   store[SETTING.MOBILE_APP] = JSON.stringify({ webhook_id: "wh", cloudhook_url: "https://c" });
   const calls = installFetch([[() => true, json(200, {})]]);

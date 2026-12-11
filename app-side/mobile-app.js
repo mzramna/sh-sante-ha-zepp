@@ -2,7 +2,7 @@
 // watch as a device, then pushes sensor states through the registration's webhook.
 import { SETTING } from "../shared/protocol.js";
 import { SENSOR_DEFS, getPath } from "../shared/zepp2hass.js";
-import { request, haRequest, joinUrl, baseUrls, HttpError, errorText } from "./http.js";
+import { request, haRequest, joinUrl, baseUrls, HttpError, errorText, GATEWAY_STATUSES } from "./http.js";
 
 const get = (key) => settings.settingsStorage.getItem(key);
 
@@ -80,7 +80,7 @@ function webhookUrls(reg) {
   ].filter(Boolean);
 }
 
-// Webhooks need no token. Network errors try the next URL; an HTTP error is final.
+// Webhooks need no token. Network errors and gateway statuses (530, 502...) try the next URL; other HTTP errors are final.
 export async function webhook(type, data) {
   const reg = load();
   if (!reg || !reg.webhook_id) throw new Error("Not registered: press Register in the settings");
@@ -91,7 +91,7 @@ export async function webhook(type, data) {
     try {
       return await request(url, { method: "POST", body: { type, data } });
     } catch (e) {
-      if (!(e instanceof HttpError)) {
+      if (!(e instanceof HttpError) || GATEWAY_STATUSES.includes(e.status)) {
         lastError = e;
         continue;
       }
