@@ -274,6 +274,16 @@ test("registration failures (HTTP error, no token, no address) go to status", as
   assert.match(saved("status").message, /Connection error: unreachable/);
 });
 
+test("registration: a gateway status (530) on the local URL falls through to the external one", async () => {
+  await registerWith({ localHAIP: BASE, externalHAIP: "https://ext", HAToken: "t" }, [
+    [`${BASE}/api/mobile_app/registrations`, { status: 530, body: "" }],
+    ["https://ext/api/mobile_app/registrations", ok({ webhook_id: "wh8", secret: "s" })],
+    ["https://ext/api/webhook/wh8", ok({})],
+  ]);
+  assert.equal(saved("mobileApp").webhook_id, "wh8");
+  assert.deepEqual(saved("status"), { ok: true, message: "Registered" });
+});
+
 test("hmSensor readings become the modern payload and rest falls back to UPDATE_SENSORS", async () => {
   const hm = installHm();
   const sensor = {
@@ -342,5 +352,10 @@ test("mobile-app webhook: a gateway status (530) tries the next URL", async () =
       return { ok: url };
     },
   });
-  assert.notEqual((await createMobileApp(io).webhook("t", {})).ok, "https://hook");
+  const urls = [];
+  const post = io.post;
+  io.post = async (url, ...a) => (urls.push(url), post(url, ...a));
+  const r = await createMobileApp(io).webhook("t", {});
+  assert.equal(urls.length, 2);
+  assert.equal(r.ok, urls[1]);
 });
