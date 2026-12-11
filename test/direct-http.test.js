@@ -19,6 +19,7 @@ import {
   resetDirectBackoff,
   directUnavailableReason,
   phoneAvailable,
+  GATEWAY_STATUSES,
 } from "../utils/direct-http.js";
 
 const realFetch = globalThis.fetch;
@@ -528,5 +529,61 @@ test("a failed direct write still starts the Wi-Fi backoff", async () => {
   const n = log.length;
   await requestOrDirect(mkPhone(), CALL); // Wi-Fi in backoff: goes to the phone
   assert.equal(log.length, n, "second tap skips the dead Wi-Fi");
+  resetDirectBackoff();
+});
+
+test("gateway statuses (502/503/521-523/525/526/530) are transport failures; 504/524 and the rest answered", async () => {
+  assert.deepEqual(GATEWAY_STATUSES, [502, 503, 521, 522, 523, 525, 526, 530]);
+  const cfg = { localUrl: "http://l", externalUrl: "http://e", token: "t" };
+  for (const code of GATEWAY_STATUSES) {
+    resetDirectBackoff();
+    const urls = [];
+    globalThis.fetch = async (o) => (urls.push(o.url), o.url.startsWith("http://l") ? { status: code, body: "x" } : { status: 200, body: "{}" });
+    await directHaRequest("/api/states", {}, cfg);
+    assert.deepEqual(urls, ["http://l/api/states", "http://e/api/states"], `${code}: next URL`);
+    urls.length = 0;
+    await directHaRequest("/api/states", {}, cfg); // lastGoodBase is the external URL, not the gateway one
+    assert.deepEqual(urls, ["http://e/api/states"]);
+    // a write is repeated on the next URL: the first never reached HA
+    resetDirectBackoff();
+    urls.length = 0;
+    await directHaRequest("/api/services/a/b", { method: "POST", write: true }, cfg);
+    assert.equal(urls.length, 2, `${code}: write retried`);
+  }
+  for (const code of [504, 524, 500, 401]) {
+    resetDirectBackoff();
+    const urls = [];
+    globalThis.fetch = async (o) => (urls.push(o.url), { status: code, body: "x" });
+    await assert.rejects(() => directHaRequest("/api/states", {}, cfg), new RegExp(`HTTP ${code}`));
+    assert.equal(urls.length, 1, `${code}: answered`);
+  }
+  resetDirectBackoff();
+});
+
+test("requestOrDirect: a gateway status is a transport failure (Wi-Fi backoff, next route, writes repeated)", async () => {
+  resetDirectBackoff();
+  saveDirectConfig(cfgOf("watch_first"));
+  const log = [];
+  globalThis.fetch = async (o) => (log.push(o.url), { status: 530, body: "" });
+  const phone = mkPhone();
+  assert.equal((await requestOrDirect(phone, GET)).name, "BLE");
+  const n = log.length;
+  await requestOrDirect(phone, CALL);
+  assert.equal(log.length, n, "backoff started by the gateway error");
+  resetDirectBackoff();
+  // a write: direct 530 does not reach HA, so the phone is tried
+  const phone2 = mkPhone();
+  await requestOrDirect(phone2, CALL);
+  assert.equal(phone2.asked.length, 1);
+  // "HTTP 530" from the phone: not an HA answer, so the Wi-Fi is tried next
+  resetDirectBackoff();
+  saveDirectConfig(cfgOf("phone_first"));
+  globalThis.fetch = okFetch();
+  const gw = { request: async () => { throw new Error("HTTP 530"); } };
+  assert.equal((await requestOrDirect(gw, GET)).state, "on");
+  const gwWrite = { request: async () => { throw new Error("HTTP 502"); } };
+  assert.deepEqual(await requestOrDirect(gwWrite, CALL), { ok: true });
+  // 504 from the phone is still "answered"
+  await assert.rejects(() => requestOrDirect({ request: async () => { throw new Error("HTTP 504"); } }, GET), /HTTP 504/);
   resetDirectBackoff();
 });

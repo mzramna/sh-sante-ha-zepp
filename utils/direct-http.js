@@ -11,6 +11,13 @@ import { ENTITY_ID, NAME, normalizeConnectionMode } from "../shared/validate.js"
 import { areasTemplate } from "../shared/ha-templates.js";
 import { SENSOR_DEFS, getPath } from "../shared/zepp2hass.js";
 
+/**
+ * HTTP statuses sent by a gateway/proxy/tunnel in front of HA (not by HA itself): the request did not reach HA,
+ * so they count as transport failures (next URL/route, no lastGoodBase, Wi-Fi backoff) and repeating a write is safe.
+ * 504/524 are not here: the gateway may have forwarded the request, so they stay "answered".
+ */
+export const GATEWAY_STATUSES = [502, 503, 521, 522, 523, 525, 526, 530];
+
 const KEY_HA_CONFIG = "ha_direct_config";
 const TIMEOUT_MS = 4000;
 
@@ -173,7 +180,9 @@ export async function directFetch(url, { method = "GET", headers = {}, body, tim
   }
   if (res.status < 200 || res.status >= 300) {
     const err = new Error(`HTTP ${res.status}`);
-    /** @type {any} */ (err).status = res.status;
+    // A gateway status carries no `status`: callers read that as "HA answered".
+    if (GATEWAY_STATUSES.includes(res.status)) /** @type {any} */ (err).gateway = true;
+    else /** @type {any} */ (err).status = res.status;
     throw err;
   }
   return data;
@@ -196,7 +205,7 @@ export async function directHaRequest(path, { write = false, ...opts } = {}, cfg
       return data;
     } catch (e) {
       if (e && typeof /** @type {any} */ (e).status === "number") lastGoodBase = base; // HTTP error: this URL did answer
-      if (write || (e && typeof /** @type {any} */ (e).status === "number")) throw e;
+      if ((write && !(e && /** @type {any} */ (e).gateway)) || (e && typeof /** @type {any} */ (e).status === "number")) throw e;
       lastErr = e;
     }
   }
@@ -316,7 +325,17 @@ export async function tryDirectMethod(method, params = {}, cfg = loadDirectConfi
 const callPhone = (requester, req, opts) => (opts !== undefined ? requester.request(req, opts) : requester.request(req));
 // The phone side service forwards only e.message, so an HA error from it reads "HTTP 500" (format: HttpError in app-side/http.js).
 /** @param {any} e */
-const hasStatus = (e) => Boolean(e) && (typeof (/** @type {any} */ (e).status) === "number" || /\bHTTP \d{3}\b/.test(String(e.message !== undefined ? e.message : e)));
+const phoneStatus = (e) => {
+  if (!e) return 0;
+  if (typeof (/** @type {any} */ (e).status) === "number") return /** @type {any} */ (e).status;
+  const m = /\bHTTP (\d{3})\b/.exec(String(e.message !== undefined ? e.message : e));
+  return m ? Number(m[1]) : 0;
+};
+// A gateway status ("HTTP 530" from the phone, or from directFetch) is a transport failure, not an HA answer.
+/** @param {any} e */
+const isGateway = (e) => Boolean(e) && (e.gateway === true || GATEWAY_STATUSES.includes(phoneStatus(e)));
+/** @param {any} e */
+const hasStatus = (e) => phoneStatus(e) > 0 && !isGateway(e);
 
 // GET_CONFIG asks the phone (that is where the settings live) and caches the answer. With a Wi-Fi mode
 // cached, a missing or failing phone falls back to that cache (no cache means mode "phone": plain request).
@@ -363,7 +382,7 @@ export async function requestOrDirect(requester, req, opts) {
       const local = Boolean(e) && /** @type {any} */ (e).local === true;
       // A write that failed in transport may have arrived: repeating it on the other route could undo it.
       if (route === "direct" && mode !== "watch" && !local) directDownUntil = Date.now() + DIRECT_BACKOFF_MS;
-      if (write && !local) throw firstErr;
+      if (write && !local && !isGateway(e)) throw firstErr; // a gateway error: the write never reached HA
     }
   }
   throw firstErr;
