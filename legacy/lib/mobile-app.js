@@ -1,5 +1,5 @@
 // Home Assistant mobile_app sync for the legacy phone side, adapted from app-side/mobile-app.js.
-// Pure: HTTP and storage come in through `io`, so Node can test it without Zepp globals.
+// Pure: HTTP and storage come in through `io` (only GATEWAY_STATUSES is imported from app-side/http.js), so Node can test it without Zepp globals.
 //   io.post(url, body)   -> parsed response; throws an Error with .status on an HTTP error
 //   io.ha(path, body)    -> same, on the configured HA addresses with the token (LAN first)
 //   io.urls()            -> base URLs for the webhook, io.load()/save(reg)/clear() the stored registration
