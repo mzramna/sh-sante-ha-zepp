@@ -133,7 +133,7 @@ test("GET_ENERGY leaves out sensors disabled in the settings", async () => {
 test("GET_ENERGY turns an HTTP failure into an error reply", async () => {
   const { replies } = await call({ method: "GET_ENERGY" }, [[`${BASE}/api/states`, { status: 500, body: "" }]]);
   assert.equal(replies.length, 1);
-  assert.match(replies[0].data.error, /Connection error/);
+  assert.match(replies[0].data.error, /HTTP 500/);
 });
 
 test("LIGHT_SET passes the value through to light.turn_on, once", async () => {
@@ -152,7 +152,7 @@ test("LIGHT_SET HTTP failure gets exactly one error reply (the outer catch, no d
     [[`${BASE}/api/services/light/turn_on`, { status: 500, body: "" }]],
   );
   assert.equal(replies.length, 1);
-  assert.match(replies[0].data.error, /Connection error/);
+  assert.match(replies[0].data.error, /HTTP 500/);
 });
 
 test("the refresh key rebuilds the entity list keeping flags, unit and area", async () => {
@@ -222,7 +222,7 @@ test("a failed refresh keeps the old list and reports the error", async () => {
   await flush();
 
   assert.deepEqual(JSON.parse(settingsStore.get("entityList")), [{ key: "light.kept", title: "Kept", value: true }]);
-  assert.match(settingsStore.get("entityListStatus"), /Connection error/);
+  assert.match(settingsStore.get("entityListStatus"), /HTTP 500/);
 });
 
 test("requests trim a pasted address with stray spaces around it", async () => {
@@ -271,7 +271,7 @@ test("CALL_SERVICE HTTP failure gets one error reply", async () => {
     [[`${BASE}/api/services/lock/lock`, { status: 500, body: "" }]],
   );
   assert.equal(replies.length, 1);
-  assert.match(replies[0].data.error, /Connection error/);
+  assert.match(replies[0].data.error, /HTTP 500/);
 });
 
 test("GET_ENTITY copies the control attributes of climate, cover, fan, vacuum and alarm", async () => {

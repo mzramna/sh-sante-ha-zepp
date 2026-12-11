@@ -15,6 +15,7 @@ import { SENSOR_DEFS, getPath } from "../shared/zepp2hass.js";
  * HTTP statuses sent by a gateway/proxy/tunnel in front of HA (not by HA itself): the request did not reach HA,
  * so they count as transport failures (next URL/route, no lastGoodBase, Wi-Fi backoff) and repeating a write is safe.
  * 504/524 are not here: the gateway may have forwarded the request, so they stay "answered".
+ * Mirrors app-side/http.js and legacy/app-side/http.js (separate bundles): keep the three lists equal (test/legacy-http.test.js).
  */
 export const GATEWAY_STATUSES = [502, 503, 521, 522, 523, 525, 526, 530];
 

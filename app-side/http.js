@@ -27,6 +27,14 @@ export const errorText = (e) => (e instanceof Error ? e.message : String(e));
 // Dropped LAN packets would otherwise hold each request for the OS connect timeout.
 const TIMEOUT_MS = 5000;
 
+/**
+ * Gateway/proxy statuses (e.g. Cloudflare 530) that mean "Home Assistant was not reached":
+ * treated as a connection failure, so the next URL is tried and this one is not remembered.
+ * 504/524 are excluded on purpose: HA may already have run the call, so it is not repeated.
+ * Mirrors utils/direct-http.js and legacy/app-side/http.js (separate bundles): keep the three lists equal (test/legacy-http.test.js).
+ */
+export const GATEWAY_STATUSES = [502, 503, 521, 522, 523, 525, 526, 530];
+
 export class HttpError extends Error {
   constructor(status, body) {
     super(`HTTP ${status}`);
@@ -61,7 +69,7 @@ export async function request(url, { method = "GET", headers = {}, body, timeout
 }
 
 // Calls the REST API on each base URL until one answers. HTTP errors (the
-// server answered) are not retried on the next URL.
+// server answered) are not retried on the next URL, except GATEWAY_STATUSES.
 /** @param {string} path @param {{method?: string, headers?: Record<string, string>, body?: any}} [opts] */
 export async function haRequest(path, opts = {}) {
   const urls = baseUrls();
@@ -78,7 +86,7 @@ export async function haRequest(path, opts = {}) {
       lastGood = base;
       return data;
     } catch (e) {
-      if (e instanceof HttpError) {
+      if (e instanceof HttpError && !GATEWAY_STATUSES.includes(e.status)) {
         lastGood = base;
         throw e;
       }

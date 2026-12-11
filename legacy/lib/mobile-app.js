@@ -1,9 +1,10 @@
 // Home Assistant mobile_app sync for the legacy phone side, adapted from app-side/mobile-app.js.
-// Pure: HTTP and storage come in through `io`, so Node can test it without Zepp globals.
+// Pure: HTTP and storage come in through `io` (only GATEWAY_STATUSES is imported from app-side/http.js), so Node can test it without Zepp globals.
 //   io.post(url, body)   -> parsed response; throws an Error with .status on an HTTP error
 //   io.ha(path, body)    -> same, on the configured HA addresses with the token (LAN first)
 //   io.urls()            -> base URLs for the webhook, io.load()/save(reg)/clear() the stored registration
 import { SENSOR_DEFS, getPath } from "./zepp2hass.js";
+import { GATEWAY_STATUSES } from "../app-side/http.js";
 
 /** @param {string|undefined} mode @param {string|undefined} legacyToggle @returns {string} */
 // The mode in force: the new key wins; installs from before it keep the old on/off toggle as "rest".
@@ -36,7 +37,7 @@ function sensorRegistration(def) {
 
 /** @param {{post: Function, ha: Function, urls: () => string[], load: () => any, save: (reg: any) => void, clear: () => void}} io */
 export function createMobileApp(io) {
-  // Webhooks need no token. Network errors try the next URL; an HTTP error is final.
+  // Webhooks need no token. Network errors and gateway statuses (530, 502...) try the next URL; an HTTP error is final.
   /** @param {string} type webhook message type @param {any} data @returns {Promise<any>} */
   async function webhook(type, data) {
     const reg = io.load();
@@ -49,7 +50,7 @@ export function createMobileApp(io) {
       try {
         return await io.post(url, { type, data });
       } catch (e) {
-        if (!e || !e.status) {
+        if (!e || !e.status || GATEWAY_STATUSES.includes(e.status)) {
           lastError = e;
           continue;
         }

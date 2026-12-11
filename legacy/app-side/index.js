@@ -1,4 +1,5 @@
 import { MessageBuilder } from "../shared/message";
+import { request, GATEWAY_STATUSES } from "./http";
 import { energyCategory } from "../lib/energy";
 import { createMobileApp, sensorMode } from "../lib/mobile-app";
 
@@ -19,53 +20,6 @@ function getFavoritesList() {
   } catch (e) {
     return [];
   }
-}
-
-async function fetchRequest(url, path, fetchParams = {}) {
-  const token = settings.settingsStorage.getItem("HAToken");
-  const res = await fetch({
-    // Keep a base path such as https://host/ha behind a reverse proxy.
-    url: url.trim().replace(/\/+$/, "") + "/" + path.replace(/^\/+/, ""),
-    method: "GET",
-    ...fetchParams,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...fetchParams.headers,
-    },
-  });
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error("HTTP response code: " + res.status);
-  }
-  return res;
-}
-
-async function request(path, fetchParams) {
-  const localHAIP = settings.settingsStorage.getItem("localHAIP");
-  const externalHAIP = settings.settingsStorage.getItem("externalHAIP");
-  const hasLocalIP = typeof localHAIP === "string";
-  const hasExternalIP = typeof externalHAIP === "string";
-  if (!hasLocalIP && !hasExternalIP) {
-    throw new Error("No addresses to requests");
-  }
-  let error = "";
-  if (hasLocalIP) {
-    try {
-      const res = await fetchRequest(localHAIP, path, fetchParams);
-      return res;
-    } catch (e) {
-      error = e;
-    }
-  }
-  if (hasExternalIP) {
-    try {
-      const res = await fetchRequest(externalHAIP, path, fetchParams);
-      return res;
-    } catch (e) {
-      error = e;
-    }
-  }
-  throw new Error("Connection error:\n" + error);
 }
 
 async function getEnabledEntities() {
@@ -349,7 +303,7 @@ const haBaseUrls = () =>
 
 const joinHaUrl = (base, path) => base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
 
-// Local address first, then external; an HTTP error means HA answered, so it is not retried.
+// Local address first, then external; an HTTP error means HA answered, so it is not retried (gateway statuses are).
 /** @param {string} path @param {object} body @returns {Promise<any>} */
 async function haPost(path, body) {
   const bases = haBaseUrls();
@@ -361,7 +315,7 @@ async function haPost(path, body) {
     try {
       return await postJson(joinHaUrl(base, path), body, { Authorization: `Bearer ${token}` });
     } catch (e) {
-      if (e && e.status) throw e;
+      if (e && e.status && !GATEWAY_STATUSES.includes(e.status)) throw e;
       lastError = e;
     }
   }
