@@ -2,7 +2,7 @@
 // coverage counts it (settings.test.js re-imports it per test and covers the same behaviour).
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { installSettings } from "./helpers/phone.js";
+import { installSettings, asSeen } from "./helpers/phone.js";
 import { SETTING } from "../shared/protocol.js";
 
 for (const type of ["View", "Text", "Button", "Toggle", "Section", "TextInput", "Select"]) {
@@ -10,6 +10,7 @@ for (const type of ["View", "Text", "Button", "Toggle", "Section", "TextInput", 
 }
 
 let definition;
+let current; // the store of the page under test
 before(async () => {
   await import("../setting/index.js");
   definition = globalThis.__zepp.settingsPage;
@@ -21,7 +22,7 @@ const ENTITIES = [
 ];
 
 function open(initial = {}) {
-  const store = installSettings(initial);
+  const store = (current = installSettings(initial));
   const build = () => definition.build({ settingsStorage: globalThis.settings.settingsStorage });
   return { store, build, tree: build() };
 }
@@ -37,7 +38,10 @@ function nodes(tree) {
   walk(tree);
   return out;
 }
-const ofType = (tree, type) => nodes(tree).filter((n) => n.type === type);
+const ofType = (tree, type) => {
+  const all = nodes(tree);
+  return all.filter((n) => n.type === type).map((n) => asSeen(all, n, current));
+};
 const one = (tree, type, label) => {
   const found = ofType(tree, type).filter((n) => n.props.label === label);
   assert.equal(found.length, 1, `${type} "${label}" count`);
@@ -62,7 +66,7 @@ test("status line: nothing, a success hint, a failure in red", () => {
   const { store, build } = open();
   assert.equal(textNodes(build()).includes(""), false);
   store.set(SETTING.STATUS, JSON.stringify({ ok: true, message: "3 entities", time: 1 }));
-  assert.equal(nodes(build()).find((n) => n.children === "3 entities").props.style.color, undefined);
+  assert.notEqual(nodes(build()).find((n) => n.children === "3 entities").props.style.color, RED);
   store.set(SETTING.STATUS, JSON.stringify({ ok: false, message: "HA down", time: 2 }));
   assert.equal(nodes(build()).find((n) => n.children === "HA down").props.style.color, RED);
 });
@@ -228,7 +232,7 @@ test("last sync: none, ok, failed with and without an error text", () => {
   let tree = build();
   const ok = nodes(tree).find((n) => String(n.children).startsWith("Last sync: "));
   assert.equal(ok.children, `Last sync: ${new Date(1700000000000).toLocaleString()}`);
-  assert.equal(ok.props.style.color, undefined);
+  assert.notEqual(ok.props.style.color, RED);
 
   store.set(SETTING.LAST_SYNC, JSON.stringify({ time: 1, ok: false, error: "HTTP 500" }));
   tree = build();

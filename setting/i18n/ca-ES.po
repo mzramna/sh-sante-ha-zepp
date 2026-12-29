@@ -47,10 +47,10 @@ msgid "Watch Wi-Fi only"
 msgstr "Només el Wi-Fi del rellotge"
 
 msgid "Phone first, watch Wi-Fi as fallback"
-msgstr "Telèfon primer, Wi-Fi del rellotge com a reserva"
+msgstr "Telèfon, després Wi-Fi"
 
 msgid "Watch Wi-Fi first, phone as fallback"
-msgstr "Wi-Fi del rellotge primer, telèfon com a reserva"
+msgstr "Wi-Fi, després telèfon"
 
 msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
 msgstr "Els modes amb Wi-Fi copien l'adreça i el token de Home Assistant al rellotge."

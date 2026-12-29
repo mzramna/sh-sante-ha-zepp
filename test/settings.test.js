@@ -1,8 +1,9 @@
 // Phone settings page (setting/index.js) driven through fake components, and its pure helpers (setting/logic.js).
 import { test, beforeEach } from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { load } from "./helpers/watch.js";
-import { installSettings } from "./helpers/phone.js";
+import { installSettings, asSeen } from "./helpers/phone.js";
 import { SETTING } from "../shared/protocol.js";
 import { FEATURES } from "../config/build.js";
 import * as logic from "../setting/logic.js";
@@ -42,7 +43,10 @@ function nodes(tree) {
 }
 
 const texts = (tree) => nodes(tree).filter((n) => n.type === "Text" || n.type === "Section").map((n) => n.children);
-const ofType = (tree, type) => nodes(tree).filter((n) => n.type === type);
+const ofType = (tree, type) => {
+  const all = nodes(tree);
+  return all.filter((n) => n.type === type).map((n) => asSeen(all, n, store));
+};
 function one(tree, type, label) {
   const found = ofType(tree, type).filter((n) => n.props.label === label);
   assert.equal(found.length, 1, `${type} "${label}" count`);
@@ -630,5 +634,84 @@ test("Connection: the card is hidden when the build flag is off", async () => {
     assert.equal(ofType(tree, "Select").some((s) => s.props.label === "Requests to Home Assistant go through"), false);
   } finally {
     FEATURES.directWifi = true;
+  }
+});
+
+// Layout rules taken from sparkyfitness-zeppos (docs/plans/settings-layout.md): what the Zepp app
+// renders wrong is checked on every tab.
+const LAYOUT_ENTITIES = JSON.stringify([
+  { key: "light.a", title: "A", value: true, area_name: "Room" },
+  { key: "sensor.power", title: "P", value: true, device_class: "power", unit: "W" },
+]);
+
+async function everyTab() {
+  const trees = [];
+  for (const tab of ["access", "favorites", "entities", "areas", "energy"]) {
+    await open({
+      settingsActiveTab: tab,
+      [SETTING.SENSOR_MODE]: "mobile_app",
+      [SETTING.ENTITY_LIST]: LAYOUT_ENTITIES,
+      [SETTING.FAVORITES]: '["light.a"]',
+    });
+    trees.push(build());
+  }
+  return trees;
+}
+
+test("layout: controls carry no label, title or subStyle and sit right after their name", async () => {
+  let checked = 0;
+  for (const tree of await everyTab()) {
+    const all = nodes(tree);
+    for (const node of all.filter((n) => ["TextInput", "Select", "Toggle"].includes(n.type))) {
+      const { label, title, subStyle } = node.props;
+      assert.deepEqual([label, title, subStyle], [undefined, undefined, undefined], node.type);
+      const group = all.find((n) => Array.isArray(n.children) && n.children.includes(node));
+      assert.equal(group.children[group.children.indexOf(node) - 1]?.type, "Text", `${node.type} without a name above`);
+      checked++;
+    }
+    assert.equal(all.some((n) => n.type === "Section"), false, "Section titles come out dark");
+    for (const text of all.filter((n) => n.type === "Text")) assert.ok(text.props.style.color, `colour of "${text.children}"`);
+    for (const n of all) if (Array.isArray(n.children)) assert.ok(n.children.every((c) => c && typeof c === "object"), "no falsy children");
+  }
+  assert.ok(checked > 10);
+});
+
+test("layout: every Select shows a stored value, without fixed height or padding", async () => {
+  const [access] = await everyTab();
+  await open({ [SETTING.SENSOR_MODE]: "rest" });
+  for (const tree of [access, build()]) {
+    const selects = nodes(tree).filter((n) => n.type === "Select");
+    assert.equal(selects.length, 4);
+    for (const { props: p } of selects) {
+      assert.ok(p.options.some((o) => o.value === store.get(p.settingsKey)), `${p.settingsKey} has a shown value`);
+      assert.equal(p.style.width, "100%");
+      assert.equal(p.style.height, undefined);
+      assert.equal(p.style.padding, undefined);
+      assert.ok(p.style.select.color);
+    }
+  }
+});
+
+test("layout: empty storage gets the defaults written once, not on every redraw", async () => {
+  await open();
+  assert.equal(store.get("uiTheme"), "dark");
+  assert.equal(store.get(SETTING.CONNECTION_MODE), "phone");
+  assert.equal(store.get(SETTING.SENSOR_MODE), "none");
+  let writes = 0;
+  globalThis.settings.settingsStorage.addListener("change", () => writes++);
+  build();
+  assert.equal(writes, 0);
+});
+
+test("layout: option names fit the Select (30 characters) in every language", async () => {
+  const msgids = [...Object.values(logic.CONNECTION_LABELS), "Dark", "Light", "Off", "Mobile app", "REST API"];
+  const dir = new URL("../setting/i18n/", import.meta.url);
+  for (const file of fs.readdirSync(dir)) {
+    const po = new Map([...fs.readFileSync(new URL(file, dir), "utf8").matchAll(/msgid "(.*)"\nmsgstr "(.*)"/g)].map((m) => [m[1], m[2]]));
+    for (const id of msgids) {
+      // A missing translation shows the msgid itself.
+      const shown = po.get(id) || id;
+      assert.ok(shown.length <= 30, `${file}: "${shown}"`);
+    }
   }
 });

@@ -39,3 +39,14 @@ export function installFetch(routes = []) {
   };
   return calls;
 }
+
+// The settings page gives TextInput, Select and Toggle no `label` (the name is the Text before the
+// control) and no `value` on a Select (Zepp shows what is stored under settingsKey). Tests read both
+// back as if they were props.
+export function asSeen(all, node, store) {
+  if (!["TextInput", "Select", "Toggle"].includes(node.type)) return node;
+  const group = all.find((n) => Array.isArray(n.children) && n.children.includes(node));
+  const label = group?.children[group.children.indexOf(node) - 1]?.children;
+  const value = node.type === "Select" ? { value: store.get(node.props.settingsKey) } : {};
+  return { ...node, props: { ...node.props, label, ...value } };
+}

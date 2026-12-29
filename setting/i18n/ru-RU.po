@@ -47,10 +47,10 @@ msgid "Watch Wi-Fi only"
 msgstr "Только Wi-Fi часов"
 
 msgid "Phone first, watch Wi-Fi as fallback"
-msgstr "Сначала телефон, Wi-Fi часов как запасной"
+msgstr "Телефон, затем Wi-Fi"
 
 msgid "Watch Wi-Fi first, phone as fallback"
-msgstr "Сначала Wi-Fi часов, телефон как запасной"
+msgstr "Wi-Fi, затем телефон"
 
 msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
 msgstr "В режимах с Wi-Fi адрес и токен Home Assistant копируются на часы."

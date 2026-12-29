@@ -193,10 +193,10 @@ msgid "Watch Wi-Fi only"
 msgstr "Solo el Wi-Fi del reloj"
 
 msgid "Phone first, watch Wi-Fi as fallback"
-msgstr "Teléfono primero, Wi-Fi del reloj como respaldo"
+msgstr "Móvil, luego Wi-Fi"
 
 msgid "Watch Wi-Fi first, phone as fallback"
-msgstr "Wi-Fi del reloj primero, teléfono como respaldo"
+msgstr "Wi-Fi, luego móvil"
 
 msgid "Wi-Fi modes copy the Home Assistant address and token to the watch."
 msgstr "Los modos con Wi-Fi copian la dirección y el token de Home Assistant al reloj."
@@ -218,3 +218,9 @@ msgstr "Hasta 8, iguales para todas las luces, como 2700K o #FF6E54."
 
 msgid "Color disc on the watch"
 msgstr "Disco de color en el reloj"
+
+msgid "e.g. http://homeassistant.local:8123/"
+msgstr "p. ej. http://homeassistant.local:8123/"
+
+msgid "e.g. https://example.com/"
+msgstr "p. ej. https://example.com/"

@@ -1,5 +1,9 @@
 // Phone settings page: Home Assistant access, favorites, entities, areas, energy.
 // Structured into 5 dedicated tabs: access, favorites, entities, areas, energy.
+// Layout rules (from sparkyfitness-zeppos): the field name is our own light Text above the control,
+// TextInput/Select/Toggle carry no `label`, Select shows its value only through `settingsKey`
+// (the default is written first), cards are Views (a Section title comes out dark), and every
+// Text has a colour.
 import { gettext } from "i18n";
 import { SETTING, CONNECTION_MODES } from "../shared/protocol.js";
 import { FEATURES } from "../config/build.js";
@@ -93,7 +97,8 @@ AppSettingsPage({
     const get = (key) => store.getItem(key) || "";
     const activeTab = normalizeTab(get(TAB_KEY));
     const errors = parseJson(get(ERRORS_KEY), {});
-    const mode = get(SETTING.SENSOR_MODE) || "none";
+    const mode = SENSOR_MODES.includes(get(SETTING.SENSOR_MODE)) ? get(SETTING.SENSOR_MODE) : "none";
+    const interval = String(Number(get(SETTING.SYNC_INTERVAL)) || 5);
     const theme = get(THEME_KEY) || "dark";
     const palette = THEMES[theme] || THEMES.dark;
 
@@ -101,9 +106,14 @@ AppSettingsPage({
       backgroundColor: palette.cardBg,
       borderRadius: "14px",
       padding: "16px",
-      marginBottom: "16px",
+      marginBottom: "14px",
       border: `1px solid ${palette.border}`,
+      display: "flex",
+      flexDirection: "column",
+      gap: "12px",
     };
+    const fieldStyle = { display: "flex", flexDirection: "column", gap: "6px", width: "100%", minWidth: "0", overflow: "hidden" };
+    const fieldLabelStyle = { color: palette.text, fontSize: "13px", fontWeight: "600" };
     const inputStyle = {
       backgroundColor: palette.inputBg,
       color: palette.text,
@@ -111,14 +121,19 @@ AppSettingsPage({
       borderRadius: "10px",
       padding: "10px 12px",
       fontSize: "14px",
-      height: "40px",
-      margin: "6px 0 12px 0",
+      height: "42px",
+      width: "100%",
+      maxWidth: "100%",
+      minWidth: "0",
+      boxSizing: "border-box",
+      overflow: "hidden",
+      whiteSpace: "nowrap",
+      textOverflow: "ellipsis",
     };
     const buttonStyle = {
       fontSize: "14px",
-      height: "38px",
+      height: "40px",
       borderRadius: "10px",
-      margin: "8px 0",
       backgroundColor: palette.primary,
       color: palette.primaryText,
       fontWeight: "bold",
@@ -127,24 +142,40 @@ AppSettingsPage({
     const miniButtonStyle = { fontSize: "12px", height: "26px", borderRadius: "8px", background: palette.secBtnBg, color: palette.secBtnText, margin: "0 2px", padding: "0 8px" };
     const removeStyle = { fontSize: "12px", height: "26px", borderRadius: "8px", background: "#ef4444", color: "white", margin: "0 2px", padding: "0 8px" };
     const prevNextStyle = { fontSize: "12px", height: "28px", borderRadius: "8px", background: palette.secBtnBg, color: palette.secBtnText, padding: "0 12px" };
-    const headingStyle = { fontSize: "17px", fontWeight: "bold", paddingLeft: "4px", paddingTop: "6px", paddingBottom: "6px" };
-    const sectionTitleStyle = { fontSize: "15px", fontWeight: "bold", paddingLeft: "4px", paddingTop: "10px", paddingBottom: "4px", color: palette.accent };
-    const hintStyle = { fontSize: "13px", fontStyle: "italic", paddingLeft: "4px" };
-    const errorStyle = { fontSize: "13px", color: RED, paddingLeft: "4px" };
-    const rowStyle = { display: "flex", flexDirection: "column", padding: "8px 0", borderBottom: `1px solid ${palette.border}` };
-    const favRowStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: "4px" };
-    const favItemCardStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: "8px 10px", margin: "4px 0", backgroundColor: palette.inputBg, borderRadius: "8px", border: `1px solid ${palette.border}` };
-    const favTitleStyle = { fontSize: "14px", fontWeight: "bold", color: palette.favGold };
-    const favActionsStyle = { display: "flex", flexDirection: "row", alignItems: "center" };
+    const headingStyle = { fontSize: "15px", fontWeight: "600", color: palette.text };
+    const sectionTitleStyle = { fontSize: "14px", fontWeight: "600", color: palette.accent };
+    const hintStyle = { fontSize: "12px", lineHeight: "16px", color: palette.hint };
+    const errorStyle = { fontSize: "12px", color: RED };
+    const rowStyle = { display: "flex", flexDirection: "column", gap: "8px", padding: "8px 0", borderBottom: `1px solid ${palette.border}` };
+    const toggleRowStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "10px" };
+    const favRowStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "10px" };
+    const favItemCardStyle = { display: "flex", flexDirection: "column", gap: "8px", padding: "10px", backgroundColor: palette.inputBg, borderRadius: "10px", border: `1px solid ${palette.border}` };
+    const favTitleStyle = { fontSize: "13px", fontWeight: "600", color: palette.favGold, wordBreak: "break-word" };
+    const favActionsStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "flex-end" };
     const paginationStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", padding: "10px 0" };
-    const paginationTextStyle = { fontSize: "13px", fontStyle: "italic", padding: "0 10px" };
-    const tabBarStyle = { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: "16px" };
-    const pillsBarStyle = { display: "flex", flexDirection: "row", alignItems: "center", margin: "8px 0" };
+    const paginationTextStyle = { fontSize: "12px", color: palette.hint, padding: "0 10px" };
+    const tabBarStyle = { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: "14px" };
+    const pillsBarStyle = { display: "flex", flexDirection: "row", alignItems: "center" };
 
-    const Heading = (msgid) => Section({ style: headingStyle }, gettext(msgid));
-    const Subheading = (text) => Section({ style: sectionTitleStyle }, text);
-    const Hint = (text) => Text({ style: hintStyle }, text);
+    const Heading = (msgid) => Text({ style: headingStyle, bold: true }, gettext(msgid));
+    const Subheading = (text) => Text({ style: sectionTitleStyle, bold: true }, text);
+    const Hint = (text) => Text({ style: hintStyle, paragraph: true }, text);
     const ErrorText = (text) => Text({ style: errorStyle }, text);
+    const FieldLabel = (text) => Text({ style: fieldLabelStyle, bold: true }, text);
+
+    const Field = (name, value, onChange) =>
+      View({ style: fieldStyle }, [FieldLabel(name), TextInput({ value, style: inputStyle, onChange })]);
+    // The Zepp Select shows the value stored under settingsKey (it drops `value`), so the current
+    // value (or the default) is written first; writing only on a difference keeps build() stable.
+    const Choice = (name, key, value, options, onChange) => {
+      if (store.getItem(key) !== value) store.setItem(key, value);
+      return View({ style: { ...fieldStyle, gap: "16px" } }, [
+        FieldLabel(name),
+        Select({ settingsKey: key, options, onChange, style: { width: "100%", select: { color: palette.text } } }),
+      ]);
+    };
+    const Switch = (name, value, onChange) =>
+      View({ style: toggleRowStyle }, [FieldLabel(name), Toggle({ value, onChange })]);
 
     const saveEntities = (list) => store.setItem(SETTING.ENTITY_LIST, JSON.stringify(list));
     const saveFavorites = (list) => store.setItem(SETTING.FAVORITES, JSON.stringify(list));
@@ -193,30 +224,20 @@ AppSettingsPage({
       return [
         View({ style: cardStyle }, [
           Heading("Access"),
-          Select({
-            label: gettext("Theme"),
-            value: theme,
-            options: [
-              { name: gettext("Dark"), value: "dark" },
-              { name: gettext("Light"), value: "light" },
-            ],
-            onChange: (value) => store.setItem(THEME_KEY, value),
+          Choice(gettext("Theme"), THEME_KEY, theme === "light" ? "light" : "dark", [
+            { name: gettext("Dark"), value: "dark" },
+            { name: gettext("Light"), value: "light" },
+          ], (value) => store.setItem(THEME_KEY, value)),
+          Field(gettext("IPLocal"), get(SETTING.LOCAL_URL), (raw) => store.setItem(SETTING.LOCAL_URL, raw.trim())),
+          Hint(gettext("e.g. http://homeassistant.local:8123/")),
+          Field(gettext("IPExternal"), get(SETTING.EXTERNAL_URL), (raw) => store.setItem(SETTING.EXTERNAL_URL, raw.trim())),
+          Hint(gettext("e.g. https://example.com/")),
+          // Só o final do token aparece: a chave não fica exposta e o campo não estoura a largura.
+          Field(gettext("LongToken"), maskSecret(get(SETTING.TOKEN)), (raw) => {
+            const next = tokenFromInput(raw, get(SETTING.TOKEN));
+            if (next) store.setItem(SETTING.TOKEN, next);
           }),
-          Hint("e.g. http://homeassistant.local:8123/"),
-          TextInput({ label: gettext("IPLocal"), value: get(SETTING.LOCAL_URL), subStyle: inputStyle, onChange: (raw) => store.setItem(SETTING.LOCAL_URL, raw.trim()) }),
-          Hint("e.g. https://example.com/"),
-          TextInput({ label: gettext("IPExternal"), value: get(SETTING.EXTERNAL_URL), subStyle: inputStyle, onChange: (raw) => store.setItem(SETTING.EXTERNAL_URL, raw.trim()) }),
           Hint(gettext("FromProfile")),
-          TextInput({
-            label: gettext("LongToken"),
-            // Só o final do token aparece: a chave não fica exposta e o campo não estoura a largura.
-            value: maskSecret(get(SETTING.TOKEN)),
-            subStyle: { ...inputStyle, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
-            onChange: (raw) => {
-              const next = tokenFromInput(raw, get(SETTING.TOKEN));
-              if (next) store.setItem(SETTING.TOKEN, next);
-            },
-          }),
           Button({
             label: gettext("Refresh entities"),
             style: buttonStyle,
@@ -229,12 +250,13 @@ AppSettingsPage({
           ? [
               View({ style: cardStyle }, [
                 Heading("Connection"),
-                Select({
-                  label: gettext("Requests to Home Assistant go through"),
-                  value: normalizeConnectionMode(get(SETTING.CONNECTION_MODE)),
-                  options: CONNECTION_MODES.map((m) => ({ name: gettext(CONNECTION_LABELS[m]), value: m })),
-                  onChange: (value) => store.setItem(SETTING.CONNECTION_MODE, normalizeConnectionMode(value)),
-                }),
+                Choice(
+                  gettext("Requests to Home Assistant go through"),
+                  SETTING.CONNECTION_MODE,
+                  normalizeConnectionMode(get(SETTING.CONNECTION_MODE)),
+                  CONNECTION_MODES.map((m) => ({ name: gettext(CONNECTION_LABELS[m]), value: m })),
+                  (value) => store.setItem(SETTING.CONNECTION_MODE, normalizeConnectionMode(value))
+                ),
                 Hint(gettext("Wi-Fi modes copy the Home Assistant address and token to the watch.")),
                 Hint(gettext("Zepp does not document Wi-Fi requests on the watch; if they fail, choose Phone only.")),
                 Hint(gettext("The watch applies the change the next time the app opens with the phone connected.")),
@@ -243,32 +265,30 @@ AppSettingsPage({
           : []),
         View({ style: cardStyle }, [
           Heading("Health data sync"),
-          Select({
-            label: gettext("Send health data to"),
-            value: mode,
-            options: SENSOR_MODES.map((m) => ({ name: gettext(MODE_LABELS[m]), value: m })),
-            onChange: (value) => store.setItem(SETTING.SENSOR_MODE, value),
-          }),
+          Choice(
+            gettext("Send health data to"),
+            SETTING.SENSOR_MODE,
+            mode,
+            SENSOR_MODES.map((m) => ({ name: gettext(MODE_LABELS[m]), value: m })),
+            (value) => store.setItem(SETTING.SENSOR_MODE, value)
+          ),
           ...(mode !== "none"
             ? [
-                Select({
-                  label: gettext("Sync every"),
-                  value: get(SETTING.SYNC_INTERVAL) || "5",
-                  options: SYNC_INTERVALS.map((m) => ({ name: `${m} min`, value: String(m) })),
-                  onChange: (value) => store.setItem(SETTING.SYNC_INTERVAL, value),
-                }),
+                Choice(
+                  gettext("Sync every"),
+                  SETTING.SYNC_INTERVAL,
+                  interval,
+                  // A saved interval outside the list stays selectable, or the box would be empty.
+                  [...new Set([...SYNC_INTERVALS.map(String), interval])].map((m) => ({ name: `${m} min`, value: m })),
+                  (value) => store.setItem(SETTING.SYNC_INTERVAL, value)
+                ),
               ]
             : []),
           ...(mode === "zepp2hass"
             ? [
-                TextInput({
-                  label: gettext("zepp2hass webhook URL"),
-                  value: get(SETTING.ZEPP2HASS_URL),
-                  subStyle: inputStyle,
-                  onChange: (raw) => {
-                    const url = raw.trim();
-                    saveChecked(store, "zepp2hass", SETTING.ZEPP2HASS_URL, isHttpUrl(url) ? url : null, gettext("Must start with http:// or https://"));
-                  },
+                Field(gettext("zepp2hass webhook URL"), get(SETTING.ZEPP2HASS_URL), (raw) => {
+                  const url = raw.trim();
+                  saveChecked(store, "zepp2hass", SETTING.ZEPP2HASS_URL, isHttpUrl(url) ? url : null, gettext("Must start with http:// or https://"));
                 }),
                 ...(errors.zepp2hass ? [ErrorText(errors.zepp2hass)] : []),
               ]
@@ -288,24 +308,14 @@ AppSettingsPage({
         View({ style: cardStyle }, [
           Heading("Sleep as Android"),
           Hint(gettext("Needs the Home Assistant Companion app on the phone and the sleep_as_android integration.")),
-          TextInput({
-            label: gettext("Notify service"),
-            value: get(SETTING.SAA_NOTIFY_SERVICE),
-            subStyle: inputStyle,
-            onChange: (raw) => {
-              const service = normalizeNotifyService(raw);
-              saveChecked(store, "saaNotify", SETTING.SAA_NOTIFY_SERVICE, service, gettext("Letters, digits and _ only, e.g. mobile_app_pixel_8"));
-            },
+          Field(gettext("Notify service"), get(SETTING.SAA_NOTIFY_SERVICE), (raw) => {
+            const service = normalizeNotifyService(raw);
+            saveChecked(store, "saaNotify", SETTING.SAA_NOTIFY_SERVICE, service, gettext("Letters, digits and _ only, e.g. mobile_app_pixel_8"));
           }),
           ...(errors.saaNotify ? [ErrorText(errors.saaNotify)] : []),
-          TextInput({
-            label: gettext("Status entity"),
-            value: get(SETTING.SAA_STATUS_ENTITY),
-            subStyle: inputStyle,
-            onChange: (raw) => {
-              const entity = normalizeStatusEntity(raw);
-              saveChecked(store, "saaStatus", SETTING.SAA_STATUS_ENTITY, entity, gettext("Entity id like sensor.sleep_as_android, or empty"));
-            },
+          Field(gettext("Status entity"), get(SETTING.SAA_STATUS_ENTITY), (raw) => {
+            const entity = normalizeStatusEntity(raw);
+            saveChecked(store, "saaStatus", SETTING.SAA_STATUS_ENTITY, entity, gettext("Entity id like sensor.sleep_as_android, or empty"));
           }),
           ...(errors.saaStatus ? [ErrorText(errors.saaStatus)] : []),
         ]),
@@ -348,18 +358,13 @@ AppSettingsPage({
         ]),
         View({ style: cardStyle }, [
           Heading("Light colors"),
-          TextInput({
-            label: gettext("Favorite colors"),
-            value: get(SETTING.COLOR_FAVORITES) || DEFAULT_COLOR_FAVORITES,
-            subStyle: inputStyle,
-            onChange: (raw) => store.setItem(SETTING.COLOR_FAVORITES, raw.trim()),
-          }),
+          Field(gettext("Favorite colors"), get(SETTING.COLOR_FAVORITES) || DEFAULT_COLOR_FAVORITES, (raw) =>
+            store.setItem(SETTING.COLOR_FAVORITES, raw.trim())
+          ),
           Hint(gettext("Up to 8, the same for every light, like 2700K or #FF6E54.")),
-          Toggle({
-            label: gettext("Color disc on the watch"),
-            value: get(SETTING.COLOR_WHEEL) !== "false",
-            onChange: (on) => store.setItem(SETTING.COLOR_WHEEL, String(!!on)),
-          }),
+          Switch(gettext("Color disc on the watch"), get(SETTING.COLOR_WHEEL) !== "false", (on) =>
+            store.setItem(SETTING.COLOR_WHEEL, String(!!on))
+          ),
         ]),
       ];
     };
@@ -393,17 +398,13 @@ AppSettingsPage({
 
       const rows = pageItems.map((item) =>
         View({ style: rowStyle }, [
-          Toggle({
-            label: `${item.title} (${item.key})`,
-            value: item.value === true,
-            onChange: (on) => saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), item.key, on)),
-          }),
+          Switch(`${item.title} (${item.key})`, item.value === true, (on) =>
+            saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), item.key, on))
+          ),
           View({ style: favRowStyle }, [
-            Toggle({
-              label: `★ ${gettext("Favorite")}`,
-              value: favorites.includes(item.key),
-              onChange: (on) => saveFavorites(setFavorite(readList(get(SETTING.FAVORITES)), item.key, on)),
-            }),
+            Switch(`★ ${gettext("Favorite")}`, favorites.includes(item.key), (on) =>
+              saveFavorites(setFavorite(readList(get(SETTING.FAVORITES)), item.key, on))
+            ),
             Button({
               label: gettext("Top"),
               style: topStyle,
@@ -436,14 +437,9 @@ AppSettingsPage({
         View({ style: cardStyle }, [
           Heading("Entities"),
           Hint(gettext("SearchEntities")),
-          TextInput({
-            label: gettext("Filter"),
-            value: get(FILTER_KEY),
-            subStyle: inputStyle,
-            onChange: (raw) => {
-              store.setItem(FILTER_KEY, raw);
-              store.setItem(PAGE_KEY, "0");
-            },
+          Field(gettext("Filter"), get(FILTER_KEY), (raw) => {
+            store.setItem(FILTER_KEY, raw);
+            store.setItem(PAGE_KEY, "0");
           }),
           View({ style: pillsBarStyle }, [
             Button({
@@ -471,13 +467,9 @@ AppSettingsPage({
               },
             }),
           ]),
-          Toggle({
-            label: gettext("Show only favorites"),
-            value: filterFav,
-            onChange: (on) => {
-              store.setItem(FILTER_FAV_KEY, String(on));
-              store.setItem(PAGE_KEY, "0");
-            },
+          Switch(gettext("Show only favorites"), filterFav, (on) => {
+            store.setItem(FILTER_FAV_KEY, String(on));
+            store.setItem(PAGE_KEY, "0");
           }),
           ...(entities.length === 0 ? [Hint(gettext("Tap Refresh entities to load them from Home Assistant."))] : []),
           ...(entities.length > 0 && shown.length === 0 ? [Hint(gettext("No entity matches the filter."))] : []),
@@ -513,11 +505,9 @@ AppSettingsPage({
         row.kind === "area"
           ? Subheading(`📍 ${row.group.name} (${row.group.entities.length})`)
           : View({ style: rowStyle }, [
-              Toggle({
-                label: `${row.item.title} (${row.item.key})`,
-                value: row.item.value === true,
-                onChange: (on) => saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), row.item.key, on)),
-              }),
+              Switch(`${row.item.title} (${row.item.key})`, row.item.value === true, (on) =>
+                saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), row.item.key, on))
+              ),
             ])
       );
 
@@ -580,11 +570,9 @@ AppSettingsPage({
             Subheading(`${cat.icon} ${gettext(cat.title)} (${energyGroups[cat.key].length})`),
             ...energyGroups[cat.key].map((item) =>
               View({ style: rowStyle }, [
-                Toggle({
-                  label: `${item.title} (${item.key})`,
-                  value: item.value === true,
-                  onChange: (on) => saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), item.key, on)),
-                }),
+                Switch(`${item.title} (${item.key})`, item.value === true, (on) =>
+                  saveEntities(setEnabled(readEntities(get(SETTING.ENTITY_LIST)), item.key, on))
+                ),
               ])
             ),
           ])
