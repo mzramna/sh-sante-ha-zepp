@@ -715,3 +715,14 @@ test("layout: option names fit the Select (30 characters) in every language", as
     }
   }
 });
+
+// The Zepp page scrolls sideways (a white strip appears) as soon as one long word is wider than the phone.
+test("layout: every tab is exactly the phone's width and long words wrap", async () => {
+  for (const tree of await everyTab()) {
+    const s = tree.props.style;
+    assert.deepEqual(
+      [s.width, s.maxWidth, s.boxSizing, s.overflowX, s.wordBreak, s.overflowWrap],
+      ["100%", "100vw", "border-box", "hidden", "break-word", "break-word"]
+    );
+  }
+});

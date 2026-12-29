@@ -769,6 +769,13 @@ AppSettingsPage({
         backgroundColor: theme.bg,
         minHeight: "100%",
         padding: "12px",
+        // A word wider than the phone would make the page scroll sideways and show a white strip.
+        width: "100%",
+        maxWidth: "100vw",
+        boxSizing: "border-box",
+        overflowX: "hidden",
+        wordBreak: "break-word",
+        overflowWrap: "break-word",
       }
     }, [
       headerCard,

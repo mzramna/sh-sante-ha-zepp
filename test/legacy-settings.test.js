@@ -410,3 +410,14 @@ test("invalid Sleep as Android status entity is not saved and shows the error", 
   input().props.onChange(" sensor.sleep_as_android ");
   assert.equal(store.get("saaStatusEntity"), "sensor.sleep_as_android");
 });
+
+// The Zepp page scrolls sideways (a white strip appears) as soon as one long word is wider than the phone.
+test("every tab is exactly the phone's width and long words wrap", async () => {
+  for (const tab of ["access", "favorites", "entities", "areas", "energy"]) {
+    const s = (await open({ settingsActiveTab: tab, entityList: JSON.stringify(ENTITIES) })).props.style;
+    assert.deepEqual(
+      [s.width, s.maxWidth, s.boxSizing, s.overflowX, s.wordBreak, s.overflowWrap],
+      ["100%", "100vw", "border-box", "hidden", "break-word", "break-word"]
+    );
+  }
+});

@@ -155,7 +155,7 @@ AppSettingsPage({
     const paginationStyle = { display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", padding: "10px 0" };
     const paginationTextStyle = { fontSize: "12px", color: palette.hint, padding: "0 10px" };
     const tabBarStyle = { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: "14px" };
-    const pillsBarStyle = { display: "flex", flexDirection: "row", alignItems: "center" };
+    const pillsBarStyle = { display: "flex", flexDirection: "row", flexWrap: "wrap", alignItems: "center" };
 
     const Heading = (msgid) => Text({ style: headingStyle, bold: true }, gettext(msgid));
     const Subheading = (text) => Text({ style: sectionTitleStyle, bold: true }, text);
@@ -593,7 +593,20 @@ AppSettingsPage({
       tabContent = renderEnergyTab();
     }
 
-    return View({ style: { padding: "12px 16px", backgroundColor: palette.bg, minHeight: "100vh" } }, [
+    // A word wider than the phone (URL, entity id, error text) makes the whole page scroll sideways and
+    // show a white strip: the root is exactly the screen's width and every text inside it wraps.
+    const pageStyle = {
+      padding: "12px 16px",
+      backgroundColor: palette.bg,
+      minHeight: "100vh",
+      width: "100%",
+      maxWidth: "100vw",
+      boxSizing: "border-box",
+      overflowX: "hidden",
+      wordBreak: "break-word",
+      overflowWrap: "break-word",
+    };
+    return View({ style: pageStyle }, [
       tabButtons,
       ...tabContent,
       // Which package is installed (API level and version), to tell the 1.0, 3.6 and 4.0 builds apart.
