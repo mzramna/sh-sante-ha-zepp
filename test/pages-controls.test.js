@@ -1,3 +1,4 @@
+import { emitDigitalCrown } from "./mocks/zos/interaction.js";
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, texts, findText, click, flush, sleep } from "./helpers/watch.js";
@@ -223,6 +224,15 @@ test("cover: typical attributes draw open/stop/close, the position ring and the 
   assert.deepEqual(buttons(), ["open", "stop", "close"]);
   assert.ok(findText("70%"));
   assert.equal(label("open").props.y, 296, "status sits under the ring");
+});
+
+test("cover: one crown click moves the position by 1%", async () => {
+  reset();
+  await coverPage();
+  const before = Number(texts().find((t) => /^\d+%$/.test(t)).slice(0, -1));
+  emitDigitalCrown(-1);
+  await flush();
+  assert.ok(findText(`${before + 1}%`), texts().join("|"));
 });
 
 test("cover: buttons send open_cover, stop_cover and close_cover", async () => {

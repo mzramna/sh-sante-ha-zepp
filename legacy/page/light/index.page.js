@@ -138,10 +138,10 @@ Page({
             .then(reload, reload);
     },
     // One step on the current mode's grid; returns false at the limit (nothing to consume).
-    step(direction) {
+    step(direction, size = this.state.spec && this.state.spec.step) {
         const s = this.state;
         if (!s.ring) return false;
-        const next = stepValue(s.value, s.spec.step, direction, s.spec.min, s.spec.max);
+        const next = stepValue(s.value, size, direction, s.spec.min, s.spec.max);
         if (next === s.value) return false;
         s.value = next;
         s.ring.set(next);
@@ -151,7 +151,8 @@ Page({
     // Crown: clockwise (negative degree) increases, as in the modern build.
     onCrown(degree) {
         if (!degree) return false;
-        return this.step(degree < 0 ? 1 : -1);
+        // One click moves brightness by 1%; the other modes keep their step.
+        return this.step(degree < 0 ? 1 : -1, this.state.mode === "brightness" ? 1 : undefined);
     },
     onSwipe(event) {
         const s = this.state;

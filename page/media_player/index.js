@@ -50,6 +50,7 @@ Page(
         valueRing(w, {
           y: 224,
           value: Math.round(a.volume_level * 100),
+          crownStep: 1,
           onChange: this.debounced("volume", (v) => this.act("volume_set", { volume_level: v / 100 })),
         });
       }

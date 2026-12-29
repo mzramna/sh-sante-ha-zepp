@@ -82,7 +82,7 @@ test("the crown changes the current value and sends one debounced LIGHT_SET", as
   await openLegacy(PAGE, item);
   assert.equal(hm.spinTurn(-1), true);
   assert.equal(hm.spinTurn(-1), true);
-  assert.ok(hm.findText("70%"), "the ring shows the new value at once");
+  assert.ok(hm.findText("52%"), "one crown click is 1%, shown at once");
   assert.equal(sent("LIGHT_SET").length, 0, "not sent while the user is still turning");
 
   hm.tickTimers();
@@ -91,14 +91,14 @@ test("the crown changes the current value and sends one debounced LIGHT_SET", as
   assert.equal(sent("LIGHT_SET").length, 1);
   assert.equal(call.entity_id, "light.lamp");
   assert.equal(call.service, "light");
-  assert.deepEqual(JSON.parse(call.value), { brightness_pct: 70 });
+  assert.deepEqual(JSON.parse(call.value), { brightness_pct: 52 });
 });
 
 test("clockwise (negative degree) increases, counter-clockwise decreases", async () => {
   answer(light({ supported_color_modes: ["brightness"] }));
   await openLegacy(PAGE, item);
   hm.spinTurn(-1);
-  assert.ok(hm.findText("60%"));
+  assert.ok(hm.findText("51%"));
   hm.spinTurn(1);
   assert.ok(hm.findText("50%"));
 });
@@ -148,7 +148,7 @@ test("leaving the page releases crown and gesture and sends the change still wai
   page.onDestroy();
   assert.equal(hm.spin, null);
   assert.equal(hm.gesture, null);
-  assert.deepEqual(JSON.parse(sent("LIGHT_SET")[0].value), { brightness_pct: 60 });
+  assert.deepEqual(JSON.parse(sent("LIGHT_SET")[0].value), { brightness_pct: 51 });
   assert.equal(hm.timers.size, 0, "the debounce timer is stopped");
 });
 

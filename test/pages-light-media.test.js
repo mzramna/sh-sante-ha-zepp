@@ -357,6 +357,14 @@ test("media: volume ring sends one change after the debounce, none before", asyn
   assert.equal(sent("CALL_SERVICE").length, 1, "one send for the final level");
 });
 
+test("media: one crown click moves the volume by 1%", async () => {
+  reset();
+  await playerPage();
+  emitDigitalCrown(-1);
+  await flush();
+  assert.ok(findText("41%"), texts().join("|"));
+});
+
 test("media: volume ring sends volume_set with the final level in CALL_SERVICE", async () => {
   reset();
   await playerPage();
@@ -621,7 +629,7 @@ test("light: crown scroll adjusts active mode value", async () => {
 
   emitDigitalCrown(-1);
   await flush();
-  assert.ok(findText("60%"));
+  assert.ok(findText("51%"), "one crown click is 1%");
 
   page.onDestroy();
 });

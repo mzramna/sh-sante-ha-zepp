@@ -107,6 +107,7 @@ const options = {
           min: 0,
           max: 100,
           step: 10,
+          crownStep: 1,
           unit: "%",
           color: DOMAINS.light.color,
           onChange: this.debounced("brightness", (v) => this.act("turn_on", { brightness_pct: v })),

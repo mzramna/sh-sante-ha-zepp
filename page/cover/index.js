@@ -29,7 +29,7 @@ Page(
       if (withRing) {
         const setPos = this.debounced("position", (position) => this.act("set_cover_position", { position }));
         valueRing(list, {
-          y: 132, value: a.current_position || 0, min: 0, max: 100, step: 10, color, onChange: setPos,
+          y: 132, value: a.current_position || 0, min: 0, max: 100, step: 10, crownStep: 1, color, onChange: setPos,
         });
       }
       createTracked(list, hmUI.widget.TEXT, {

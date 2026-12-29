@@ -130,9 +130,9 @@ export function roundStep(current, step, direction, min = 0, max = 100) {
  * Ring showing value in [min, max] with - / + buttons under it. Returns { set(v, color) }.
  * Used for brightness, temperature, position, speed and volume.
  * @param {any[]} list
- * @param {{ y: number, value: number, min?: number, max?: number, step?: number, unit?: string, color?: number, onChange?: (v: number) => void, onCenterClick?: () => void }} opts
+ * @param {{ y: number, value: number, min?: number, max?: number, step?: number, crownStep?: number, unit?: string, color?: number, onChange?: (v: number) => void, onCenterClick?: () => void }} opts
  */
-export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit = "%", color = COLOR.accent, onChange = undefined, onCenterClick = undefined }) {
+export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit = "%", color = COLOR.accent, onChange = undefined, onCenterClick = undefined, crownStep = step }) {
   const size = 240;
   const x = CX - size / 2;
   let currentColor = color;
@@ -175,12 +175,12 @@ export function valueRing(list, { y, value, min = 0, max = 100, step = 10, unit 
   actionButton(list, { x: CX - 150, y: y + size + 8, w: 120, text: "−", onClick: () => change(-1) });
   actionButton(list, { x: CX + 30, y: y + size + 8, w: 120, text: "+", onClick: () => change(1) });
 
-  // Digital Crown support
+  // Digital Crown support. One event per click on the Balance, so crownStep is what one click moves.
   const crownHandler = (keyOrEvent, maybeDegree) => {
     const direction = crownDirection(keyOrEvent, maybeDegree);
     if (!direction) return;
     const before = current;
-    const next = roundStep(current, step, direction, min, max);
+    const next = roundStep(current, crownStep, direction, min, max);
     set(next);
     if (current !== before) onChange && onChange(current);
   };
