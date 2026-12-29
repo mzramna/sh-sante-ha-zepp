@@ -116,6 +116,14 @@ export function entityPage({ domain, draw, pollMs = 0, ...rest }) {
       );
     },
 
+    // Drops the change still waiting under `key` (a newer action replaces it).
+    cancel(key) {
+      const s = this.state;
+      clearTimeout(s.debounce[key]);
+      s.timers.delete(s.debounce[key]);
+      s.pending.delete(key);
+    },
+
     // Returns fn(value) that runs send(value) once, ms after the last call.
     debounced(key, send, ms = DEBOUNCE_MS) {
       return (value) => {

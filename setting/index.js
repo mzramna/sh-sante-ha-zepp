@@ -4,6 +4,7 @@ import { gettext } from "i18n";
 import { SETTING, CONNECTION_MODES } from "../shared/protocol.js";
 import { FEATURES } from "../config/build.js";
 import { buildLabel } from "../utils/build-info.js";
+import { DEFAULT_COLOR_FAVORITES } from "../shared/colors.js";
 import { parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
 import {
   SETTINGS_TABS,
@@ -344,6 +345,21 @@ AppSettingsPage({
           Hint(gettext("QuickAccessHint")),
           ...(favorites.length === 0 ? [Hint(gettext("NoFavoritesHint"))] : []),
           ...favoriteRows,
+        ]),
+        View({ style: cardStyle }, [
+          Heading("Light colors"),
+          TextInput({
+            label: gettext("Favorite colors"),
+            value: get(SETTING.COLOR_FAVORITES) || DEFAULT_COLOR_FAVORITES,
+            subStyle: inputStyle,
+            onChange: (raw) => store.setItem(SETTING.COLOR_FAVORITES, raw.trim()),
+          }),
+          Hint(gettext("Up to 8, the same for every light, like 2700K or #FF6E54.")),
+          Toggle({
+            label: gettext("Color disc on the watch"),
+            value: get(SETTING.COLOR_WHEEL) !== "false",
+            onChange: (on) => store.setItem(SETTING.COLOR_WHEEL, String(!!on)),
+          }),
         ]),
       ];
     };

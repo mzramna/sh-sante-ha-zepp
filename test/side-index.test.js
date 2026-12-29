@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { load, reset, flush } from "./helpers/watch.js";
 import { installSettings, installFetch } from "./helpers/phone.js";
 import { METHOD, SETTING } from "../shared/protocol.js";
+import { parseColorFavorites } from "../shared/colors.js";
 
 let store;
 let fetchCalls;
@@ -107,7 +108,7 @@ test("GET_AREAS routes to ha.getAreas", async () => {
 test("GET_CONFIG answers the stored config, defaults when params are missing", async () => {
   const [[err, cfg]] = await request({ method: METHOD.GET_CONFIG });
   assert.equal(err, null);
-  assert.deepEqual(cfg, { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(cfg, { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "", colorWheel: true, colorFavorites: parseColorFavorites() });
 });
 
 test("CAMERA_SNAPSHOT routes to cameraSnapshot with the service as second argument", async () => {

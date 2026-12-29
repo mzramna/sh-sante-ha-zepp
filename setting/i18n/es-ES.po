@@ -207,3 +207,14 @@ msgstr "Zepp no documenta solicitudes Wi-Fi en el reloj; si fallan, elige Solo e
 msgid "The watch applies the change the next time the app opens with the phone connected."
 msgstr "El reloj aplica el cambio la próxima vez que la app se abra con el teléfono conectado."
 
+msgid "Light colors"
+msgstr "Colores de las luces"
+
+msgid "Favorite colors"
+msgstr "Colores favoritos"
+
+msgid "Up to 8, the same for every light, like 2700K or #FF6E54."
+msgstr "Hasta 8, iguales para todas las luces, como 2700K o #FF6E54."
+
+msgid "Color disc on the watch"
+msgstr "Disco de color en el reloj"

@@ -42,6 +42,7 @@ export const METHOD = {
   // {} -> [{area_id, name, entity_ids: string[]}]  (only enabled entities)
   GET_AREAS: "GET_AREAS",
   // {} -> {favorites: string[], sensorMode, syncInterval, saaNotifyService, saaStatusEntity, connectionMode,
+  //        colorWheel: boolean, colorFavorites: {color, data}[],
   //        (only when connectionMode !== "phone": localUrl, externalUrl, token, zepp2hassUrl, enabledIds)}
   GET_CONFIG: "GET_CONFIG",
   // {entity_id, width, height} -> {file}  (image sent with the file transfer API)
@@ -69,6 +70,8 @@ export const SETTING = {
   // app (e.g. "mobile_app_pixel_8"), and an entity showing the SaA state.
   SAA_NOTIFY_SERVICE: "saaNotifyService",
   SAA_STATUS_ENTITY: "saaStatusEntity",
+  COLOR_WHEEL: "colorWheel", // "false" hides the color disc on the watch
+  COLOR_FAVORITES: "colorFavorites", // text: "2700K, #FF6E54", see shared/colors.js
   STATUS: "status", // JSON {ok, message} shown in settings after register/refresh
   LAST_SYNC: "lastSync", // JSON {time, ok, error?}
 };

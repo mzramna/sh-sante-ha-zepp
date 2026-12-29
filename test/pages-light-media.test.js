@@ -1,7 +1,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { state, reset, respond, texts, findText, click, flush, sleep } from "./helpers/watch.js";
-import { COLOR, CX, DOMAINS, hsvToHex } from "../utils/theme.js";
+import { COLOR, CX, DOMAINS } from "../utils/theme.js";
 import { emitGesture, emitDigitalCrown, onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT, registrations, activeListeners, resetInteraction } from "./mocks/zos/interaction.js";
 
 // Each page module is imported once per file (so coverage counts it). A test opens a shallow copy
@@ -467,6 +467,23 @@ test("media: missing track info and feature bits draw empty lines and no buttons
 
 // ---------- multi-mode light controls ----------
 
+// The mark on the disc is the last FILL_RECT of 32px; its centre tells hue and saturation.
+const mark = () => state.widgets.find((w) => w.type === "FILL_RECT" && w.props.w === 32);
+const markAt = () => [Math.round(mark().props.x + 16), Math.round(mark().props.y + 16)];
+const disc = () => state.widgets.find((w) => w.type === "IMG" && w.props.src === "color_wheel.png");
+const swatches = () => state.widgets.filter((w) => w.type === "BUTTON" && w.props.text === "");
+const data = () => sent("CALL_SERVICE").map((r) => r.params.data);
+const colorPage = async (entity = FULL_LIGHT, extra = {}) => {
+  reset();
+  resetInteraction();
+  const page = await lightPage(entity, extra);
+  while (!disc() && !swatches().length) {
+    emitGesture(GESTURE_LEFT);
+    await flush();
+  }
+  return page;
+};
+
 const FULL_LIGHT = {
   entity_id: LIGHT_ID,
   name: "Living Lamp",
@@ -498,7 +515,7 @@ test("light: 3-mode lateral swipe cycles Brightness -> Color Temp -> Color -> Br
   emitGesture(GESTURE_LEFT);
   await flush();
   assert.ok(findText("color (3/3)"));
-  assert.ok(findText("120°"));
+  assert.ok(disc(), "the color disc");
 
   // Lateral swipe left: wraps around to Mode 1: Brightness
   emitGesture(GESTURE_LEFT);
@@ -542,36 +559,57 @@ test("light: color_temp mode sends color_temp_kelvin in turn_on with 250K steps"
   page.onDestroy();
 });
 
-test("light: color mode sends hs_color and updates arc color dynamically from hue", async () => {
-  reset();
-  const page = await lightPage(FULL_LIGHT);
-  emitGesture(GESTURE_LEFT); // color_temp
-  emitGesture(GESTURE_LEFT); // color
-  await flush();
-  assert.ok(findText("color (3/3)"));
-  assert.ok(findText("120°"));
+test("light: color mode draws the disc with the mark at the lamp's color, and the favorites", async () => {
+  await colorPage({ ...FULL_LIGHT, attributes: { ...FULL_LIGHT.attributes, hs_color: [90, 50] } });
+  assert.deepEqual(markAt(), [240, 254], "hue 90 is below the centre, half way out");
+  assert.equal(swatches().length, 8);
+  assert.equal(findText("on"), undefined, "no power button over the disc");
+});
 
-  // Initial arc color corresponds to hue 120 (Green)
-  const fg = state.widgets.find((w) => w.type === "ARC" && w.props.end_angle !== 45);
-  assert.ok(fg);
-  assert.equal(fg.props.color, hsvToHex(120, 100, 100));
-
-  // Press + button: hue jumps from 120 to 150
+test("light: the crown turns the hue 10 degrees a click and + - move the saturation", async () => {
+  await colorPage({ ...FULL_LIGHT, attributes: { ...FULL_LIGHT.attributes, hs_color: [120, 40] } });
+  emitDigitalCrown(-1); // clockwise
   await click(button("+"));
-  assert.ok(findText("150°"));
   await sleep(800);
+  assert.deepEqual(data(), [{ hs_color: [130, 50] }]);
+});
 
-  const calls = sent("CALL_SERVICE");
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].params, {
-    domain: "light",
-    service: "turn_on",
-    entity_id: LIGHT_ID,
-    data: { hs_color: [150, 100] },
-  });
-  assert.equal(fg.props.color, hsvToHex(150, 100, 100));
+test("light: a finger turning on the disc picks the hue, keeps the saturation and is not a swipe", async () => {
+  await colorPage({ ...FULL_LIGHT, attributes: { ...FULL_LIGHT.attributes, hs_color: [0, 60] } });
+  disc().listeners.CLICK_DOWN.forEach((cb) => cb({ x: 340, y: 200 }));
+  disc().listeners.MOVE.forEach((cb) => cb({ x: 240, y: 100 })); // 12 o'clock
+  disc().listeners.CLICK_UP.forEach((cb) => cb({ x: 240, y: 100 }));
+  assert.equal(emitGesture(GESTURE_RIGHT), true, "swallowed: it must not leave the page");
+  await flush();
+  assert.ok(disc(), "still on the color mode");
+  await sleep(800);
+  assert.deepEqual(data(), [{ hs_color: [270, 60] }]);
+});
 
-  page.onDestroy();
+test("light: a still tap on the centre of the disc toggles the light", async () => {
+  await colorPage();
+  tap(disc(), 240, 200);
+  await flush();
+  assert.deepEqual(sent("CALL_SERVICE").map((r) => r.params.service), ["toggle"]);
+});
+
+test("light: a favorite is sent at once and replaces a turn still waiting", async () => {
+  await colorPage();
+  emitDigitalCrown(-1);
+  await click(swatches()[0]);
+  await sleep(800);
+  assert.deepEqual(data(), [{ color_temp_kelvin: 2000 }]);
+});
+
+test("light: with the disc off in the settings only the favorites and the power button show", async () => {
+  const colorFavorites = [{ color: 0xff0000, data: { rgb_color: [255, 0, 0] } }];
+  await colorPage(FULL_LIGHT, { GET_CONFIG: { colorWheel: false, colorFavorites } });
+  assert.equal(disc(), undefined);
+  assert.ok(button("on"));
+  assert.equal(swatches().length, 1);
+  assert.equal(activeListeners().crown, 0, "the ring's crown listener is gone");
+  await click(swatches()[0]);
+  assert.deepEqual(data(), [{ rgb_color: [255, 0, 0] }]);
 });
 
 test("light: the tap-outside overlay is drawn first, so the controls above it keep their taps", async () => {
@@ -680,29 +718,11 @@ test("media, climate and the other ring pages free the crown on destroy too", as
 
 // ---- colour mode: hue changes keep the lamp's saturation ----
 
-test("light: color mode keeps the saturation the lamp reports", async () => {
-  reset();
-  resetInteraction();
-  const page = await lightPage({ ...FULL_LIGHT, attributes: { ...FULL_LIGHT.attributes, hs_color: [120, 40] } });
-  emitGesture(GESTURE_LEFT); // color temperature
-  emitGesture(GESTURE_LEFT); // color
-  await flush();
-  await click(button("+")); // hue 120 -> 150
-  await sleep(800);
-  assert.deepEqual(sent("CALL_SERVICE")[0].params.data, { hs_color: [150, 40] });
-  page.onDestroy();
-});
-
 test("light: color mode without a reported saturation sends full saturation", async () => {
-  reset();
-  resetInteraction();
-  const page = await lightPage({ entity_id: LIGHT_ID, name: "Hue only", state: "on", attributes: { supported_color_modes: ["hs"] } });
-  emitGesture(GESTURE_LEFT); // brightness -> color
-  await flush();
-  await click(button("+")); // hue 0 -> 30
+  await colorPage({ entity_id: LIGHT_ID, name: "Hue only", state: "on", attributes: { supported_color_modes: ["hs"] } });
+  emitDigitalCrown(-1); // hue 0 -> 10
   await sleep(800);
-  assert.deepEqual(sent("CALL_SERVICE")[0].params.data, { hs_color: [30, 100] });
-  page.onDestroy();
+  assert.deepEqual(data()[0], { hs_color: [10, 100] });
 });
 
 // ---- gesture listener after coming back from another page ----

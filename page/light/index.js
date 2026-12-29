@@ -1,11 +1,33 @@
 import { getText } from "@zos/i18n";
 import { push } from "@zos/router";
 import * as hmUI from "@zos/ui";
-import { onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
-import { CX, COLOR, DOMAINS, FONT, H, MARGIN, W, hsvToHex } from "../../utils/theme.js";
+import { onGesture, offGesture, offDigitalCrown, GESTURE_LEFT, GESTURE_RIGHT } from "@zos/interaction";
+import { CX, COLOR, DOMAINS, FONT, H, MARGIN, W } from "../../utils/theme.js";
 import { entityPage } from "../../utils/entity-page.js";
 import { actionButton, createTracked, formatState, title, valueRing } from "../../utils/ui.js";
 import { lightModes } from "../../utils/features.js";
+import { colorSwatches, colorWheel } from "../../utils/color-picker.js";
+import { requestOrDirect } from "../../utils/direct-http.js";
+import { METHOD } from "../../shared/protocol.js";
+import { parseColorFavorites } from "../../shared/colors.js";
+
+const WHEEL_SWIPE_MS = 600;
+
+// The color disc switch and the favorite list live in the phone settings; asked once per page.
+/** @param {any} page */
+function loadColorConfig(page) {
+  const s = page.state;
+  if (s.colorAsked) return;
+  s.colorAsked = true;
+  requestOrDirect(page, { method: METHOD.GET_CONFIG, params: {} }).then(
+    (config) => {
+      if (!s.alive || !config) return;
+      s.colorConfig = config;
+      if (!s.pending.size) page.render();
+    },
+    () => {} // no answer: the defaults stay
+  );
+}
 
 // Registers the swipe handler. Zepp keeps one gesture listener, so release the old one first;
 // a page pushed on top may have taken the slot while this page was below it.
@@ -15,6 +37,8 @@ function listenGesture(page) {
   s.gestureRegistered = true;
   s.gestureHandler = (event) => {
     if (!s.alive) return false;
+    // A finger turning on the color disc also reads as a swipe: swallow it (and the "back" swipe).
+    if (Date.now() - (s.wheelTouchedAt || 0) < WHEEL_SWIPE_MS) return true;
     const currentModes = lightModes(page.state.entity?.attributes?.supported_color_modes, page.state.entity?.attributes);
     if (currentModes.length <= 1) return false;
     if (event === GESTURE_LEFT) {
@@ -62,15 +86,23 @@ const options = {
 
     title(w, entity.name, 20); // higher than usual: the mode label starts at y 56
 
-    const powerX = effects.length ? CX - 170 : CX - 80;
-    actionButton(w, {
-      x: powerX, y: 88, w: 160, h: 60,
-      text: formatState(entity),
-      color: entity.state === "on" ? DOMAINS.light.color : COLOR.card,
-      onClick: () => this.act("toggle"),
-    });
+    const hasColor = modes.includes("color");
+    if (hasColor) loadColorConfig(this);
+    const config = s.colorConfig || {};
+    // The color disc takes the whole middle: power and effect stay on the other modes.
+    const picking = modes[s.modeIndex] === "color" && config.colorWheel !== false;
 
-    if (effects.length) {
+    const powerX = effects.length ? CX - 170 : CX - 80;
+    if (!picking) {
+      actionButton(w, {
+        x: powerX, y: 88, w: 160, h: 60,
+        text: formatState(entity),
+        color: entity.state === "on" ? DOMAINS.light.color : COLOR.card,
+        onClick: () => this.act("toggle"),
+      });
+    }
+
+    if (effects.length && !picking) {
       actionButton(w, {
         x: CX + 10, y: 88, w: 160, h: 60,
         text: attrs.effect || getText("effect"),
@@ -130,26 +162,24 @@ const options = {
           onCenterClick: () => this.act("toggle"),
         });
       } else if (mode === "color") {
-        const currentHue = attrs.hs_color ? attrs.hs_color[0] : 0;
-        const sat = attrs.hs_color?.[1] ?? 100; // keep the lamp's saturation; a hue change must not reset it
-        const initialColor = hsvToHex(currentHue, sat, 100);
-
-        let ring;
-        ring = valueRing(w, {
-          y: 156,
-          value: currentHue,
-          min: 0,
-          max: 360,
-          step: 30,
-          unit: "°",
-          color: initialColor,
-          onChange: this.debounced("color", (v) => {
-            const hex = hsvToHex(v, sat, 100);
-            ring.set(v, hex);
-            this.act("turn_on", { hs_color: [v, sat] });
-          }),
-          onCenterClick: () => this.act("toggle"),
-        });
+        const favorites = config.colorFavorites || parseColorFavorites();
+        const onPick = (data) => {
+          this.cancel("color"); // a turn still waiting must not paint over the favorite
+          this.act("turn_on", data);
+        };
+        if (picking) {
+          colorWheel(w, {
+            hue: attrs.hs_color?.[0] || 0,
+            sat: attrs.hs_color?.[1] ?? 100,
+            onChange: this.debounced("color", (hs) => this.act("turn_on", { hs_color: hs })),
+            onCenterClick: () => this.act("toggle"),
+            onTouch: () => (s.wheelTouchedAt = Date.now()),
+          });
+          colorSwatches(w, { favorites, y: 324, size: 50, onPick });
+        } else {
+          offDigitalCrown(); // no ring here: the previous mode's listener must go
+          colorSwatches(w, { favorites, y: 184, size: 72, onPick });
+        }
       }
     }
   },

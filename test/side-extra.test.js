@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { installFetch } from "./helpers/phone.js";
 import { SETTING } from "../shared/protocol.js";
 import * as ha from "../app-side/ha.js";
+import { parseColorFavorites } from "../shared/colors.js";
 import { joinUrl, baseUrls, request, haRequest, HttpError } from "../app-side/http.js";
 import * as mobileApp from "../app-side/mobile-app.js";
 import { BaseSideService } from "@zeppos/zml/base-side";
@@ -188,6 +189,8 @@ test("getConfig reads the configured side-channel values", () => {
     syncInterval: 5,
     saaNotifyService: "notify.mobile_app_pixel",
     saaStatusEntity: "sensor.saa",
+    colorWheel: true,
+    colorFavorites: parseColorFavorites(),
   });
 });
 

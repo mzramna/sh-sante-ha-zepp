@@ -4,6 +4,7 @@ import { SETTING, ENTITY_ATTRIBUTES } from "../shared/protocol.js";
 import { DOMAINS } from "../utils/theme.js";
 import { ENTITY_ID, NAME, parseJson, readList, normalizeConnectionMode } from "../shared/validate.js";
 import { areasTemplate } from "../shared/ha-templates.js";
+import { parseColorFavorites } from "../shared/colors.js";
 import { haRequest, HttpError } from "./http.js";
 import { FEATURES } from "../config/build.js";
 
@@ -157,6 +158,8 @@ export function getConfig() {
     syncInterval: Number(get(SETTING.SYNC_INTERVAL)) || 5,
     saaNotifyService: get(SETTING.SAA_NOTIFY_SERVICE) || "",
     saaStatusEntity: get(SETTING.SAA_STATUS_ENTITY) || "",
+    colorWheel: get(SETTING.COLOR_WHEEL) !== "false",
+    colorFavorites: parseColorFavorites(get(SETTING.COLOR_FAVORITES)),
   };
 }
 

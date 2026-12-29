@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as ha from "../app-side/ha.js";
 import { joinUrl, haRequest } from "../app-side/http.js";
 import { SETTING } from "../shared/protocol.js";
+import { parseColorFavorites } from "../shared/colors.js";
 
 // Phone storage stub: values are strings, like settings.settingsStorage.
 let store;
@@ -340,10 +341,10 @@ test("getEntity rejects a malformed entity_id before any request", async () => {
 
 test("getConfig applies defaults and survives bad JSON", () => {
   setStore({ [SETTING.FAVORITES]: "not json" });
-  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: [], sensorMode: "none", syncInterval: 5, saaNotifyService: "", saaStatusEntity: "", colorWheel: true, colorFavorites: parseColorFavorites() });
 
   setStore({ [SETTING.FAVORITES]: '["light.a"]', [SETTING.SENSOR_MODE]: "rest", [SETTING.SYNC_INTERVAL]: "15" });
-  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "" });
+  assert.deepEqual(ha.getConfig(), { connectionMode: "phone", favorites: ["light.a"], sensorMode: "rest", syncInterval: 15, saaNotifyService: "", saaStatusEntity: "", colorWheel: true, colorFavorites: parseColorFavorites() });
 });
 
 // ---- HA address and token only travel to the watch when a Wi-Fi connection mode is chosen ----
@@ -450,4 +451,11 @@ test("a service call still falls back when a gateway says HA was not reached", a
   stubFetch((o) => json(o.url.startsWith("https://lan2") ? 530 : 200, []));
   await ha.callService({ domain: "light", service: "toggle", entity_id: "light.a" });
   assert.equal(calls.length, 2);
+});
+
+test("getConfig carries the color disc switch and the favorite list from the settings", () => {
+  setStore({ [SETTING.COLOR_WHEEL]: "false", [SETTING.COLOR_FAVORITES]: "2700K, #ff0000" });
+  const cfg = ha.getConfig();
+  assert.equal(cfg.colorWheel, false);
+  assert.deepEqual(cfg.colorFavorites.map((f) => f.data), [{ color_temp_kelvin: 2700 }, { rgb_color: [255, 0, 0] }]);
 });
