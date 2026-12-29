@@ -219,3 +219,11 @@ test("page: a sync reply that arrives after the page was left toasts and draws n
   assert.deepEqual(state.toasts, []);
   assert.equal(state.widgets.length, 0, "nothing drawn after destroy");
 });
+
+test("a run the system kills mid-send leaves last_sync saying it was interrupted", async () => {
+  const { runSync } = await import("../app-service/sync.js");
+  phone(() => new Promise(() => {}));
+  runSync();
+  await flush();
+  assert.equal(JSON.parse(state.storage.get("last_sync")).error, "interrupted");
+});

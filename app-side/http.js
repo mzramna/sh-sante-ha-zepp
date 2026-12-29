@@ -70,6 +70,8 @@ export async function request(url, { method = "GET", headers = {}, body, timeout
 
 // Calls the REST API on each base URL until one answers. HTTP errors (the
 // server answered) are not retried on the next URL, except GATEWAY_STATUSES.
+// A service call lost in transport is not repeated either: HA may already be
+// running it, and a second toggle would undo the first.
 /** @param {string} path @param {{method?: string, headers?: Record<string, string>, body?: any}} [opts] */
 export async function haRequest(path, opts = {}) {
   const urls = baseUrls();
@@ -91,6 +93,10 @@ export async function haRequest(path, opts = {}) {
         throw e;
       }
       lastError = e;
+      if (path.startsWith("/api/services/") && !(e instanceof HttpError)) {
+        lastGood = urls.find((u) => u !== base); // the user's next tap starts on the other URL
+        break;
+      }
     }
   }
   throw new Error(`Connection error: ${errorText(lastError)}`);

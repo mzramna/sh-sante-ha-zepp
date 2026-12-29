@@ -57,3 +57,15 @@ test("the three GATEWAY_STATUSES lists (legacy, side service, watch) are identic
   assert.deepEqual(legacy, side);
   assert.deepEqual(legacy, watch);
 });
+
+test("legacy: a service call lost in transport is not repeated; the next one tries the other URL first", async () => {
+  setup(both, (o) => {
+    if (local(o)) throw new Error("timeout");
+    return { status: 200 };
+  });
+  const toggle = () => request("/api/services/light/toggle", { method: "POST" });
+  await assert.rejects(toggle, /Connection error/);
+  assert.equal(calls.length, 1);
+  await toggle();
+  assert.deepEqual(calls.slice(1), ["https://ext.example/api/services/light/toggle"]);
+});

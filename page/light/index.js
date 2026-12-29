@@ -60,7 +60,7 @@ const options = {
       });
     }
 
-    title(w, entity.name);
+    title(w, entity.name, 20); // higher than usual: the mode label starts at y 56
 
     const powerX = effects.length ? CX - 170 : CX - 80;
     actionButton(w, {

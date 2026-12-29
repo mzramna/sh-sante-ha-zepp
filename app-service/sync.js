@@ -27,6 +27,9 @@ async function sendToPhone() {
 export async function runSync() {
   // A retry is set before sending, so a service killed mid-sync still runs again.
   scheduleNext(RETRY_SEC);
+  // The system may end the service before the reply: leave that visible on the Sync page.
+  const previous = read(KEY_LAST);
+  write(KEY_LAST, JSON.stringify({ time: Date.now(), ok: false, error: "interrupted" }));
   /** @type {{ ok: boolean, interval?: number, error?: string, disabled?: boolean }} */
   let result;
   try {
@@ -36,6 +39,7 @@ export async function runSync() {
   }
   // The phone has no sensor mode set, so nothing will ever be sent: stop instead of retrying.
   if (result.disabled) {
+    write(KEY_LAST, previous);
     stop();
     return result;
   }

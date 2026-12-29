@@ -431,3 +431,23 @@ test("haRequest does not fall back on 504 (HA may have run the call)", async () 
   await assert.rejects(() => haRequest("/api/services/light/turn_on", { method: "POST" }), (e) => e.status === 504);
   assert.equal(calls.length, 1);
 });
+
+test("a service call lost in transport is not repeated on the other URL; the next one tries that URL first", async () => {
+  setStore({ [SETTING.LOCAL_URL]: "https://lan", [SETTING.EXTERNAL_URL]: "https://wan", [SETTING.TOKEN]: "t" });
+  stubFetch((o) => {
+    if (o.url.startsWith("https://lan")) throw new Error("timeout");
+    return json(200, []);
+  });
+  const toggle = () => ha.callService({ domain: "light", service: "toggle", entity_id: "light.a" });
+  await assert.rejects(toggle, /Connection error: timeout/);
+  assert.equal(calls.length, 1, "HA may already be running it");
+  await toggle();
+  assert.equal(calls[1].url, "https://wan/api/services/light/toggle");
+});
+
+test("a service call still falls back when a gateway says HA was not reached", async () => {
+  setStore({ [SETTING.LOCAL_URL]: "https://lan2", [SETTING.EXTERNAL_URL]: "https://wan2", [SETTING.TOKEN]: "t" });
+  stubFetch((o) => json(o.url.startsWith("https://lan2") ? 530 : 200, []));
+  await ha.callService({ domain: "light", service: "toggle", entity_id: "light.a" });
+  assert.equal(calls.length, 2);
+});

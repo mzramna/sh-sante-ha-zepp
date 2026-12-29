@@ -34,9 +34,13 @@ export async function fetchRequest(url, path, fetchParams = {}) {
   return res;
 }
 
+// URL that lost a service call in transport: tried last from then on.
+let avoid = null;
+
 /**
  * Tries local then external. An HTTP answer (HA replied) stops the search, unless it is a
- * gateway status; network errors and gateway statuses fall through to the next URL.
+ * gateway status; network errors and gateway statuses fall through to the next URL, except a
+ * service call lost in transport: HA may already be running it, so it is not repeated.
  * @param {string} path
  * @param {any} [fetchParams]
  */
@@ -47,6 +51,7 @@ export async function request(path, fetchParams) {
   if (!urls.length) {
     throw new Error("No addresses to requests");
   }
+  urls.sort((a, b) => Number(a === avoid) - Number(b === avoid));
   let error = "";
   for (const url of urls) {
     try {
@@ -54,6 +59,10 @@ export async function request(path, fetchParams) {
     } catch (e) {
       if (e && e.status && !GATEWAY_STATUSES.includes(e.status)) throw e;
       error = e;
+      if (path.startsWith("/api/services/") && !e.status) {
+        avoid = url;
+        break;
+      }
     }
   }
   throw new Error("Connection error:\n" + error);
